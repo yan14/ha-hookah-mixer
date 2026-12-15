@@ -1,0 +1,155 @@
+"""Our own flavour taxonomy.
+
+Flavours are described in general terms: every *note* (e.g. ``peach``) belongs to a *family*
+(e.g. ``stone_fruit``) and has a *versatility* between 0 and 1 (how easily it combines with
+other notes; high values mark typical all-rounders). The tables are written for this project
+and do not depend on any brand or on another website's data.
+"""
+
+from __future__ import annotations
+
+import re
+
+COOLANT = "fresh_cool"
+OTHER = "other"
+
+# family -> {note: versatility}
+_FAMILIES: dict[str, dict[str, float]] = {
+    "citrus": {
+        "lemon": 0.9, "lime": 0.8, "orange": 0.75, "grapefruit": 0.6, "mandarin": 0.65,
+        "blood_orange": 0.6, "bergamot": 0.4,
+    },
+    "berry": {
+        "strawberry": 0.75, "raspberry": 0.7, "blueberry": 0.7, "blackberry": 0.6, "cranberry": 0.55,
+        "currant": 0.55, "forest_berry": 0.7, "cowberry": 0.5, "acai": 0.5, "pomegranate": 0.55,
+    },
+    "stone_fruit": {"peach": 0.85, "apricot": 0.7, "cherry": 0.75, "plum": 0.6, "nectarine": 0.7},
+    "tropical": {
+        "mango": 0.75, "pineapple": 0.75, "passion_fruit": 0.7, "banana": 0.55, "coconut": 0.6,
+        "papaya": 0.5, "guava": 0.5, "lychee": 0.6, "kiwi": 0.65, "dragon_fruit": 0.5,
+    },
+    "orchard": {"apple": 0.8, "double_apple": 0.8, "green_apple": 0.75, "pear": 0.65, "quince": 0.45},
+    "melon": {"watermelon": 0.8, "melon": 0.75},
+    "grape": {"grape": 0.8, "white_grape": 0.7},
+    COOLANT: {
+        "mint": 0.9, "spearmint": 0.8, "peppermint": 0.7, "menthol": 0.6, "ice": 0.7,
+        "eucalyptus": 0.4, "cooling": 0.6,
+    },
+    "cream": {
+        "vanilla": 0.8, "cream": 0.7, "caramel": 0.65, "custard": 0.6, "milk": 0.6, "yogurt": 0.6,
+        "honey": 0.6, "ice_cream": 0.65,
+    },
+    "bakery": {
+        "cookie": 0.6, "cake": 0.55, "waffle": 0.55, "muffin": 0.55, "pie": 0.5, "cinnamon_roll": 0.5,
+        "donut": 0.5,
+    },
+    "nut_choc": {
+        "hazelnut": 0.6, "almond": 0.55, "pistachio": 0.55, "chocolate": 0.65, "peanut": 0.45,
+        "walnut": 0.4, "nougat": 0.5,
+    },
+    "coffee": {"coffee": 0.55, "espresso": 0.5, "cappuccino": 0.5, "latte": 0.5, "mocha": 0.5},
+    "floral": {
+        "rose": 0.6, "jasmine": 0.5, "lavender": 0.5, "hibiscus": 0.5, "orange_blossom": 0.45,
+        "elderflower": 0.5,
+    },
+    "herbal": {
+        "basil": 0.4, "tea": 0.6, "green_tea": 0.55, "rosemary": 0.35, "sage": 0.3, "thyme": 0.3,
+        "fennel": 0.3, "cilantro": 0.2,
+    },
+    "spice": {
+        "cinnamon": 0.6, "cardamom": 0.45, "anise": 0.4, "ginger": 0.5, "clove": 0.35, "chai": 0.5,
+        "pepper": 0.3,
+    },
+    "beverage": {
+        "cola": 0.6, "energy": 0.55, "lemonade": 0.65, "ice_tea": 0.6, "cocktail": 0.5, "rum": 0.4,
+        "prosecco": 0.4, "wine": 0.35, "aperol": 0.45, "gin": 0.35,
+    },
+    "candy": {
+        "bubblegum": 0.5, "cotton_candy": 0.5, "gummy_bear": 0.5, "marshmallow": 0.5, "candy": 0.5,
+        "lollipop": 0.45,
+    },
+}
+
+FAMILIES: tuple[str, ...] = tuple(_FAMILIES)
+
+# note -> (family, versatility)
+NOTES: dict[str, tuple[str, float]] = {
+    note: (family, versatility) for family, notes in _FAMILIES.items() for note, versatility in notes.items()
+}
+
+# alternative spellings (English variants and German names) -> canonical note
+ALIASES: dict[str, str] = {
+    "doubleapple": "double_apple", "two_apples": "double_apple", "greenapple": "green_apple",
+    "passionfruit": "passion_fruit", "maracuja": "passion_fruit", "bubble_gum": "bubblegum",
+    "gum": "bubblegum", "gummy": "gummy_bear", "cottoncandy": "cotton_candy", "iced_tea": "ice_tea",
+    "icetea": "ice_tea", "honeydew": "melon", "cantaloupe": "melon", "forest_fruits": "forest_berry",
+    "berries": "forest_berry", "berry": "forest_berry", "tangerine": "mandarin", "clementine": "mandarin",
+    "coke": "cola", "chocolat": "chocolate", "choco": "chocolate", "biscuit": "cookie",
+    "cheesecake": "cake", "yoghurt": "yogurt", "peppermint_ice": "peppermint",
+    # German
+    "traube": "grape", "weintraube": "grape", "zitrone": "lemon", "limette": "lime",
+    "mandarine": "mandarin", "blutorange": "blood_orange", "erdbeere": "strawberry",
+    "himbeere": "raspberry", "blaubeere": "blueberry", "heidelbeere": "blueberry",
+    "brombeere": "blackberry", "johannisbeere": "currant", "granatapfel": "pomegranate",
+    "kirsche": "cherry", "pfirsich": "peach", "aprikose": "apricot", "pflaume": "plum",
+    "ananas": "pineapple", "banane": "banana", "kokos": "coconut", "litschi": "lychee",
+    "drachenfrucht": "dragon_fruit", "apfel": "apple", "doppelapfel": "double_apple",
+    "gruener_apfel": "green_apple", "birne": "pear", "wassermelone": "watermelon",
+    "melone": "melon", "minze": "mint", "pfefferminze": "peppermint", "eis": "ice",
+    "kuehl": "cooling", "vanille": "vanilla", "sahne": "cream", "karamell": "caramel",
+    "joghurt": "yogurt", "honig": "honey", "keks": "cookie", "kuchen": "cake", "schokolade": "chocolate",
+    "haselnuss": "hazelnut", "mandel": "almond", "pistazie": "pistachio", "erdnuss": "peanut",
+    "kaffee": "coffee", "rose": "rose", "jasmin": "jasmine", "lavendel": "lavender",
+    "basilikum": "basil", "tee": "tea", "gruener_tee": "green_tea", "zimt": "cinnamon",
+    "kardamom": "cardamom", "anis": "anise", "ingwer": "ginger", "nelke": "clove",
+    "kaugummi": "bubblegum", "zuckerwatte": "cotton_candy", "eistee": "ice_tea",
+    "limonade": "lemonade", "bonbon": "candy",
+}
+
+_UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
+_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+
+
+def _key(text: str) -> str:
+    """Lower-case, umlauts spelled out, everything else turned into underscores."""
+    return _NON_ALNUM.sub("_", text.lower().translate(_UMLAUTS)).strip("_")
+
+
+def normalize_note(text: str) -> str | None:
+    """Return the canonical note for ``text`` or ``None`` if it is not known."""
+    key = _key(text)
+    if key in NOTES:
+        return key
+    return ALIASES.get(key)
+
+
+def family_of(note: str) -> str:
+    """Family of a canonical note (``other`` for unknown notes)."""
+    return NOTES.get(note, (OTHER, 0.5))[0]
+
+
+def versatility_of(note: str) -> float:
+    """How easily a note combines with others (0..1)."""
+    return NOTES.get(note, (OTHER, 0.5))[1]
+
+
+def notes_from_name(name: str, max_words: int = 3) -> tuple[str, ...]:
+    """Find the known notes in a product name, in order, without duplicates.
+
+    ``"Peach Lemon Mint"`` gives ``("peach", "lemon", "mint")``; words that are not
+    flavours (brand names, "Special Edition" …) are ignored.
+    """
+    words = _key(name).split("_") if _key(name) else []
+    found: list[str] = []
+    i = 0
+    while i < len(words):
+        for length in range(min(max_words, len(words) - i), 0, -1):
+            note = normalize_note("_".join(words[i : i + length]))
+            if note is not None:
+                if note not in found:
+                    found.append(note)
+                i += length
+                break
+        else:
+            i += 1
+    return tuple(found)

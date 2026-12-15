@@ -1,0 +1,105 @@
+"""Mix and match: build a mix around one tobacco, with weighted randomness."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+import random
+
+from .mix import build_mix
+from .model import Mix, Tobacco
+from .pairing import mix_score
+
+DEFAULT_MIN_SCORE = 7.0
+DEFAULT_SHARPNESS = 3.0  # higher = the best fits are picked more often
+RECENT_DECAY = 0.8  # older mixes count less
+ONE_SIDED_FACTOR = 0.4  # candidates from families that are already in the mix are less likely
+
+
+def _novelty(candidate: Tobacco, current: Sequence[Tobacco], recent: Sequence[Sequence[str]]) -> float:
+    """1.0 for something new, smaller for tobaccos and pairs used in recent mixes."""
+    pair_use = 0.0
+    single_use = 0.0
+    for age, mix_ids in enumerate(recent):
+        decay = RECENT_DECAY**age
+        ids = set(mix_ids)
+        if candidate.id in ids:
+            single_use += decay
+            pair_use += decay * sum(1 for t in current if t.id in ids)
+    return 1.0 / (1.0 + 2.0 * pair_use + 0.5 * single_use)
+
+
+def _diversity(candidate: Tobacco, current: Sequence[Tobacco]) -> float:
+    """Reduce the weight of candidates that only repeat families already in the mix."""
+    if candidate.is_coolant:
+        return 1.0
+    known = frozenset().union(*(t.families for t in current if not t.is_coolant))
+    return ONE_SIDED_FACTOR if candidate.families <= known else 1.0
+
+
+def _build_once(
+    start: Tobacco,
+    pool: list[Tobacco],
+    size: int,
+    rng: random.Random,
+    recent: Sequence[Sequence[str]],
+    min_score: float,
+    sharpness: float,
+) -> list[Tobacco]:
+    current = [start]
+    pool = list(pool)
+    while len(current) < size and pool:
+        weighted: list[tuple[Tobacco, float]] = []
+        for candidate in pool:
+            result = mix_score([*current, candidate])
+            if result.total < min_score or "two_coolants" in result.warnings or "clash" in result.warnings:
+                continue
+            weight = (result.total / 10.0) ** sharpness * _novelty(candidate, current, recent) * _diversity(candidate, current)
+            weighted.append((candidate, weight))
+        if not weighted:
+            break
+        chosen = rng.choices([c for c, _ in weighted], weights=[w for _, w in weighted])[0]
+        current.append(chosen)
+        pool.remove(chosen)
+    return current
+
+
+def mix_and_match(
+    start: Tobacco,
+    candidates: Iterable[Tobacco],
+    *,
+    size: int = 3,
+    rng: random.Random | None = None,
+    recent: Sequence[Sequence[str]] = (),
+    min_score: float = DEFAULT_MIN_SCORE,
+    sharpness: float = DEFAULT_SHARPNESS,
+    stock_only: bool = True,
+    max_tries: int = 6,
+) -> Mix | None:
+    """Build a mix of up to ``size`` tobaccos around ``start``.
+
+    Each further tobacco is drawn at random, weighted by how well it fits what is
+    already in the mix, and less likely if it (or the same pair) turned up in
+    ``recent`` (a list of id lists, newest first). The same set as a recent mix is
+    drawn again up to ``max_tries`` times. Returns ``None`` if nothing fits.
+    """
+    if size < 2:
+        raise ValueError("size must be at least 2")
+    rng = rng or random.Random()
+    pool = [c for c in candidates if c.id != start.id and (not stock_only or c.available)]
+    recent_sets = [frozenset(ids) for ids in recent]
+
+    best: list[Tobacco] = []
+    repeated = False
+    for _ in range(max(1, max_tries)):
+        built = _build_once(start, pool, size, rng, recent, min_score, sharpness)
+        if len(built) < 2:
+            return None
+        best = built
+        repeated = frozenset(t.id for t in built) in recent_sets
+        if not repeated:
+            break
+
+    mix = build_mix(best)
+    if repeated:
+        return Mix(mix.tobaccos, mix.score, mix.shares, (*mix.warnings, "recent_repeat"))
+    return mix
