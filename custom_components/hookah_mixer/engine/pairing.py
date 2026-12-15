@@ -231,7 +231,9 @@ def pair_score(a: Tobacco, b: Tobacco) -> PairResult:
     clashes = [r for r in results if r[0] <= CLASH_LIMIT]
     if clashes:
         worst = min(clashes, key=lambda r: (r[0], r[2], r[3]))
-        return PairResult(a.id, b.id, round(min(best[0], 3.0), 1), (Reason("clash", tuple(sorted((worst[2], worst[3])))),))
+        return PairResult(
+            a.id, b.id, round(min(best[0], 3.0), 1), (Reason("clash", tuple(sorted((worst[2], worst[3])))),)
+        )
     reasons = [Reason(code, tuple(sorted((na, nb)))) for score, code, na, nb in results if score == best[0]]
     reasons.sort(key=lambda r: (r.code, r.notes))
     return PairResult(a.id, b.id, round(best[0], 1), tuple(reasons[:2]))
@@ -266,6 +268,10 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     strengths = [t.strength for t in items if t.strength is not None]
     if len(strengths) >= 2 and max(strengths) - min(strengths) > STRENGTH_GAP:
         warnings.append("strength_gap")
+
+    bases = {t.base for t in items if t.base}
+    if "dark" in bases and bases & {"virginia", "honey"}:
+        warnings.append("base_mix")  # a dark leaf easily drowns the lighter one; no score change
 
     return MixScore(round(max(0.0, min(10.0, total)), 1), pairs, tuple(warnings))
 

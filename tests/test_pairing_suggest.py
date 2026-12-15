@@ -42,7 +42,9 @@ def test_mix_score_warnings() -> None:
     assert "two_coolants" in two_cool.warnings
     one_sided = mix_score([BY_ID["t03"], Tobacco.from_name("t99", "Apricot")])
     assert "one_sided" in one_sided.warnings
-    assert "strength_gap" not in mix_score([BY_ID["t01"], BY_ID["t12"]]).warnings  # strength 3 and 7: a gap of 4 is fine
+    assert (
+        "strength_gap" not in mix_score([BY_ID["t01"], BY_ID["t12"]]).warnings
+    )  # strength 3 and 7: a gap of 4 is fine
     strong = replace(BY_ID["t12"], strength=9)
     assert "strength_gap" in mix_score([BY_ID["t01"], strong]).warnings
     assert "clash" in mix_score([BY_ID["t13"], BY_ID["t14"]]).warnings
@@ -111,3 +113,14 @@ def test_allrounder_detection() -> None:
     assert not BY_ID["t13"].is_allrounder  # basil
     assert replace(BY_ID["t13"], allrounder=True).is_allrounder
     assert not replace(BY_ID["t04"], allrounder=False).is_allrounder
+
+
+def test_base_mix_warning() -> None:
+    from custom_components.hookah_mixer.engine import Tobacco, mix_score
+
+    light = Tobacco.from_name("a", "Peach", base="virginia")
+    dark = Tobacco.from_name("b", "Mint", base="dark")
+    other_dark = Tobacco.from_name("c", "Lemon", base="dark")
+    assert "base_mix" in mix_score([light, dark]).warnings
+    assert "base_mix" not in mix_score([dark, other_dark]).warnings
+    assert "base_mix" not in mix_score([light, Tobacco.from_name("d", "Lemon")]).warnings

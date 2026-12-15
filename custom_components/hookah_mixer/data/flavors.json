@@ -1,0 +1,227 @@
+[
+ {
+  "brand": "Ocean",
+  "name": "Iced Fuzz",
+  "notes": [
+   "peach",
+   "ice"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Ocean",
+  "name": "Limcoco",
+  "notes": [
+   "lime",
+   "coconut"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Stral",
+  "name": "Lem Black T",
+  "notes": [
+   "lemon",
+   "tea"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Stral",
+  "name": "Litch Ice",
+  "notes": [
+   "lychee",
+   "ice"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Stral",
+  "name": "Basil Barry",
+  "notes": [
+   "blackberry",
+   "basil"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Stral",
+  "name": "Heisn Barry",
+  "notes": [
+   "forest_berry"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Stral",
+  "name": "Grayp Kwi",
+  "notes": [
+   "white_grape",
+   "kiwi"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Stral",
+  "name": "Plm Kola",
+  "notes": [
+   "plum",
+   "cola"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Hide",
+  "name": "Forrest Bounty",
+  "notes": [
+   "raspberry",
+   "strawberry",
+   "vanilla"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Hide",
+  "name": "Green Skittz",
+  "notes": [
+   "lemon",
+   "candy"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Hide",
+  "name": "Doming",
+  "notes": [
+   "rose",
+   "grape"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Hide",
+  "name": "Bloob",
+  "notes": [
+   "blueberry",
+   "strawberry"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Hide",
+  "name": "Ananana",
+  "notes": [
+   "pineapple"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Hide",
+  "name": "Pheeche",
+  "notes": [
+   "peach"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Hide",
+  "name": "Greifrut Bros",
+  "notes": [
+   "grapefruit",
+   "rose"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Hide",
+  "name": "Spiky Spritz",
+  "notes": [
+   "orange",
+   "pine"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Odinson",
+  "name": "Freya",
+  "notes": [
+   "forest_berry",
+   "blackberry",
+   "blueberry",
+   "currant"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Odinson",
+  "name": "Asgard",
+  "notes": [
+   "hazelnut",
+   "cake",
+   "rose"
+  ],
+  "base": "dark"
+ },
+ {
+  "brand": "Al Massiva",
+  "name": "Bruderherz",
+  "notes": [
+   "dragon_fruit"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Anda",
+  "name": "Chupala",
+  "notes": [
+   "chocolate",
+   "peanut"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Kismet",
+  "name": "Black Violet",
+  "notes": [
+   "violet",
+   "candy"
+  ],
+  "base": "honey"
+ },
+ {
+  "brand": "Nameless",
+  "name": "Black Nana",
+  "notes": [
+   "grape",
+   "mint"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "Aino",
+  "name": "Smash",
+  "notes": [
+   "peach",
+   "blueberry"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "OS",
+  "name": "African Queen",
+  "notes": [
+   "strawberry",
+   "forest_berry"
+  ],
+  "base": "virginia"
+ },
+ {
+  "brand": "ByCandy",
+  "name": "SW",
+  "notes": [
+   "strawberry",
+   "grape"
+  ],
+  "base": "virginia"
+ }
+]

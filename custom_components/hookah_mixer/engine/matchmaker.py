@@ -53,7 +53,11 @@ def _build_once(
             result = mix_score([*current, candidate])
             if result.total < min_score or "two_coolants" in result.warnings or "clash" in result.warnings:
                 continue
-            weight = (result.total / 10.0) ** sharpness * _novelty(candidate, current, recent) * _diversity(candidate, current)
+            weight = (
+                (result.total / 10.0) ** sharpness
+                * _novelty(candidate, current, recent)
+                * _diversity(candidate, current)
+            )
             weighted.append((candidate, weight))
         if not weighted:
             break

@@ -24,6 +24,7 @@ class Tobacco:
     strength: int | None = None
     stock_g: float | None = None
     allrounder: bool | None = None
+    base: str = ""  # leaf base: virginia, dark, honey or other ("" = unknown)
 
     @classmethod
     def from_name(cls, id: str, name: str, brand: str = "", **kwargs) -> Tobacco:

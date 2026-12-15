@@ -1,14 +1,18 @@
 """Mixing core: pure Python, no Home Assistant imports."""
 
+from .catalog import BASES, clean_notes, entry_to_tobacco, load_catalog, tobacco_id
 from .grams import default_shares, split_grams, stock_shortages
 from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
 from .suggest import Suggestion, suggest
-from .taxonomy import normalize_note, notes_from_name
+from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
 
 __all__ = [
+    "BASES",
+    "FAMILIES",
+    "NOTES",
     "Mix",
     "MixScore",
     "PairResult",
@@ -16,7 +20,12 @@ __all__ = [
     "Suggestion",
     "Tobacco",
     "build_mix",
+    "clean_notes",
     "default_shares",
+    "entry_to_tobacco",
+    "family_of",
+    "label_of",
+    "load_catalog",
     "mix_and_match",
     "mix_score",
     "normalize_note",
@@ -25,4 +34,5 @@ __all__ = [
     "split_grams",
     "stock_shortages",
     "suggest",
+    "tobacco_id",
 ]
