@@ -1,6 +1,7 @@
 [
  {
-  "brand": "Ocean",
+  "id": "ocean-iced-fuzz",
+  "brand": "Ocean Hookah",
   "name": "Iced Fuzz",
   "notes": [
    "peach",
@@ -9,7 +10,8 @@
   "base": "virginia"
  },
  {
-  "brand": "Ocean",
+  "id": "ocean-limcoco",
+  "brand": "Ocean Hookah",
   "name": "Limcoco",
   "notes": [
    "lime",
@@ -27,8 +29,9 @@
   "base": "virginia"
  },
  {
+  "id": "stral-litch-ice",
   "brand": "Stral",
-  "name": "Litch Ice",
+  "name": "Lychee Ice",
   "notes": [
    "lychee",
    "ice"
@@ -36,8 +39,9 @@
   "base": "virginia"
  },
  {
+  "id": "stral-basil-barry",
   "brand": "Stral",
-  "name": "Basil Barry",
+  "name": "Basil Berry",
   "notes": [
    "blackberry",
    "basil"
@@ -53,8 +57,9 @@
   "base": "virginia"
  },
  {
+  "id": "stral-grayp-kwi",
   "brand": "Stral",
-  "name": "Grayp Kwi",
+  "name": "Grape Kiwi",
   "notes": [
    "white_grape",
    "kiwi"
@@ -62,8 +67,9 @@
   "base": "virginia"
  },
  {
+  "id": "stral-plm-kola",
   "brand": "Stral",
-  "name": "Plm Kola",
+  "name": "Plum Cola",
   "notes": [
    "plum",
    "cola"
@@ -71,8 +77,9 @@
   "base": "virginia"
  },
  {
+  "id": "hide-forrest-bounty",
   "brand": "Hide",
-  "name": "Forrest Bounty",
+  "name": "Forest Bounty",
   "notes": [
    "raspberry",
    "strawberry",
@@ -90,8 +97,9 @@
   "base": "virginia"
  },
  {
+  "id": "hide-doming",
   "brand": "Hide",
-  "name": "Doming",
+  "name": "Dominga",
   "notes": [
    "rose",
    "grape"
@@ -108,24 +116,27 @@
   "base": "virginia"
  },
  {
+  "id": "hide-ananana",
   "brand": "Hide",
-  "name": "Ananana",
+  "name": "Ananna",
   "notes": [
    "pineapple"
   ],
   "base": "dark"
  },
  {
+  "id": "hide-pheeche",
   "brand": "Hide",
-  "name": "Pheeche",
+  "name": "Pheechee",
   "notes": [
    "peach"
   ],
   "base": "dark"
  },
  {
+  "id": "hide-greifrut-bros",
   "brand": "Hide",
-  "name": "Greifrut Bros",
+  "name": "Dark Greifrut Bros",
   "notes": [
    "grapefruit",
    "rose"
@@ -133,8 +144,9 @@
   "base": "dark"
  },
  {
+  "id": "hide-spiky-spritz",
   "brand": "Hide",
-  "name": "Spiky Spritz",
+  "name": "Dark Spiky Spritz",
   "notes": [
    "orange",
    "pine"
