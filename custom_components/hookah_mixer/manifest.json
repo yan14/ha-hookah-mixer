@@ -5,6 +5,12 @@
     "@yan14"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/yan14/ha-hookah-mixer",
   "integration_type": "service",
   "iot_class": "calculated",

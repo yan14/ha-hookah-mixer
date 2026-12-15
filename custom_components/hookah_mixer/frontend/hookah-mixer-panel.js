@@ -1,0 +1,413 @@
+/* Hookah Mixer panel: plain web component, no build step. */
+
+const TEXT = {
+  de: {
+    title: "Mixmaker", tabMix: "Mixer", tabShelf: "Regal",
+    pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
+    search: "Suchen …", selected: "Auswahl", clear: "Leeren",
+    matchBtn: "Mix and Match", matchSize: "Sorten", matchNone: "Dazu habe ich nichts Passendes gefunden.",
+    fitsNow: "Passt dazu", nothingFits: "Dazu passt nichts mehr aus deinem Regal.",
+    onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
+    score: "Passung", mix: "Dein Mix", grams: "Gramm gesamt", perTobacco: "Menge je Tabak",
+    share: "Anteil %", resetShares: "Anteile zurücksetzen", g: "g",
+    emptyShelf: "Dein Regal ist leer. Markiere im Reiter „Regal“, was du zuhause hast.",
+    shelfHint: "Hier pflegst du, was du hast und welche Noten ein Tabak hat.",
+    have: "Habe ich", markAll: "Alle markieren", markNone: "Keine markieren", newTobacco: "Neuer Tabak",
+    brand: "Marke", name: "Sorte", notes: "Noten", base: "Tabakbasis", save: "Speichern", cancel: "Abbrechen",
+    reset: "Zurücksetzen", del: "Löschen", edit: "Bearbeiten", own: "eigener Eintrag", noNotes: "keine Noten",
+    errorLoad: "Daten konnten nicht geladen werden.", notesMissing: "Ohne Noten kann ich nicht bewerten.",
+    base_virginia: "Virginia", base_dark: "Dark Blend", base_honey: "Honey Blend", base_other: "Sonstige", base_: "unbekannt",
+    fam_citrus: "Zitrus", fam_berry: "Beeren", fam_stone_fruit: "Steinobst", fam_tropical: "Tropisch",
+    fam_orchard: "Kernobst", fam_melon: "Melone", fam_grape: "Traube", fam_fresh_cool: "Frische",
+    fam_cream: "Cremig", fam_bakery: "Gebäck", fam_nut_choc: "Nuss & Schoko", fam_coffee: "Kaffee",
+    fam_floral: "Blumig", fam_herbal: "Kräuter & Tee", fam_spice: "Gewürz", fam_beverage: "Getränke",
+    fam_candy: "Süßes",
+    r_classic: "Klassiker", r_cooling_lift: "Kühle hebt die Frucht", r_sweet_tart_balance: "süß und spritzig",
+    r_creamy_sweet: "cremig und süß", r_warm_spice: "warme Würze", r_floral_accent: "blumiger Akzent",
+    r_good_match: "passt gut", r_okay: "geht in Ordnung", r_weak: "eher schwach", r_clash: "beißt sich",
+    r_neutral: "Noten unbekannt", r_same_family: "ähnlicher Geschmack",
+    w_duplicate: "Ein Tabak ist doppelt gewählt.", w_clash: "Zwei Sorten beißen sich.",
+    w_two_coolants: "Zwei Kühl-Sorten: wird schnell zu viel Menthol.",
+    w_one_sided: "Alle Sorten gehen in dieselbe Richtung: wirkt einseitig.",
+    w_too_many_flavours: "Mehr als vier Sorten: der Geschmack verwischt.",
+    w_strength_gap: "Die Stärken liegen weit auseinander.",
+    w_recent_repeat: "Diese Kombi gab es vor kurzem schon.",
+    w_base_mix: "Dark Blend neben hellem Tabak: der dunkle überdeckt leicht den Rest.",
+  },
+  en: {
+    title: "Mixmaker", tabMix: "Mixer", tabShelf: "Shelf",
+    pickFirst: "Pick a tobacco to see what goes with it.",
+    search: "Search …", selected: "Selection", clear: "Clear",
+    matchBtn: "Mix and match", matchSize: "Flavours", matchNone: "I found nothing that fits.",
+    fitsNow: "Goes well with it", nothingFits: "Nothing left on your shelf fits.",
+    onlyShelf: "My shelf only", add: "Add", remove: "Remove",
+    score: "Match", mix: "Your mix", grams: "Total grams", perTobacco: "Amount per tobacco",
+    share: "Share %", resetShares: "Reset shares", g: "g",
+    emptyShelf: "Your shelf is empty. Tick what you own in the Shelf tab.",
+    shelfHint: "Manage what you own and which notes a tobacco has.",
+    have: "Own it", markAll: "Tick all", markNone: "Untick all", newTobacco: "New tobacco",
+    brand: "Brand", name: "Flavour", notes: "Notes", base: "Leaf base", save: "Save", cancel: "Cancel",
+    reset: "Reset", del: "Delete", edit: "Edit", own: "own entry", noNotes: "no notes",
+    errorLoad: "Could not load data.", notesMissing: "Without notes I cannot rate it.",
+    base_virginia: "Virginia", base_dark: "Dark blend", base_honey: "Honey blend", base_other: "Other", base_: "unknown",
+    fam_citrus: "Citrus", fam_berry: "Berries", fam_stone_fruit: "Stone fruit", fam_tropical: "Tropical",
+    fam_orchard: "Orchard", fam_melon: "Melon", fam_grape: "Grape", fam_fresh_cool: "Fresh",
+    fam_cream: "Creamy", fam_bakery: "Bakery", fam_nut_choc: "Nuts & chocolate", fam_coffee: "Coffee",
+    fam_floral: "Floral", fam_herbal: "Herbs & tea", fam_spice: "Spice", fam_beverage: "Drinks",
+    fam_candy: "Candy",
+    r_classic: "classic", r_cooling_lift: "cooling lifts the fruit", r_sweet_tart_balance: "sweet and tart",
+    r_creamy_sweet: "creamy and sweet", r_warm_spice: "warm spice", r_floral_accent: "floral accent",
+    r_good_match: "good match", r_okay: "okay", r_weak: "rather weak", r_clash: "clashes",
+    r_neutral: "notes unknown", r_same_family: "similar taste",
+    w_duplicate: "A tobacco is chosen twice.", w_clash: "Two flavours clash.",
+    w_two_coolants: "Two cooling flavours: too much menthol quickly.",
+    w_one_sided: "All flavours go the same way: feels one-sided.",
+    w_too_many_flavours: "More than four flavours: the taste blurs.",
+    w_strength_gap: "The strengths are far apart.",
+    w_recent_repeat: "This combination came up recently.",
+    w_base_mix: "Dark blend next to a light leaf: the dark one easily covers the rest.",
+  },
+};
+
+const esc = (v) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const CSS = `
+:host { display:block; height:100%; overflow:auto; background:var(--primary-background-color); color:var(--primary-text-color);
+  font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); }
+.wrap { max-width:1100px; margin:0 auto; padding:16px; box-sizing:border-box; }
+h1 { font-size:22px; font-weight:500; margin:0 0 12px; }
+h2 { font-size:15px; font-weight:500; margin:0 0 8px; color:var(--secondary-text-color); text-transform:uppercase; letter-spacing:.04em; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--divider-color); margin-bottom:16px; }
+.tab { padding:10px 16px; cursor:pointer; border:none; background:none; color:var(--secondary-text-color); font-size:15px;
+  border-bottom:2px solid transparent; }
+.tab.on { color:var(--primary-color); border-bottom-color:var(--primary-color); }
+.card { background:var(--card-background-color); border-radius:12px; padding:16px; margin-bottom:16px;
+  box-shadow:var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.15)); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+@media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+.row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.row.sp { justify-content:space-between; }
+button.btn { background:var(--primary-color); color:var(--text-primary-color,#fff); border:none; border-radius:8px; padding:8px 14px;
+  font-size:14px; cursor:pointer; }
+button.btn.sec { background:transparent; color:var(--primary-color); border:1px solid var(--divider-color); }
+button.btn.danger { background:transparent; color:var(--error-color); border:1px solid var(--divider-color); }
+button.btn:disabled { opacity:.5; cursor:default; }
+input[type=text], input[type=number], select { background:var(--secondary-background-color); color:var(--primary-text-color);
+  border:1px solid var(--divider-color); border-radius:8px; padding:8px 10px; font-size:14px; box-sizing:border-box; }
+input[type=text].full { width:100%; }
+input[type=number] { width:80px; }
+.item { display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--divider-color); }
+.item:last-child { border-bottom:none; }
+.item .main { flex:1; min-width:0; }
+.item .t { font-size:15px; }
+.item .b { color:var(--secondary-text-color); font-size:12px; }
+.chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.chip { font-size:12px; padding:2px 8px; border-radius:10px; background:var(--secondary-background-color); color:var(--secondary-text-color); }
+.chip.pick { cursor:pointer; padding:4px 10px; border:1px solid var(--divider-color); }
+.chip.pick.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:var(--primary-color); }
+.sel { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:6px 12px; border-radius:16px; cursor:pointer; font-size:14px; }
+.score { min-width:44px; text-align:center; padding:4px 8px; border-radius:8px; font-weight:600; font-size:14px; color:#fff; }
+.s-hi { background:#2e7d32; } .s-mid { background:#f9a825; color:#222; } .s-lo { background:#c62828; }
+.why { color:var(--secondary-text-color); font-size:12px; margin-top:2px; }
+.warn { color:var(--warning-color,#e65100); font-size:13px; margin:4px 0; }
+.muted { color:var(--secondary-text-color); font-size:14px; }
+table { width:100%; border-collapse:collapse; }
+td, th { padding:6px 4px; text-align:left; font-size:14px; border-bottom:1px solid var(--divider-color); }
+td.g { font-size:20px; font-weight:600; text-align:right; white-space:nowrap; }
+.fam { margin-top:10px; font-size:12px; color:var(--secondary-text-color); }
+.cursor { cursor:pointer; }
+.err { color:var(--error-color); }
+`;
+
+class HookahMixerPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._hass = null;
+    this._s = {
+      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
+      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "",
+    };
+    this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
+    this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
+    this.shadowRoot.addEventListener("change", (e) => this._onChange(e));
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) this._load();
+  }
+
+  get _t() { return TEXT[(this._hass?.language || "en").startsWith("de") ? "de" : "en"]; }
+  get _lang() { return (this._hass?.language || "en").startsWith("de") ? "de" : "en"; }
+
+  async _ws(type, extra = {}) { return this._hass.callWS({ type: `hookah_mixer/${type}`, ...extra }); }
+
+  async _load() {
+    try {
+      const d = await this._ws("state");
+      this._s.data = d;
+      this._s.error = false;
+      this._by = Object.fromEntries(d.tobaccos.map((t) => [t.id, t]));
+      this._note = Object.fromEntries(d.notes.map((n) => [n.key, n]));
+      this._s.selected = this._s.selected.filter((id) => this._by[id]);
+    } catch (err) {
+      this._s.error = true;
+    }
+    await this._refresh(false);
+    this._render();
+  }
+
+  async _refresh(render = true) {
+    const s = this._s;
+    s.sugg = []; s.mix = null; s.grams = null;
+    if (s.selected.length) {
+      try {
+        const r = await this._ws("suggest", { selected: s.selected, only_shelf: s.onlyShelf });
+        s.sugg = r.suggestions; s.mix = r.mix;
+        if (s.mix && (!s.shares || s.shares.length !== s.selected.length)) s.shares = [...s.mix.shares];
+      } catch (err) { s.error = true; }
+    }
+    if (s.selected.length >= 2) {
+      try {
+        const g = await this._ws("grams", {
+          ids: s.selected, total_g: Number(s.total) || 20,
+          ...(s.shares && s.shares.length === s.selected.length ? { shares: s.shares } : {}),
+        });
+        s.grams = g.grams;
+      } catch (err) { s.grams = null; }
+    }
+    if (render) this._render();
+  }
+
+  _label(id) { const t = this._by[id]; return t ? `${t.brand ? t.brand + " " : ""}${t.name}` : id; }
+  _noteName(k) { return this._note?.[k]?.[this._lang] || k; }
+  _chips(notes) {
+    return notes.length
+      ? `<div class="chips">${notes.map((n) => `<span class="chip">${esc(this._noteName(n))}</span>`).join("")}</div>`
+      : `<div class="chips"><span class="chip">${esc(this._t.noNotes)}</span></div>`;
+  }
+  _scoreCls(v) { return v >= 7 ? "s-hi" : v >= 5 ? "s-mid" : "s-lo"; }
+  _reasonText(r) {
+    const t = this._t["r_" + r.code] || r.code;
+    const notes = r.notes.length === 2 ? `${this._noteName(r.notes[0])} + ${this._noteName(r.notes[1])}: ` : "";
+    return `${notes}${t}`;
+  }
+
+  _onClick(e) {
+    const el = e.target.closest("[data-a]");
+    if (!el) return;
+    const a = el.dataset.a, id = el.dataset.id, s = this._s;
+    if (a === "tab") { s.tab = el.dataset.v; s.editing = null; this._render(); }
+    else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; this._refresh(); } }
+    else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; this._refresh(); }
+    else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; this._refresh(); }
+    else if (a === "match") this._match();
+    else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
+    else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
+    else if (a === "edit") { s.editing = this._editState(this._by[id]); this._render(); }
+    else if (a === "new") { s.editing = { id: null, brand: "", name: "", notes: [], base: "virginia", own: true }; this._render(); }
+    else if (a === "cancel") { s.editing = null; this._render(); }
+    else if (a === "note") {
+      const k = el.dataset.k, n = s.editing.notes;
+      s.editing.notes = n.includes(k) ? n.filter((x) => x !== k) : [...n, k];
+      this._render();
+    }
+    else if (a === "save") this._save();
+    else if (a === "delete") this._delete();
+  }
+
+  _onInput(e) {
+    const id = e.target.id, s = this._s;
+    if (id === "q") { s.query = e.target.value; this._render("q"); }
+    else if (id === "sq") { s.shelfQuery = e.target.value; this._render("sq"); }
+    else if (id === "ebrand") s.editing.brand = e.target.value;
+    else if (id === "ename") s.editing.name = e.target.value;
+  }
+
+  _onChange(e) {
+    const t = e.target, s = this._s;
+    if (t.id === "total") { s.total = Math.max(1, Math.min(500, Number(t.value) || 20)); this._refresh(); }
+    else if (t.id === "size") { s.size = Number(t.value); }
+    else if (t.id === "only") { s.onlyShelf = t.checked; this._refresh(); }
+    else if (t.dataset.a === "share") {
+      const v = Math.max(0, Math.min(100, Number(t.value) || 0));
+      if (!s.shares) return;
+      s.shares[Number(t.dataset.i)] = v;
+      this._refresh();
+    }
+    else if (t.dataset.a === "owned") this._setOwned([t.dataset.id], t.checked);
+    else if (t.id === "ebase") s.editing.base = t.value;
+  }
+
+  async _match() {
+    const s = this._s;
+    try {
+      const r = await this._ws("mix_and_match", { size: s.size, ...(s.selected[0] ? { start: s.selected[0] } : {}) });
+      if (!r.mix) { s.matchMsg = this._t.matchNone; this._render(); return; }
+      s.matchMsg = "";
+      s.selected = r.mix.ids; s.shares = r.mix.shares;
+      this._refresh();
+    } catch (err) { s.matchMsg = this._t.errorLoad; this._render(); }
+  }
+
+  async _setOwned(ids, owned) {
+    await this._ws("set_owned", { ids, owned });
+    await this._load();
+  }
+
+  _markAll(owned) {
+    const q = this._s.shelfQuery.trim().toLowerCase();
+    const ids = this._s.data.tobaccos
+      .filter((t) => !q || this._label(t.id).toLowerCase().includes(q))
+      .map((t) => t.id);
+    this._setOwned(ids, owned);
+  }
+
+  _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", own: t.custom }; }
+
+  async _save() {
+    const ed = this._s.editing;
+    if (!ed.name.trim()) return;
+    await this._ws("save", { ...(ed.id ? { tobacco_id: ed.id } : {}), brand: ed.brand.trim(), name: ed.name.trim(), notes: ed.notes, base: ed.base });
+    this._s.editing = null;
+    await this._load();
+  }
+
+  async _delete() {
+    const ed = this._s.editing;
+    if (!ed.id) return;
+    try { await this._ws("delete", { tobacco_id: ed.id }); } catch (err) { /* nothing to reset */ }
+    this._s.editing = null;
+    await this._load();
+  }
+
+  _matches(t, q) {
+    q = q.trim().toLowerCase();
+    if (!q) return true;
+    return `${t.brand} ${t.name} ${t.notes.map((n) => this._noteName(n)).join(" ")}`.toLowerCase().includes(q);
+  }
+
+  _renderMix() {
+    const s = this._s, t = this._t;
+    const sel = s.selected.map((id) => `<span class="sel" data-a="remove" data-id="${esc(id)}" title="${esc(t.remove)}">${esc(this._label(id))} ✕</span>`).join("");
+    const shelfCount = s.data.tobaccos.filter((x) => x.owned).length;
+
+    let list = "";
+    if (!shelfCount && s.onlyShelf) list = `<p class="muted">${esc(t.emptyShelf)}</p>`;
+    else if (!s.selected.length) {
+      const items = s.data.tobaccos.filter((x) => (!s.onlyShelf || x.owned) && this._matches(x, s.query));
+      list = items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`)).join("");
+    } else if (s.sugg.length) {
+      list = s.sugg.map((g) => {
+        const x = this._by[g.id];
+        const why = g.reasons.slice(0, 2).map((r) => this._reasonText(r)).join(" · ");
+        return this._tobaccoRow(x, `<span class="score ${this._scoreCls(g.score)}">${g.score.toFixed(1)}</span><button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`, why);
+      }).join("");
+    } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
+
+    const left = `<div class="card">
+      <div class="row sp"><h2>${esc(t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear">${esc(t.clear)}</button>` : ""}</div>
+      <div class="row">${sel || `<span class="muted">${esc(t.pickFirst)}</span>`}</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}>${esc(t.matchBtn)}</button>
+        <label class="muted">${esc(t.matchSize)}
+          <select id="size">${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      </div>
+      ${s.matchMsg ? `<div class="warn">${esc(s.matchMsg)}</div>` : ""}
+    </div>
+    <div class="card">
+      <div class="row sp"><h2>${esc(s.selected.length ? t.fitsNow : t.tabMix)}</h2>
+        <label class="muted"><input type="checkbox" id="only" ${s.onlyShelf ? "checked" : ""}> ${esc(t.onlyShelf)}</label></div>
+      ${s.selected.length ? "" : `<input type="text" class="full" id="q" placeholder="${esc(t.search)}" value="${esc(s.query)}">`}
+      ${list}
+    </div>`;
+
+    let right = "";
+    if (s.selected.length >= 2 && s.mix) {
+      const rows = s.selected.map((id, i) => `<tr><td>${esc(this._label(id))}${this._chips(this._by[id].notes)}</td>
+        <td><input type="number" min="0" max="100" step="1" data-a="share" data-i="${i}" value="${esc(Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10)}"></td>
+        <td class="g">${s.grams ? s.grams[i].toFixed(1) : "–"} ${esc(t.g)}</td></tr>`).join("");
+      const pairs = s.mix.pairs.map((p) => {
+        const why = p.reasons.map((r) => this._reasonText(r)).join(" · ");
+        return `<div class="why">${esc(this._label(p.a))} + ${esc(this._label(p.b))}: ${p.score.toFixed(1)} · ${esc(why)}</div>`;
+      }).join("");
+      right = `<div class="card">
+        <div class="row sp"><h2>${esc(t.mix)}</h2><span class="score ${this._scoreCls(s.mix.score)}">${s.mix.score.toFixed(1)}</span></div>
+        ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(t["w_" + w] || w)}</div>`).join("")}
+        <div class="row" style="margin:10px 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
+          <button class="btn sec" data-a="resetShares">${esc(t.resetShares)}</button></div>
+        <table><tr><th>${esc(t.perTobacco)}</th><th>${esc(t.share)}</th><th></th></tr>${rows}</table>
+        <div style="margin-top:10px">${pairs}</div>
+      </div>`;
+    } else if (s.selected.length === 1) {
+      const x = this._by[s.selected[0]];
+      right = `<div class="card"><h2>${esc(this._label(x.id))}</h2>${this._chips(x.notes)}
+        ${x.notes.length ? "" : `<div class="warn">${esc(t.notesMissing)}</div>`}</div>`;
+    }
+    return `<div class="grid"><div>${left}</div><div>${right}</div></div>`;
+  }
+
+  _tobaccoRow(x, action, why = "") {
+    return `<div class="item"><div class="main"><div class="t">${esc(x.name)}</div>
+      <div class="b">${esc(x.brand)}${x.base ? " · " + esc(this._t["base_" + x.base] || x.base) : ""}</div>
+      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div>${action}</div>`;
+  }
+
+  _renderShelf() {
+    const s = this._s, t = this._t;
+    if (s.editing) return this._renderEditor();
+    const items = s.data.tobaccos.filter((x) => this._matches(x, s.shelfQuery));
+    const rows = items.map((x) => `<div class="item">
+        <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} title="${esc(t.have)}">
+        <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}</div>
+        <div class="b">${esc(x.brand)}${x.base ? " · " + esc(t["base_" + x.base] || x.base) : ""}</div>${this._chips(x.notes)}</div>
+        <button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div>`).join("");
+    return `<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
+      <div class="row sp"><input type="text" id="sq" placeholder="${esc(t.search)}" value="${esc(s.shelfQuery)}">
+        <div class="row"><button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
+        <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>
+        <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>${rows}</div>`;
+  }
+
+  _renderEditor() {
+    const ed = this._s.editing, t = this._t, d = this._s.data;
+    const byFam = {};
+    d.notes.forEach((n) => (byFam[n.family] ||= []).push(n));
+    const fams = d.families.filter((f) => byFam[f]).map((f) => `<div class="fam">${esc(t["fam_" + f] || f)}</div>
+      <div class="chips">${byFam[f].map((n) => `<span class="chip pick ${ed.notes.includes(n.key) ? "on" : ""}" data-a="note" data-k="${esc(n.key)}">${esc(n[this._lang])}</span>`).join("")}</div>`).join("");
+    const bases = d.bases.map((b) => `<option value="${b}" ${ed.base === b ? "selected" : ""}>${esc(t["base_" + b])}</option>`).join("");
+    const locked = !!ed.id && !ed.own;
+    return `<div class="card"><div class="row">
+        <input type="text" id="ebrand" placeholder="${esc(t.brand)}" value="${esc(ed.brand)}" ${locked ? "disabled" : ""}>
+        <input type="text" id="ename" placeholder="${esc(t.name)}" value="${esc(ed.name)}" ${locked ? "disabled" : ""}>
+        <label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label></div>
+      <h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}
+      <div class="row" style="margin-top:16px"><button class="btn" data-a="save">${esc(t.save)}</button>
+        <button class="btn sec" data-a="cancel">${esc(t.cancel)}</button>
+        ${ed.id ? `<button class="btn danger" data-a="delete">${esc(ed.own ? t.del : t.reset)}</button>` : ""}</div></div>`;
+  }
+
+  _render(focusId) {
+    const s = this._s, t = this._t;
+    const active = this.shadowRoot.activeElement;
+    const keep = focusId || (active && active.id && /^(q|sq|ebrand|ename)$/.test(active.id) ? active.id : null);
+    const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
+    let body;
+    if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
+    else if (!s.data) body = "";
+    else body = s.tab === "mix" ? this._renderMix() : this._renderShelf();
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">
+      <h1>${esc(t.title)}</h1>
+      <div class="tabs"><button class="tab ${s.tab === "mix" ? "on" : ""}" data-a="tab" data-v="mix">${esc(t.tabMix)}</button>
+      <button class="tab ${s.tab === "shelf" ? "on" : ""}" data-a="tab" data-v="shelf">${esc(t.tabShelf)}</button></div>${body}</div>`;
+    if (keep) {
+      const el = this.shadowRoot.getElementById(keep);
+      if (el) { el.focus(); if (caret != null) el.setSelectionRange(caret, caret); }
+    }
+  }
+}
+
+customElements.define("hookah-mixer-panel", HookahMixerPanel);

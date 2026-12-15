@@ -4,14 +4,15 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Entwicklung.** Der Mix-Kern steht und ist getestet. Die Anbindung an deinen Larder-Bestand und das Dashboard fehlen noch, in Home Assistant gibt es deshalb noch nichts zu sehen.
+> **Stand: frühe Entwicklung.** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Die Anbindung an deinen Larder-Bestand folgt später. Bis dahin hakst du im Reiter *Regal* ab, was du hast.
 
 ## Was sie können wird
 
 - **Schritt für Schritt:** Du wählst einen Tabak und bekommst passende Vorschläge. Wählst du einen zweiten, werden die Vorschläge für die Kombination neu berechnet.
 - **Mix and Match:** Du wählst einen Tabak, und der Mixer baut einen Mix darum. Es ist gewichteter Zufall und kein „bester Treffer“, du bekommst also nicht jedes Mal denselben Mix. Zuletzt gebaute Mixe werden vermieden.
 - **Gramm:** Du gibst die benötigte Menge ein und bekommst die Gramm pro Tabak mit einer Nachkommastelle. Die Summe stimmt immer.
-- **Dein Bestand:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Das Abziehen der Gramm ist ein manueller Schritt mit Bestätigung.
+- **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Das Regal pflegst du im Dashboard. Die Anbindung an Larder (samt manuellem, bestätigtem Gramm-Abzug) kommt später.
+- **Geschmacksdaten:** Im Repository liegt ein kleiner offener Datensatz (`custom_components/hookah_mixer/data/flavors.json`: Marke, Sorte, Noten, Tabakbasis). Im Dashboard korrigierst du die Noten jedes Tabaks oder legst eigene an. Ergänzungen zum Datensatz sind als Pull Request oder Issue willkommen.
 
 ## So funktioniert es
 

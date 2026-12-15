@@ -1,0 +1,246 @@
+"""WebSocket commands used by the dashboard panel."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+
+from .const import DOMAIN
+from .engine import (
+    BASES,
+    FAMILIES,
+    NOTES,
+    Mix,
+    Tobacco,
+    build_mix,
+    default_shares,
+    family_of,
+    label_of,
+    mix_and_match,
+    mix_score,
+    split_grams,
+    suggest,
+)
+from .store import HookahStore
+
+MAX_SELECTION = 6
+
+
+def _store(hass: HomeAssistant) -> HookahStore:
+    return hass.data[DOMAIN]
+
+
+def _pick(store: HookahStore, ids: list[str]) -> list[Tobacco] | None:
+    """The tobaccos for ``ids`` in that order; ``None`` if one is unknown."""
+    by_id = {t.id: t for t in store.tobaccos()}
+    if any(i not in by_id for i in ids):
+        return None
+    return [by_id[i] for i in ids]
+
+
+def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
+    return {
+        "id": tobacco.id,
+        "brand": tobacco.brand,
+        "name": tobacco.name,
+        "notes": list(tobacco.notes),
+        "base": tobacco.base,
+        "owned": tobacco.available,
+        "custom": store.is_custom(tobacco.id),
+        "allrounder": tobacco.is_allrounder,
+    }
+
+
+def _reasons_json(reasons: Any) -> list[dict[str, Any]]:
+    return [{"code": r.code, "notes": list(r.notes)} for r in reasons]
+
+
+def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
+    result = mix_score(tobaccos)
+    return {
+        "score": result.total,
+        "warnings": list(result.warnings),
+        "pairs": [
+            {"a": p.a_id, "b": p.b_id, "score": p.score, "reasons": _reasons_json(p.reasons)} for p in result.pairs
+        ],
+        "shares": list(default_shares(tobaccos)),
+    }
+
+
+def _mix_result(mix: Mix) -> dict[str, Any]:
+    return {
+        "ids": [t.id for t in mix.tobaccos],
+        "score": mix.score,
+        "shares": list(mix.shares),
+        "warnings": list(mix.warnings),
+    }
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    """Register all commands."""
+    for handler in (ws_state, ws_set_owned, ws_save, ws_delete, ws_suggest, ws_mix_and_match, ws_grams):
+        websocket_api.async_register_command(hass, handler)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/state"})
+@websocket_api.require_admin
+@callback
+def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Everything the panel needs to start."""
+    store = _store(hass)
+    connection.send_result(
+        msg["id"],
+        {
+            "tobaccos": [_tobacco_json(store, t) for t in store.tobaccos()],
+            "notes": [
+                {"key": key, "family": family_of(key), "de": label_of(key, "de"), "en": label_of(key, "en")}
+                for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
+            ],
+            "families": list(FAMILIES),
+            "bases": list(BASES),
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/set_owned", vol.Required("ids"): [str], vol.Required("owned"): bool}
+)
+@websocket_api.require_admin
+@callback
+def ws_set_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put tobaccos on the shelf or take them off."""
+    _store(hass).set_owned(msg["ids"], msg["owned"])
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save",
+        vol.Optional("tobacco_id"): str,
+        vol.Required("brand"): vol.All(str, vol.Length(max=60)),
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
+        vol.Required("notes"): [str],
+        vol.Optional("base", default=""): str,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add a tobacco or change the notes of one."""
+    entry_id = _store(hass).save_entry(msg["brand"], msg["name"], msg["notes"], msg["base"], msg.get("tobacco_id"))
+    connection.send_result(msg["id"], {"id": entry_id})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/delete", vol.Required("tobacco_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove an own tobacco or reset a changed dataset tobacco."""
+    if not _store(hass).delete_entry(msg["tobacco_id"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/suggest",
+        vol.Required("selected"): vol.All([str], vol.Length(max=MAX_SELECTION)),
+        vol.Optional("limit", default=10): vol.All(int, vol.Range(min=1, max=50)),
+        vol.Optional("only_shelf", default=True): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What fits to the selection? Also scores the selection itself."""
+    store = _store(hass)
+    chosen = _pick(store, msg["selected"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    ranked = suggest(chosen, store.tobaccos(), limit=msg["limit"], stock_only=msg["only_shelf"])
+    connection.send_result(
+        msg["id"],
+        {
+            "suggestions": [
+                {
+                    "id": s.tobacco.id,
+                    "score": s.score,
+                    "reasons": _reasons_json(s.reasons),
+                    "warnings": list(s.warnings),
+                }
+                for s in ranked
+            ],
+            "mix": _mix_json(chosen) if len(chosen) >= 2 else None,
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/mix_and_match",
+        vol.Optional("start"): str,
+        vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_mix_and_match(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A fresh mix around the chosen tobacco (or around a random one from the shelf)."""
+    import random
+
+    store = _store(hass)
+    shelf = [t for t in store.tobaccos() if t.available]
+    rng = random.Random()
+    if msg.get("start"):
+        picked = _pick(store, [msg["start"]])
+        if picked is None:
+            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+            return
+        start = picked[0]
+    elif shelf:
+        start = rng.choice(shelf)
+    else:
+        connection.send_result(msg["id"], {"mix": None})
+        return
+    mix = mix_and_match(start, shelf, size=msg["size"], rng=rng, recent=store.recent)
+    if mix is None:
+        connection.send_result(msg["id"], {"mix": None})
+        return
+    store.add_recent([t.id for t in mix.tobaccos])
+    connection.send_result(msg["id"], {"mix": _mix_result(mix)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/grams",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+        vol.Optional("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How many grams of which tobacco (one decimal place)."""
+    chosen = _pick(_store(hass), msg["ids"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    shares = msg.get("shares")
+    if shares is not None and (len(shares) != len(chosen) or sum(shares) <= 0):
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
+        return
+    shares = shares or list(build_mix(chosen).shares)
+    try:
+        grams = split_grams(msg["total_g"], shares)
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"grams": list(grams), "shares": shares})
