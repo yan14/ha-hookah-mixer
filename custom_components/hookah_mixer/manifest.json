@@ -1,0 +1,15 @@
+{
+  "domain": "hookah_mixer",
+  "name": "Hookah Mixer",
+  "codeowners": [
+    "@yan14"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/yan14/ha-hookah-mixer",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/yan14/ha-hookah-mixer/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

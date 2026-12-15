@@ -1,0 +1,15 @@
+# Linter (ruff), runs in CI (workflow "Validate"). Locally: ruff check .
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+ignore = [
+    "E501",  # line length: long texts and test data stay readable on one line
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+combine-as-imports = true
+known-first-party = ["homeassistant"]
