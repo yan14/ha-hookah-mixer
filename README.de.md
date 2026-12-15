@@ -13,6 +13,7 @@ Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und
 - **Gramm:** Du gibst die benötigte Menge ein und bekommst die Gramm pro Tabak mit einer Nachkommastelle. Die Summe stimmt immer.
 - **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Das Regal pflegst du im Dashboard. Die Anbindung an Larder (samt manuellem, bestätigtem Gramm-Abzug) kommt später.
 - **Geschmacksdaten:** Im Repository liegt ein kleiner offener Datensatz (`custom_components/hookah_mixer/data/flavors.json`: Marke, Sorte, Noten, Tabakbasis). Im Dashboard korrigierst du die Noten jedes Tabaks oder legst eigene an. Ergänzungen zum Datensatz sind als Pull Request oder Issue willkommen.
+- **Import:** Im Reiter Regal kannst du eine JSON-Datei einlesen (Liste oder `{"tobaccos": [...]}`) mit den Feldern `brand`, `name`, `aromas` (Namen deutsch oder englisch) und optional `base` (`virginia`, `dark`, `honey`, `other`). Vor jeder Änderung siehst du eine Vorschau: was neu ist, was von deinen Daten abweicht (neue Noten grün, wegfallende rot) und was gleich ist (dann passiert nichts). Pro Tabak entscheidest du mit einem Haken. Importierte Tabake liegen nur in deinem Home Assistant, nicht im Regal, und verlassen ihn nicht. Aromen, die unsere Notenliste nicht kennt, erscheinen grau und werden übersprungen.
 
 ## So funktioniert es
 

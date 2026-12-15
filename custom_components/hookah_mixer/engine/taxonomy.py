@@ -249,6 +249,20 @@ ALIASES: dict[str, str] = {
     "beerenmix": "forest_berry",
     "haselnusskuchen": "hazelnut",
     "kola": "cola",
+    "beeren": "forest_berry",
+    "kokosnuss": "coconut",
+    "honigmelone": "melon",
+    "guave": "guava",
+    "milch": "milk",
+    "holunder": "elderflower",
+    "passionsfrucht": "passion_fruit",
+    "sternanis": "anise",
+    "schwarze_johannisbeeren": "currant",
+    "schwarze_trauben": "grape",
+    "hibiskusblueten": "hibiscus",
+    "bergamotte": "bergamot",
+    "veilchenbonbon": "violet",
+    "ice_bonbon": "ice",
 }
 
 # German display names; notes that are not listed show their English name in the dashboard

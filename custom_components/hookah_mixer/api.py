@@ -23,8 +23,10 @@ from .engine import (
     label_of,
     mix_and_match,
     mix_score,
+    plan_import,
     split_grams,
     suggest,
+    summarize,
 )
 from .store import HookahStore
 
@@ -85,7 +87,17 @@ def _mix_result(mix: Mix) -> dict[str, Any]:
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register all commands."""
-    for handler in (ws_state, ws_set_owned, ws_save, ws_delete, ws_suggest, ws_mix_and_match, ws_grams):
+    for handler in (
+        ws_state,
+        ws_set_owned,
+        ws_save,
+        ws_delete,
+        ws_suggest,
+        ws_mix_and_match,
+        ws_grams,
+        ws_import_preview,
+        ws_import_apply,
+    ):
         websocket_api.async_register_command(hass, handler)
 
 
@@ -246,3 +258,53 @@ def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
     connection.send_result(msg["id"], {"grams": list(grams), "shares": shares})
+
+
+MAX_IMPORT = 3000
+_IMPORT_ITEM = vol.Schema(
+    {
+        vol.Required("brand"): vol.All(str, vol.Length(max=60)),
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
+        vol.Optional("aromas", default=list): vol.All([vol.All(str, vol.Length(max=80))], vol.Length(max=30)),
+        vol.Optional("base", default=""): str,
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_preview",
+        vol.Required("items"): vol.All([_IMPORT_ITEM], vol.Length(max=MAX_IMPORT)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_import_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Compare the import file with what we have; changes nothing."""
+    store = _store(hass)
+    plan = plan_import(msg["items"], {t.id: t for t in store.tobaccos()})
+    connection.send_result(msg["id"], {"items": plan, "counts": summarize(plan)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_apply",
+        vol.Required("items"): vol.All(
+            [
+                {
+                    vol.Required("brand"): vol.All(str, vol.Length(max=60)),
+                    vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
+                    vol.Required("notes"): [str],
+                    vol.Optional("base", default=""): str,
+                }
+            ],
+            vol.Length(max=MAX_IMPORT),
+        ),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_import_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Apply the entries the user ticked."""
+    connection.send_result(msg["id"], _store(hass).import_entries(msg["items"]))

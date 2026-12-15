@@ -2,6 +2,7 @@
 
 from .catalog import BASES, clean_notes, entry_to_tobacco, load_catalog, tobacco_id
 from .grams import default_shares, split_grams, stock_shortages
+from .importer import plan_import, summarize
 from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
@@ -34,9 +35,11 @@ __all__ = [
     "normalize_note",
     "notes_from_name",
     "pair_score",
+    "plan_import",
     "role_shares",
     "split_grams",
     "stock_shortages",
     "suggest",
+    "summarize",
     "tobacco_id",
 ]

@@ -13,6 +13,7 @@ A Home Assistant integration that helps you mix hookah tobacco: pick a flavour a
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.
 - **Your shelf:** by default only tobacco you actually have is suggested. You manage the shelf in the dashboard; linking it to Larder (including a manual, confirmed gram deduction) comes later.
 - **Flavour data:** the repository ships a small open dataset (`custom_components/hookah_mixer/data/flavors.json`: brand, flavour, notes, leaf base). You can correct the notes of any tobacco or add your own in the dashboard. Contributions to the dataset are welcome as pull requests or issues.
+- **Import:** the shelf tab can read a JSON file (a list, or `{"tobaccos": [...]}`) with entries `brand`, `name`, `aromas` (names in German or English) and optionally `base` (`virginia`, `dark`, `honey`, `other`). Before anything changes you see a preview: what is new, what differs from your data (added notes green, dropped notes red) and what is identical (nothing happens). You decide per tobacco with a tick. Imported tobaccos are stored only in your Home Assistant, not on the shelf, and never leave it. Aromas the notes list does not know are shown greyed out and skipped.
 
 ## How it works
 

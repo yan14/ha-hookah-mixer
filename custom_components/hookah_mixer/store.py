@@ -93,6 +93,41 @@ class HookahStore:
         self._save()
         return entry_id
 
+    def import_entries(self, entries: list[dict[str, Any]]) -> dict[str, int]:
+        """Apply chosen import entries: new ones become own tobaccos, known ones get new notes/base.
+
+        Imported tobaccos are not put on the shelf; the user marks what they own.
+        """
+        added = updated = 0
+        for entry in entries:
+            brand, name = str(entry["brand"]).strip(), str(entry["name"]).strip()
+            if not name:
+                continue
+            entry_id = tobacco_id(brand, name)
+            notes = list(clean_notes(entry.get("notes", ())))
+            base = entry.get("base") if entry.get("base") in BASES else ""
+            if entry_id in self._catalog:
+                current = self.overrides.get(entry_id, {})
+                self.overrides[entry_id] = {
+                    "notes": notes or current.get("notes", list(self._catalog[entry_id].notes)),
+                    "base": base or current.get("base", self._catalog[entry_id].base),
+                }
+                updated += 1
+            elif entry_id in self.custom:
+                current = self.custom[entry_id]
+                self.custom[entry_id] = {
+                    **current,
+                    "notes": notes or current.get("notes", []),
+                    "base": base or current.get("base", ""),
+                }
+                updated += 1
+            else:
+                self.custom[entry_id] = {"brand": brand, "name": name, "notes": notes, "base": base}
+                added += 1
+        if added or updated:
+            self._save()
+        return {"added": added, "updated": updated}
+
     def delete_entry(self, entry_id: str) -> bool:
         """Remove an own tobacco, or undo the changes made to a dataset tobacco."""
         found = False

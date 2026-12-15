@@ -36,6 +36,14 @@ const TEXT = {
     w_too_sweet: "Zu süß: es fehlt etwas Spritziges oder Frisches als Gegengewicht.",
     w_too_sharp: "Zu scharf: es fehlt etwas Süßes oder Rundes als Gegengewicht.",
     w_base_mix: "Dark Blend neben hellem Tabak: der dunkle überdeckt leicht den Rest.",
+    imp: "Import", impTitle: "Import-Vorschau", impBack: "Abbrechen", impRead: "gelesen",
+    impNew: "Neu", impChanged: "Geändert", impSame: "Unverändert (nichts zu tun)", impApply: "Übernehmen",
+    impAll: "Alle", impNone: "Keine", impUnknown: "nicht erkannt", impBase: "Tabakart",
+    impNoNotes: "ohne erkannte Noten", impMore: "Mehr anzeigen", impDone: "Import fertig",
+    impAdded: "neu", impUpdated: "geändert", impBad: "Die Datei kann ich nicht lesen.",
+    impHint: "Bei geänderten Einträgen ersetzen die Noten aus der Datei deine bisherigen. Rot ist, was wegfällt. Nichts wird ohne Haken verändert.",
+    impNewHint: "Neue Tabake landen nicht im Regal. Dort markierst du, was du hast.",
+    impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
     title: "Mixmaker", tabMix: "Mixer", tabShelf: "Shelf",
@@ -72,6 +80,14 @@ const TEXT = {
     w_too_sweet: "Too sweet: it lacks something tart or fresh to balance it.",
     w_too_sharp: "Too sharp: it lacks something sweet or round to balance it.",
     w_base_mix: "Dark blend next to a light leaf: the dark one easily covers the rest.",
+    imp: "Import", impTitle: "Import preview", impBack: "Cancel", impRead: "read",
+    impNew: "New", impChanged: "Changed", impSame: "Unchanged (nothing to do)", impApply: "Apply",
+    impAll: "All", impNone: "None", impUnknown: "not recognised", impBase: "Leaf",
+    impNoNotes: "no recognised notes", impMore: "Show more", impDone: "Import done",
+    impAdded: "new", impUpdated: "changed", impBad: "I cannot read this file.",
+    impHint: "For changed entries the notes from the file replace your current ones. Red is what drops out. Nothing changes without a tick.",
+    impNewHint: "New tobaccos are not put on your shelf. Mark what you own there.",
+    impLoading: "Comparing …", impEmptyChanged: "No changes to existing tobaccos.",
   },
 };
 
@@ -124,6 +140,8 @@ td.g { font-size:20px; font-weight:600; text-align:right; white-space:nowrap; }
 .fam { margin-top:10px; font-size:12px; color:var(--secondary-text-color); }
 .cursor { cursor:pointer; }
 .err { color:var(--error-color); }
+.chip.add { background:#2e7d32; color:#fff; } .chip.del { background:#c62828; color:#fff; text-decoration:line-through; }
+.chip.unk { opacity:.6; font-style:italic; }
 `;
 
 class HookahMixerPanel extends HTMLElement {
@@ -133,7 +151,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
-      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "",
+      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null,
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -206,7 +224,7 @@ class HookahMixerPanel extends HTMLElement {
     const el = e.target.closest("[data-a]");
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
-    if (a === "tab") { s.tab = el.dataset.v; s.editing = null; this._render(); }
+    if (a === "tab") { s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render(); }
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; this._refresh(); } }
     else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; this._refresh(); }
     else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; this._refresh(); }
@@ -223,6 +241,11 @@ class HookahMixerPanel extends HTMLElement {
     }
     else if (a === "save") this._save();
     else if (a === "delete") this._delete();
+    else if (a === "impPick") this.shadowRoot.getElementById("impfile")?.click();
+    else if (a === "impCancel") { s.imp = null; this._render(); }
+    else if (a === "impAll" || a === "impNone") this._impSelect(el.dataset.v, a === "impAll");
+    else if (a === "impMore") { s.imp.limit += 150; this._render(); }
+    else if (a === "impApply") this._impApply();
   }
 
   _onInput(e) {
@@ -231,6 +254,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (id === "sq") { s.shelfQuery = e.target.value; this._render("sq"); }
     else if (id === "ebrand") s.editing.brand = e.target.value;
     else if (id === "ename") s.editing.name = e.target.value;
+    else if (id === "iq") { s.imp.q = e.target.value; s.imp.limit = 150; this._render("iq"); }
   }
 
   _onChange(e) {
@@ -246,6 +270,57 @@ class HookahMixerPanel extends HTMLElement {
     }
     else if (t.dataset.a === "owned") this._setOwned([t.dataset.id], t.checked);
     else if (t.id === "ebase") s.editing.base = t.value;
+    else if (t.id === "impfile") this._impLoad(t.files?.[0]);
+    else if (t.dataset.a === "impsel") {
+      if (t.checked) s.imp.sel.add(t.dataset.key); else s.imp.sel.delete(t.dataset.key);
+      this._render();
+    }
+  }
+
+  async _impLoad(file) {
+    if (!file) return;
+    const s = this._s;
+    let items;
+    try {
+      const data = JSON.parse(await file.text());
+      items = Array.isArray(data) ? data : data.tobaccos;
+      if (!Array.isArray(items) || !items.length) throw new Error("empty");
+      items = items.map((x) => ({
+        brand: String(x.brand ?? ""), name: String(x.name ?? ""),
+        aromas: (x.aromas ?? x.notes ?? []).map(String), base: String(x.base ?? ""),
+      }));
+    } catch (err) { s.imp = { error: this._t.impBad }; this._render(); return; }
+    s.imp = { loading: true, file: file.name };
+    this._render();
+    try {
+      const r = await this._ws("import_preview", { items });
+      const sel = new Set(r.items.filter((x) => x.status === "new" && x.notes.length).map((x) => x.key));
+      s.imp = { file: file.name, plan: r.items, counts: r.counts, sel, q: "", limit: 150 };
+    } catch (err) { s.imp = { error: this._t.impBad }; }
+    this._render();
+  }
+
+  _impVisible(status) {
+    const imp = this._s.imp, q = imp.q.trim().toLowerCase();
+    return imp.plan.filter((x) => x.status === status && (!q || `${x.brand} ${x.name}`.toLowerCase().includes(q)));
+  }
+
+  _impSelect(status, on) {
+    const imp = this._s.imp;
+    for (const x of this._impVisible(status)) { if (on) imp.sel.add(x.key); else imp.sel.delete(x.key); }
+    this._render();
+  }
+
+  async _impApply() {
+    const imp = this._s.imp;
+    const items = imp.plan.filter((x) => imp.sel.has(x.key)).map((x) => ({ brand: x.brand, name: x.name, notes: x.notes, base: x.base }));
+    if (!items.length) return;
+    try {
+      const r = await this._ws("import_apply", { items });
+      this._s.imp = null; this._s.tab = "shelf";
+      this._s.impMsg = `${this._t.impDone}: ${r.added} ${this._t.impAdded}, ${r.updated} ${this._t.impUpdated}`;
+      await this._load();
+    } catch (err) { this._s.imp = { error: this._t.errorLoad }; this._render(); }
   }
 
   async _match() {
@@ -364,6 +439,7 @@ class HookahMixerPanel extends HTMLElement {
 
   _renderShelf() {
     const s = this._s, t = this._t;
+    if (s.imp) return this._renderImport();
     if (s.editing) return this._renderEditor();
     const items = s.data.tobaccos.filter((x) => this._matches(x, s.shelfQuery));
     const rows = items.map((x) => `<div class="item">
@@ -375,7 +451,55 @@ class HookahMixerPanel extends HTMLElement {
       <div class="row sp"><input type="text" id="sq" placeholder="${esc(t.search)}" value="${esc(s.shelfQuery)}">
         <div class="row"><button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
         <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>
-        <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>${rows}</div>`;
+        <button class="btn sec" data-a="impPick">${esc(t.imp)}</button>
+        <input type="file" id="impfile" accept=".json,application/json" hidden>
+        <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>
+      ${s.impMsg ? `<div class="warn" style="color:var(--primary-color)">${esc(s.impMsg)}</div>` : ""}${rows}</div>`;
+  }
+
+  _impRow(x) {
+    const t = this._t, imp = this._s.imp;
+    const chips = (list, cls) => list.map((n) => `<span class="chip ${cls}">${esc(this._noteName(n))}</span>`).join("");
+    let diff = "";
+    if (x.status === "changed") {
+      const kept = x.old_notes.filter((n) => !x.removed.includes(n));
+      diff = `<div class="chips">${chips(kept, "")}${chips(x.added, "add")}${chips(x.removed, "del")}${x.base_changed
+        ? `<span class="chip">${esc(t.impBase)}: ${esc(t["base_" + x.old_base] || x.old_base)} → ${esc(t["base_" + x.base] || x.base)}</span>` : ""}</div>`;
+    } else {
+      diff = x.notes.length ? this._chips(x.notes) : `<div class="chips"><span class="chip">${esc(t.impNoNotes)}</span></div>`;
+    }
+    const unk = x.unknown.length ? `<div class="chips"><span class="muted" style="font-size:12px">${esc(t.impUnknown)}:</span>${x.unknown.map((u) => `<span class="chip unk">${esc(u)}</span>`).join("")}</div>` : "";
+    const base = x.status === "new" && x.base ? ` · ${esc(t["base_" + x.base] || x.base)}` : "";
+    return `<div class="item"><input type="checkbox" data-a="impsel" data-key="${esc(x.key)}" ${imp.sel.has(x.key) ? "checked" : ""}>
+      <div class="main"><div class="t">${esc(x.name)}</div><div class="b">${esc(x.brand)}${base}</div>${diff}${unk}</div></div>`;
+  }
+
+  _impSection(status, title, hint = "") {
+    const imp = this._s.imp, t = this._t;
+    const all = this._impVisible(status);
+    const rows = status === "new" ? all.slice(0, imp.limit) : all;
+    const more = status === "new" && all.length > rows.length
+      ? `<div class="row" style="margin-top:8px"><button class="btn sec" data-a="impMore">${esc(t.impMore)} (${all.length - rows.length})</button></div>` : "";
+    return `<div class="card"><div class="row sp"><h2>${esc(title)} (${all.length})</h2>
+      <div class="row"><button class="btn sec" data-a="impAll" data-v="${status}">${esc(t.impAll)}</button>
+      <button class="btn sec" data-a="impNone" data-v="${status}">${esc(t.impNone)}</button></div></div>
+      ${hint ? `<p class="muted">${esc(hint)}</p>` : ""}${rows.map((x) => this._impRow(x)).join("") || `<p class="muted">–</p>`}${more}</div>`;
+  }
+
+  _renderImport() {
+    const imp = this._s.imp, t = this._t;
+    if (imp.error) return `<div class="card err">${esc(imp.error)}<div class="row" style="margin-top:12px"><button class="btn sec" data-a="impCancel">${esc(t.impBack)}</button></div></div>`;
+    if (imp.loading) return `<div class="card muted">${esc(t.impLoading)}</div>`;
+    const c = imp.counts;
+    const head = `<div class="card"><div class="row sp"><h2>${esc(t.impTitle)}</h2>
+      <div class="row"><button class="btn" data-a="impApply" ${imp.sel.size ? "" : "disabled"}>${esc(t.impApply)} (${imp.sel.size})</button>
+      <button class="btn sec" data-a="impCancel">${esc(t.impBack)}</button></div></div>
+      <p class="muted">${esc(imp.file)} · ${c.new + c.changed + c.same} ${esc(t.impRead)}: ${c.changed} ${esc(t.impChanged)}, ${c.new} ${esc(t.impNew)}, ${c.same} ${esc(t.impSame.split(" (")[0])}</p>
+      <p class="muted">${esc(t.impHint)}</p>
+      <input type="text" class="full" id="iq" placeholder="${esc(t.search)}" value="${esc(imp.q)}"></div>`;
+    const changed = c.changed ? this._impSection("changed", t.impChanged) : `<div class="card muted">${esc(t.impEmptyChanged)}</div>`;
+    const added = c.new ? this._impSection("new", t.impNew, t.impNewHint) : "";
+    return head + changed + added;
   }
 
   _renderEditor() {
@@ -399,8 +523,9 @@ class HookahMixerPanel extends HTMLElement {
   _render(focusId) {
     const s = this._s, t = this._t;
     const active = this.shadowRoot.activeElement;
-    const keep = focusId || (active && active.id && /^(q|sq|ebrand|ename)$/.test(active.id) ? active.id : null);
+    const keep = focusId || (active && active.id && /^(q|sq|iq|ebrand|ename)$/.test(active.id) ? active.id : null);
     const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
+    const top = this.scrollTop;
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
@@ -409,6 +534,7 @@ class HookahMixerPanel extends HTMLElement {
       <h1>${esc(t.title)}</h1>
       <div class="tabs"><button class="tab ${s.tab === "mix" ? "on" : ""}" data-a="tab" data-v="mix">${esc(t.tabMix)}</button>
       <button class="tab ${s.tab === "shelf" ? "on" : ""}" data-a="tab" data-v="shelf">${esc(t.tabShelf)}</button></div>${body}</div>`;
+    this.scrollTop = top;
     if (keep) {
       const el = this.shadowRoot.getElementById(keep);
       if (el) { el.focus(); if (caret != null) el.setSelectionRange(caret, caret); }

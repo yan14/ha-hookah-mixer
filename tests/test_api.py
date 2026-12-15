@@ -93,3 +93,40 @@ async def test_non_admin_is_refused(hass, hass_ws_client, hass_read_only_access_
     client = await hass_ws_client(hass, hass_read_only_access_token)
     reply = await call(client, "state")
     assert reply["success"] is False
+
+
+async def test_import_preview_and_apply(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    items = [
+        {"brand": "Nameless", "name": "Black Nana", "aromas": ["Minze", "Traube"], "base": "virginia"},
+        {"brand": "Zeta", "name": "Cloud", "aromas": ["Traube", "Kaktus"], "base": "dark"},
+        {"brand": "Zeta", "name": "Storm", "aromas": ["Pfirsich"], "base": ""},
+    ]
+    preview = (await call(client, "import_preview", items=items))["result"]
+    assert preview["counts"]["new"] == 2
+    by_key = {p["key"]: p for p in preview["items"]}
+    assert by_key["zeta-cloud"]["unknown"] == ["Kaktus"]
+
+    # a preview changes nothing
+    state = (await call(client, "state"))["result"]
+    assert not any(t["id"].startswith("zeta-") for t in state["tobaccos"])
+
+    chosen = [{"brand": "Zeta", "name": "Cloud", "notes": by_key["zeta-cloud"]["notes"], "base": "dark"}]
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 1, "updated": 0}
+    state = (await call(client, "state"))["result"]
+    cloud = next(t for t in state["tobaccos"] if t["id"] == "zeta-cloud")
+    assert cloud["custom"] and not cloud["owned"] and cloud["notes"] == ["grape"] and cloud["base"] == "dark"
+    assert not any(t["id"] == "zeta-storm" for t in state["tobaccos"])
+
+    # second preview: Cloud is now the same, Storm still new
+    again = (await call(client, "import_preview", items=items))["result"]["counts"]
+    assert again["new"] == 1 and again["same"] >= 1
+
+
+async def test_import_updates_dataset_tobacco(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    chosen = [{"brand": "Nameless", "name": "Black Nana", "notes": ["mint", "grape", "honey"], "base": "dark"}]
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
+    state = (await call(client, "state"))["result"]
+    nana = next(t for t in state["tobaccos"] if t["id"] == "nameless-black-nana")
+    assert set(nana["notes"]) == {"mint", "grape", "honey"} and nana["base"] == "dark"
