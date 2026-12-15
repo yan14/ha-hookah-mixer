@@ -6,6 +6,7 @@ from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
+from .structure import assign_roles, balance, role_shares
 from .suggest import Suggestion, suggest
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
 
@@ -19,6 +20,8 @@ __all__ = [
     "Reason",
     "Suggestion",
     "Tobacco",
+    "assign_roles",
+    "balance",
     "build_mix",
     "clean_notes",
     "default_shares",
@@ -31,6 +34,7 @@ __all__ = [
     "normalize_note",
     "notes_from_name",
     "pair_score",
+    "role_shares",
     "split_grams",
     "stock_shortages",
     "suggest",

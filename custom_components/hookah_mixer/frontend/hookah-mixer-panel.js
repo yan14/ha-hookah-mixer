@@ -32,6 +32,9 @@ const TEXT = {
     w_too_many_flavours: "Mehr als vier Sorten: der Geschmack verwischt.",
     w_strength_gap: "Die Stärken liegen weit auseinander.",
     w_recent_repeat: "Diese Kombi gab es vor kurzem schon.",
+    role_base: "Basis", role_partner: "Partner", role_accent: "Akzent", role_fresh: "Frische",
+    w_too_sweet: "Zu süß: es fehlt etwas Spritziges oder Frisches als Gegengewicht.",
+    w_too_sharp: "Zu scharf: es fehlt etwas Süßes oder Rundes als Gegengewicht.",
     w_base_mix: "Dark Blend neben hellem Tabak: der dunkle überdeckt leicht den Rest.",
   },
   en: {
@@ -65,6 +68,9 @@ const TEXT = {
     w_too_many_flavours: "More than four flavours: the taste blurs.",
     w_strength_gap: "The strengths are far apart.",
     w_recent_repeat: "This combination came up recently.",
+    role_base: "Base", role_partner: "Partner", role_accent: "Accent", role_fresh: "Fresh",
+    w_too_sweet: "Too sweet: it lacks something tart or fresh to balance it.",
+    w_too_sharp: "Too sharp: it lacks something sweet or round to balance it.",
     w_base_mix: "Dark blend next to a light leaf: the dark one easily covers the rest.",
   },
 };
@@ -327,7 +333,7 @@ class HookahMixerPanel extends HTMLElement {
 
     let right = "";
     if (s.selected.length >= 2 && s.mix) {
-      const rows = s.selected.map((id, i) => `<tr><td>${esc(this._label(id))}${this._chips(this._by[id].notes)}</td>
+      const rows = s.selected.map((id, i) => `<tr><td>${esc(this._label(id))}<span class="chip" style="margin-left:6px">${esc(t["role_" + (s.mix.roles?.[i] || "partner")])}</span>${this._chips(this._by[id].notes)}</td>
         <td><input type="number" min="0" max="100" step="1" data-a="share" data-i="${i}" value="${esc(Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10)}"></td>
         <td class="g">${s.grams ? s.grams[i].toFixed(1) : "–"} ${esc(t.g)}</td></tr>`).join("");
       const pairs = s.mix.pairs.map((p) => {

@@ -48,6 +48,7 @@ async def test_suggest_mix_and_grams(hass, hass_ws_client, ready) -> None:
     second = result["suggestions"][0]["id"]
     result = (await call(client, "suggest", selected=[grape, second]))["result"]
     assert result["mix"]["score"] > 0 and len(result["mix"]["pairs"]) == 1
+    assert result["mix"]["roles"] == ["base", "partner"]
 
     match = (await call(client, "mix_and_match", start=grape, size=3))["result"]["mix"]
     assert match["ids"][0] == grape and 2 <= len(match["ids"]) <= 3

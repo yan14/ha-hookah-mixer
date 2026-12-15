@@ -9,6 +9,7 @@ from __future__ import annotations
 from itertools import combinations
 
 from .model import MixScore, PairResult, Reason, Tobacco
+from .structure import balance
 from .taxonomy import COOLANT, FAMILIES, family_of
 
 CLASH_LIMIT = 2.5
@@ -268,6 +269,11 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     strengths = [t.strength for t in items if t.strength is not None]
     if len(strengths) >= 2 and max(strengths) - min(strengths) > STRENGTH_GAP:
         warnings.append("strength_gap")
+
+    balance_value, balance_issue = balance(items)
+    total += max(-1.5, min(0.5, (balance_value - 0.6) * 2.5))
+    if balance_issue is not None and balance_value < 0.7:
+        warnings.append(balance_issue)
 
     bases = {t.base for t in items if t.base}
     if "dark" in bases and bases & {"virginia", "honey"}:

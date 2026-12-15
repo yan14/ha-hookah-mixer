@@ -6,44 +6,16 @@ from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 
 from .model import Tobacco
-
-# shares in percent by number of flavours, strongest first
-SHARE_TEMPLATES: dict[int, tuple[float, ...]] = {
-    1: (100.0,),
-    2: (60.0, 40.0),
-    3: (50.0, 30.0, 20.0),
-    4: (40.0, 30.0, 20.0, 10.0),
-    5: (32.0, 24.0, 20.0, 14.0, 10.0),
-}
-COOLANT_CAP = 10.0  # a cooling flavour never gets more than this many percent
+from .structure import role_shares
 
 
 def default_shares(tobaccos: Sequence[Tobacco]) -> tuple[float, ...]:
-    """Shares in percent for the tobaccos, in the same order as given (sum 100).
+    """Shares in percent in the given order (sum 100), from roles and aroma strength.
 
-    The first non-cooling tobacco is the base and gets the biggest share; cooling
-    flavours go last and are capped, the surplus goes to the base.
+    See ``structure.role_shares``: the first non-cooling tobacco is the base, loud flavours get
+    small shares, cooling flavours are capped.
     """
-    n = len(tobaccos)
-    if n == 0:
-        return ()
-    if n not in SHARE_TEMPLATES:
-        return tuple(100.0 / n for _ in range(n))
-
-    order = [i for i, t in enumerate(tobaccos) if not t.is_coolant] + [
-        i for i, t in enumerate(tobaccos) if t.is_coolant
-    ]
-    shares = [0.0] * n
-    for rank, index in enumerate(order):
-        shares[index] = SHARE_TEMPLATES[n][rank]
-
-    base = order[0]
-    if not tobaccos[base].is_coolant:
-        for index in order:
-            if tobaccos[index].is_coolant and shares[index] > COOLANT_CAP:
-                shares[base] += shares[index] - COOLANT_CAP
-                shares[index] = COOLANT_CAP
-    return tuple(shares)
+    return role_shares(tobaccos)
 
 
 def split_grams(total_g: float, shares: Sequence[float]) -> tuple[float, ...]:

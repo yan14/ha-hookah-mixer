@@ -16,6 +16,7 @@ from .engine import (
     NOTES,
     Mix,
     Tobacco,
+    assign_roles,
     build_mix,
     default_shares,
     family_of,
@@ -68,6 +69,7 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
             {"a": p.a_id, "b": p.b_id, "score": p.score, "reasons": _reasons_json(p.reasons)} for p in result.pairs
         ],
         "shares": list(default_shares(tobaccos)),
+        "roles": list(assign_roles(tobaccos)),
     }
 
 

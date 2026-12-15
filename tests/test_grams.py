@@ -63,16 +63,40 @@ def test_default_shares_sum_to_100() -> None:
     assert default_shares([]) == ()
 
 
-def test_default_shares_follow_the_given_order() -> None:
-    assert default_shares([BY_ID["t01"], BY_ID["t03"], BY_ID["t04"]]) == (50.0, 30.0, 20.0)
-
-
-def test_cooling_flavour_is_capped_and_goes_last() -> None:
-    shares = default_shares([BY_ID["t02"], BY_ID["t01"], BY_ID["t03"]])  # mint first on purpose
-    assert shares[0] == 10.0  # mint would get 20 %, capped at 10
-    assert shares[1] == 60.0  # base keeps 50 % and gets the surplus
-    assert shares[2] == 30.0
+def test_first_non_cooling_tobacco_is_the_base() -> None:
+    shares = default_shares([BY_ID["t01"], BY_ID["t03"], BY_ID["t04"]])
+    assert shares[0] == max(shares)
     assert sum(shares) == 100
+
+
+def test_shares_depend_on_the_flavours_not_only_on_the_count() -> None:
+    plain = default_shares([BY_ID["t03"], BY_ID["t10"], BY_ID["t07"]])  # peach, blueberry, strawberry
+    spicy = default_shares([BY_ID["t03"], BY_ID["t10"], BY_ID["t09"]])  # peach, blueberry, cinnamon
+    assert plain != spicy
+    assert spicy[2] < plain[2]  # a loud flavour gets less
+    assert spicy[2] <= 15
+
+
+def test_cooling_flavour_is_capped_and_the_base_keeps_the_surplus() -> None:
+    shares = default_shares([BY_ID["t02"], BY_ID["t01"], BY_ID["t03"]])  # mint given first on purpose
+    assert shares[0] <= 10.0
+    assert shares[1] == max(shares)  # grape leads: mint is only the finish
+    assert sum(shares) == 100
+
+
+def test_shares_are_steps_of_five() -> None:
+    for ids in (["t01", "t03"], ["t03", "t10", "t09"], ["t06", "t07", "t11", "t12"]):
+        assert all(s % 5 == 0 for s in default_shares([BY_ID[i] for i in ids]))
+
+
+def test_dark_leaf_is_turned_down_next_to_a_light_one() -> None:
+    from dataclasses import replace
+
+    light, partner = replace(BY_ID["t03"], base="virginia"), BY_ID["t04"]
+    same = default_shares([light, replace(partner, base="virginia")])
+    mixed = default_shares([light, replace(partner, base="dark")])
+    assert mixed[1] <= same[1]
+    assert sum(mixed) == 100
 
 
 def test_build_mix_attaches_shares() -> None:
