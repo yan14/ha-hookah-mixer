@@ -180,8 +180,9 @@
   "base": "virginia"
  },
  {
-  "brand": "Kismet",
-  "name": "Black Violet",
+  "id": "kismet-black-violet",
+  "brand": "Kismet Noir",
+  "name": "Black Violett",
   "notes": [
    "violet",
    "candy"

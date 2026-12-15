@@ -27,7 +27,7 @@ def test_same_new_and_changed() -> None:
     assert got["acme-berry-blast"]["status"] == "same"
     sunny = got["acme-sunny"]
     assert sunny["status"] == "changed"
-    assert sunny["added"] == ["mint"] and sunny["removed"] == ["violet"]
+    assert sunny["added"] == ["mint"] and "removed" not in sunny
     assert sunny["base_changed"] and sunny["old_base"] == "dark" and sunny["base"] == "virginia"
     cloud = got["zeta-cloud"]
     assert cloud["status"] == "new" and cloud["notes"] == ["grape"] and cloud["unknown"] == ["Kaktus"]
@@ -36,7 +36,7 @@ def test_same_new_and_changed() -> None:
 
 def test_missing_base_or_notes_do_not_count_as_change() -> None:
     plan = plan_import([{"brand": "Acme", "name": "Berry Blast", "aromas": [], "base": ""}], EXISTING)
-    assert plan[0]["status"] == "same" and plan[0]["removed"] == []
+    assert plan[0]["status"] == "same"
 
 
 def test_duplicates_and_empty_names_are_skipped() -> None:
@@ -51,7 +51,12 @@ def test_duplicates_and_empty_names_are_skipped() -> None:
     assert len(plan) == 1 and plan[0]["notes"] == ["grape"]
 
 
-def test_removed_only_is_a_change() -> None:
+def test_notes_missing_in_the_file_are_not_a_change() -> None:
     plan = plan_import([{"brand": "Acme", "name": "Sunny", "aromas": ["Zitrone"], "base": "dark"}], EXISTING)
-    assert plan[0]["status"] == "changed" and plan[0]["added"] == []
-    assert set(plan[0]["removed"]) == {"peach", "violet"}
+    assert plan[0]["status"] == "same"
+
+
+def test_renamed_brand_still_matches_by_name() -> None:
+    existing = {"old-id": Tobacco(id="old-id", name="Black Violett", brand="Kismet Noir", notes=("violet",))}
+    plan = plan_import([{"brand": "Kismet Noir", "name": "Black Violett", "aromas": ["Veilchen", "Bonbon"]}], existing)
+    assert plan[0]["key"] == "old-id" and plan[0]["added"] == ["candy"]

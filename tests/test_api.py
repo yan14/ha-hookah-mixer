@@ -129,4 +129,15 @@ async def test_import_updates_dataset_tobacco(hass, hass_ws_client, ready) -> No
     assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
     state = (await call(client, "state"))["result"]
     nana = next(t for t in state["tobaccos"] if t["id"] == "nameless-black-nana")
-    assert set(nana["notes"]) == {"mint", "grape", "honey"} and nana["base"] == "dark"
+    # notes are added, none removed
+    assert set(nana["notes"]) >= {"mint", "grape", "honey"} and nana["base"] == "dark"
+
+
+async def test_import_matches_renamed_brand_and_keeps_id(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    chosen = [{"brand": "Kismet Noir", "name": "Black Violett", "notes": ["rose"], "base": ""}]
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
+    state = (await call(client, "state"))["result"]
+    violet = next(t for t in state["tobaccos"] if t["id"] == "kismet-black-violet")
+    assert {"violet", "candy", "rose"} <= set(violet["notes"]) and violet["base"] == "honey"
+    assert not any(t["id"] == "kismet-noir-black-violett" for t in state["tobaccos"])

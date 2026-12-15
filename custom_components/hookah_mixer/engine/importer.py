@@ -1,8 +1,9 @@
 """Compare an import file with the tobaccos we already have.
 
 Pure Python. The result is a list of plan entries, one per tobacco in the file:
-``new`` (not known yet), ``changed`` (known, but notes or leaf base differ) and
+``new`` (not known yet), ``changed`` (known, but the file adds notes or has a different leaf base) and
 ``same`` (nothing to do). Nothing is applied here; the user decides per entry.
+Importing never removes notes: notes only get added.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
     """Describe what importing ``items`` would do, entry by entry."""
     plan: list[dict[str, Any]] = []
     seen: set[str] = set()
+    # Match by brand and name, so a tobacco keeps its id even if its brand was renamed later.
+    by_name = {tobacco_id(t.brand, t.name): t for t in existing.values()}
     for item in items:
         brand, name = str(item.get("brand", "")).strip(), str(item.get("name", "")).strip()
         if not name:
@@ -45,21 +48,21 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
             "base": base,
         }
 
-        current = existing.get(key)
+        current = by_name.get(key) or existing.get(key)
+        if current is not None:
+            entry["key"] = current.id
         if current is None:
             entry["status"] = NEW
         else:
             added = [n for n in notes if n not in current.notes]
-            removed = [n for n in current.notes if n not in notes] if notes else []
             base_change = bool(base) and base != current.base
             entry.update(
                 {
                     "added": added,
-                    "removed": removed,
                     "old_notes": list(current.notes),
                     "old_base": current.base,
                     "base_changed": base_change,
-                    "status": CHANGED if added or removed or base_change else SAME,
+                    "status": CHANGED if added or base_change else SAME,
                 }
             )
         plan.append(entry)

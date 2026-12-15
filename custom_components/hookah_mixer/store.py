@@ -94,32 +94,34 @@ class HookahStore:
         return entry_id
 
     def import_entries(self, entries: list[dict[str, Any]]) -> dict[str, int]:
-        """Apply chosen import entries: new ones become own tobaccos, known ones get new notes/base.
+        """Apply chosen import entries; nothing is ever removed.
 
-        Imported tobaccos are not put on the shelf; the user marks what they own.
+        New tobaccos become own tobaccos (not put on the shelf). For known ones the
+        imported notes are added to the existing notes; the leaf base is set when given.
         """
+        by_name = {tobacco_id(t.brand, t.name): t.id for t in self.tobaccos()}
         added = updated = 0
         for entry in entries:
             brand, name = str(entry["brand"]).strip(), str(entry["name"]).strip()
             if not name:
                 continue
-            entry_id = tobacco_id(brand, name)
+            entry_id = by_name.get(tobacco_id(brand, name)) or tobacco_id(brand, name)
             notes = list(clean_notes(entry.get("notes", ())))
             base = entry.get("base") if entry.get("base") in BASES else ""
-            if entry_id in self._catalog:
-                current = self.overrides.get(entry_id, {})
-                self.overrides[entry_id] = {
-                    "notes": notes or current.get("notes", list(self._catalog[entry_id].notes)),
-                    "base": base or current.get("base", self._catalog[entry_id].base),
-                }
-                updated += 1
-            elif entry_id in self.custom:
-                current = self.custom[entry_id]
-                self.custom[entry_id] = {
-                    **current,
-                    "notes": notes or current.get("notes", []),
-                    "base": base or current.get("base", ""),
-                }
+            if entry_id in self._catalog or entry_id in self.custom:
+                if entry_id in self.custom:
+                    current = self.custom[entry_id]
+                    old_notes, old_base = list(current.get("notes", [])), current.get("base", "")
+                else:
+                    current = self.overrides.get(entry_id, {})
+                    old_notes = list(current.get("notes", self._catalog[entry_id].notes))
+                    old_base = current.get("base", self._catalog[entry_id].base)
+                merged = old_notes + [n for n in notes if n not in old_notes]
+                result = {"notes": merged, "base": base or old_base}
+                if entry_id in self.custom:
+                    self.custom[entry_id] = {**self.custom[entry_id], **result}
+                else:
+                    self.overrides[entry_id] = result
                 updated += 1
             else:
                 self.custom[entry_id] = {"brand": brand, "name": name, "notes": notes, "base": base}
