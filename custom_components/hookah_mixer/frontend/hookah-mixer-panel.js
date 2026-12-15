@@ -41,7 +41,7 @@ const TEXT = {
     impAll: "Alle", impNone: "Keine", impUnknown: "nicht erkannt", impBase: "Tabakart",
     impNoNotes: "ohne erkannte Noten", impMore: "Mehr anzeigen", impDone: "Import fertig",
     impAdded: "neu", impUpdated: "geändert", impBad: "Die Datei kann ich nicht lesen.",
-    impHint: "Noten aus der Datei werden nur ergänzt, es wird nie etwas gelöscht (grün ist neu). Ohne Haken ändert sich nichts.",
+    impHint: "Bei geänderten Einträgen ersetzen die Noten aus der Datei deine bisherigen (grün ist neu, rot fällt weg). Es wird nie ein Tabak gelöscht. Ohne Haken ändert sich nichts.",
     impNewHint: "Neue Tabake landen nicht im Regal. Dort markierst du, was du hast.",
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
@@ -85,7 +85,7 @@ const TEXT = {
     impAll: "All", impNone: "None", impUnknown: "not recognised", impBase: "Leaf",
     impNoNotes: "no recognised notes", impMore: "Show more", impDone: "Import done",
     impAdded: "new", impUpdated: "changed", impBad: "I cannot read this file.",
-    impHint: "Notes from the file are only added, nothing is ever removed (green is new). Nothing changes without a tick.",
+    impHint: "For changed entries the notes from the file replace your current ones (green is new, red drops out). No tobacco is ever deleted. Nothing changes without a tick.",
     impNewHint: "New tobaccos are not put on your shelf. Mark what you own there.",
     impLoading: "Comparing …", impEmptyChanged: "No changes to existing tobaccos.",
   },
@@ -140,7 +140,7 @@ td.g { font-size:20px; font-weight:600; text-align:right; white-space:nowrap; }
 .fam { margin-top:10px; font-size:12px; color:var(--secondary-text-color); }
 .cursor { cursor:pointer; }
 .err { color:var(--error-color); }
-.chip.add { background:#2e7d32; color:#fff; }
+.chip.add { background:#2e7d32; color:#fff; } .chip.del { background:#c62828; color:#fff; text-decoration:line-through; }
 .chip.unk { opacity:.6; font-style:italic; }
 `;
 
@@ -462,7 +462,8 @@ class HookahMixerPanel extends HTMLElement {
     const chips = (list, cls) => list.map((n) => `<span class="chip ${cls}">${esc(this._noteName(n))}</span>`).join("");
     let diff = "";
     if (x.status === "changed") {
-      diff = `<div class="chips">${chips(x.old_notes, "")}${chips(x.added, "add")}${x.base_changed
+      const kept = x.old_notes.filter((n) => !x.removed.includes(n));
+      diff = `<div class="chips">${chips(kept, "")}${chips(x.added, "add")}${chips(x.removed, "del")}${x.base_changed
         ? `<span class="chip">${esc(t.impBase)}: ${esc(t["base_" + x.old_base] || x.old_base)} → ${esc(t["base_" + x.base] || x.base)}</span>` : ""}</div>`;
     } else {
       diff = x.notes.length ? this._chips(x.notes) : `<div class="chips"><span class="chip">${esc(t.impNoNotes)}</span></div>`;

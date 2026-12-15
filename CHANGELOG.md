@@ -7,4 +7,4 @@
 - Block 3: open flavour dataset (brand, flavour, notes, leaf base), notes assignment per tobacco, own tobaccos, new notes (violet, pine) and a warning for dark leaf next to light leaf.
 - Block 4: dashboard as a sidebar panel (admins only): shelf, step-by-step suggestions, mix and match, grams with one decimal place.
 - Mixology: roles (base, partner, accent, fresh finish), shares from role and aroma strength instead of a fixed template per count, taste balance (sweet needs tart/fresh) in the score with new warnings "too sweet" and "too sharp".
-- Import: read a JSON file with tobaccos, preview of new / changed / identical entries, decision per tobacco, imported data stays in your Home Assistant. More German aroma names are recognised.
+- Import: read a JSON file with tobaccos, preview of new / changed / identical entries, decision per tobacco (notes are replaced, no tobacco is ever deleted), imported data stays in your Home Assistant. 15 new notes (cactus, dough, cucumber, spice, tobacco, alcohol …) and many more German aroma names are recognised; longer descriptions are searched for known notes.

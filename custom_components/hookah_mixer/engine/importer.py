@@ -1,9 +1,8 @@
 """Compare an import file with the tobaccos we already have.
 
 Pure Python. The result is a list of plan entries, one per tobacco in the file:
-``new`` (not known yet), ``changed`` (known, but the file adds notes or has a different leaf base) and
-``same`` (nothing to do). Nothing is applied here; the user decides per entry.
-Importing never removes notes: notes only get added.
+``new`` (not known yet), ``changed`` (known, but notes or leaf base differ) and ``same`` (nothing to do).
+Nothing is applied here; the user decides per entry. Importing never deletes a tobacco.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from typing import Any
 
 from .catalog import BASES, clean_notes, tobacco_id
 from .model import Tobacco
-from .taxonomy import normalize_note
+from .taxonomy import normalize_note, notes_from_name
 
 NEW = "new"
 CHANGED = "changed"
@@ -36,8 +35,15 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
         seen.add(key)
 
         aromas = [str(a).strip() for a in item.get("aromas", ()) if str(a).strip()]
-        notes = list(clean_notes(aromas))
-        unknown = list(dict.fromkeys(a for a in aromas if normalize_note(a) is None))
+        notes: list[str] = []
+        unknown: list[str] = []
+        for aroma in aromas:
+            # a plain aroma name, or (for longer descriptions) the known notes inside the text
+            single = normalize_note(aroma)
+            found = (single,) if single else notes_from_name(aroma)
+            if not found and aroma not in unknown:
+                unknown.append(aroma)
+            notes.extend(n for n in clean_notes(found) if n not in notes)
         base = item.get("base") if item.get("base") in BASES else ""
         entry: dict[str, Any] = {
             "key": key,
@@ -55,14 +61,16 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
             entry["status"] = NEW
         else:
             added = [n for n in notes if n not in current.notes]
+            removed = [n for n in current.notes if n not in notes] if notes else []
             base_change = bool(base) and base != current.base
             entry.update(
                 {
                     "added": added,
+                    "removed": removed,
                     "old_notes": list(current.notes),
                     "old_base": current.base,
                     "base_changed": base_change,
-                    "status": CHANGED if added or base_change else SAME,
+                    "status": CHANGED if added or removed or base_change else SAME,
                 }
             )
         plan.append(entry)

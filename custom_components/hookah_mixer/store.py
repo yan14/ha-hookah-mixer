@@ -94,10 +94,11 @@ class HookahStore:
         return entry_id
 
     def import_entries(self, entries: list[dict[str, Any]]) -> dict[str, int]:
-        """Apply chosen import entries; nothing is ever removed.
+        """Apply chosen import entries; no tobacco is ever deleted.
 
-        New tobaccos become own tobaccos (not put on the shelf). For known ones the
-        imported notes are added to the existing notes; the leaf base is set when given.
+        New tobaccos become own tobaccos (not put on the shelf). For known ones the notes
+        are replaced by the imported ones (kept when the file has none) and the leaf base
+        is set when given.
         """
         by_name = {tobacco_id(t.brand, t.name): t.id for t in self.tobaccos()}
         added = updated = 0
@@ -116,8 +117,7 @@ class HookahStore:
                     current = self.overrides.get(entry_id, {})
                     old_notes = list(current.get("notes", self._catalog[entry_id].notes))
                     old_base = current.get("base", self._catalog[entry_id].base)
-                merged = old_notes + [n for n in notes if n not in old_notes]
-                result = {"notes": merged, "base": base or old_base}
+                result = {"notes": notes or old_notes, "base": base or old_base}
                 if entry_id in self.custom:
                     self.custom[entry_id] = {**self.custom[entry_id], **result}
                 else:

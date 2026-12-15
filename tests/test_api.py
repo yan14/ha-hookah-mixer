@@ -99,13 +99,13 @@ async def test_import_preview_and_apply(hass, hass_ws_client, ready) -> None:
     client = await hass_ws_client(hass)
     items = [
         {"brand": "Nameless", "name": "Black Nana", "aromas": ["Minze", "Traube"], "base": "virginia"},
-        {"brand": "Zeta", "name": "Cloud", "aromas": ["Traube", "Kaktus"], "base": "dark"},
+        {"brand": "Zeta", "name": "Cloud", "aromas": ["Traube", "Quatschwort"], "base": "dark"},
         {"brand": "Zeta", "name": "Storm", "aromas": ["Pfirsich"], "base": ""},
     ]
     preview = (await call(client, "import_preview", items=items))["result"]
     assert preview["counts"]["new"] == 2
     by_key = {p["key"]: p for p in preview["items"]}
-    assert by_key["zeta-cloud"]["unknown"] == ["Kaktus"]
+    assert by_key["zeta-cloud"]["unknown"] == ["Quatschwort"]
 
     # a preview changes nothing
     state = (await call(client, "state"))["result"]
@@ -129,8 +129,7 @@ async def test_import_updates_dataset_tobacco(hass, hass_ws_client, ready) -> No
     assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
     state = (await call(client, "state"))["result"]
     nana = next(t for t in state["tobaccos"] if t["id"] == "nameless-black-nana")
-    # notes are added, none removed
-    assert set(nana["notes"]) >= {"mint", "grape", "honey"} and nana["base"] == "dark"
+    assert set(nana["notes"]) == {"mint", "grape", "honey"} and nana["base"] == "dark"
 
 
 async def test_import_matches_renamed_brand_and_keeps_id(hass, hass_ws_client, ready) -> None:
@@ -139,5 +138,5 @@ async def test_import_matches_renamed_brand_and_keeps_id(hass, hass_ws_client, r
     assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
     state = (await call(client, "state"))["result"]
     violet = next(t for t in state["tobaccos"] if t["id"] == "kismet-black-violet")
-    assert {"violet", "candy", "rose"} <= set(violet["notes"]) and violet["base"] == "honey"
+    assert set(violet["notes"]) == {"rose"} and violet["base"] == "honey"
     assert not any(t["id"] == "kismet-noir-black-violett" for t in state["tobaccos"])
