@@ -2,7 +2,7 @@
 
 const TEXT = {
   de: {
-    title: "Mixmaker", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
+    title: "Mixmaker", menu: "Menü", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
     mxRate: "Bewertung", mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine Mixe. Erzeuge oder baue einen Mix und bewerte ihn.",
     mxHint: "Gute Bewertungen machen die Tabake und Paare eines Mixes etwas wahrscheinlicher, schlechte etwas unwahrscheinlicher. Mix and Match und die Vorschläge berücksichtigen das.",
     mxUsed: "mal erzeugt", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
@@ -12,7 +12,7 @@ const TEXT = {
     pkSearch: "Name, Marke oder Aroma …", pkAllBrands: "Alle Marken", pkBack: "← Alle Marken", pkBrands: "Marken",
     pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
     pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
-    pkMore: "Mehr anzeigen", pkNone: "Nichts gefunden.", pkResults: "Treffer",
+    pkMore: "Mehr anzeigen", pkMoreBrands: "Alle Marken zeigen", pkFewerBrands: "Weniger Marken", pkNone: "Nichts gefunden.", pkResults: "Treffer",
     tplLabel: "Rezeptvorlage", tplNone: "Ohne Vorlage", tplAuto: "Der Mixer wählt", tplUsed: "Vorlage", tplOptional: "optional",
     tplDir: "Richtung", dir_sweet: "süß", dir_tart: "spritzig", dir_fresh: "frisch", dir_rich: "cremig und rund",
     tpl_sour: "Sour", tpl_dessert: "Dessert", tpl_long_drink: "Long Drink", tpl_berry_bowl: "Beerenschale",
@@ -67,7 +67,7 @@ const TEXT = {
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
-    title: "Mixmaker", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
+    title: "Mixmaker", menu: "Menu", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
     mxRate: "Rating", mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No mixes yet. Make or generate a mix and rate it.",
     mxHint: "Good ratings make the tobaccos and pairs of a mix a bit more likely, bad ratings a bit less likely. Mix and match and the suggestions take this into account.",
     mxUsed: "times generated", mxGone: "no longer available", pkByRating: "Rating",
@@ -77,7 +77,7 @@ const TEXT = {
     pkSearch: "Name, brand or flavour …", pkAllBrands: "All brands", pkBack: "← All brands", pkBrands: "Brands",
     pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
     pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
-    pkMore: "Show more", pkNone: "Nothing found.", pkResults: "results",
+    pkMore: "Show more", pkMoreBrands: "Show all brands", pkFewerBrands: "Fewer brands", pkNone: "Nothing found.", pkResults: "results",
     tplLabel: "Recipe template", tplNone: "No template", tplAuto: "Let the mixer choose", tplUsed: "Template", tplOptional: "optional",
     tplDir: "Direction", dir_sweet: "sweet", dir_tart: "tart", dir_fresh: "fresh", dir_rich: "creamy and round",
     tpl_sour: "Sour", tpl_dessert: "Dessert", tpl_long_drink: "Long drink", tpl_berry_bowl: "Berry bowl",
@@ -133,69 +133,114 @@ const TEXT = {
   },
 };
 
+// colour of a flavour family (hue); the chips mix it into the theme colours, so light and dark themes work
+const FAMILY_HUE = {
+  citrus: 48, berry: 345, stone_fruit: 22, tropical: 34, orchard: 100, melon: 150, grape: 275, fresh_cool: 190,
+  cream: 42, bakery: 30, nut_choc: 20, coffee: 24, floral: 315, herbal: 130, spice: 8, beverage: 210, candy: 295,
+};
+
+const BRAND_TILES = 8; // brand tiles shown before "show all brands"
+
+const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks" };
+
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
 :host { display:block; height:100%; overflow:auto; background:var(--primary-background-color); color:var(--primary-text-color);
-  font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); }
-.wrap { max-width:1100px; margin:0 auto; padding:16px; box-sizing:border-box; }
-h1 { font-size:22px; font-weight:500; margin:0 0 12px; }
-h2 { font-size:15px; font-weight:500; margin:0 0 8px; color:var(--secondary-text-color); text-transform:uppercase; letter-spacing:.04em; }
-.tabs { display:flex; gap:4px; border-bottom:1px solid var(--divider-color); margin-bottom:16px; }
-.tab { padding:10px 16px; cursor:pointer; border:none; background:none; color:var(--secondary-text-color); font-size:15px;
-  border-bottom:2px solid transparent; }
-.tab.on { color:var(--primary-color); border-bottom-color:var(--primary-color); }
-.card { background:var(--card-background-color); border-radius:12px; padding:16px; margin-bottom:16px;
-  box-shadow:var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.15)); }
-.grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
-@media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); --mx-radius:16px; --mx-gap:16px;
+  --mx-line:var(--divider-color, rgba(127,127,127,.3)); --mx-soft:var(--secondary-background-color, rgba(127,127,127,.12)); }
+* { box-sizing:border-box; }
+.bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:4px; height:56px; padding:0 12px 0 4px;
+  background:var(--app-header-background-color, var(--card-background-color)); color:var(--app-header-text-color, var(--primary-text-color));
+  border-bottom:1px solid var(--mx-line); }
+.bar.wide { padding-left:16px; }
+.bar h1 { font-size:20px; font-weight:500; margin:0; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.menu { width:48px; height:48px; border:none; background:none; border-radius:50%; cursor:pointer; color:inherit; display:flex; align-items:center; justify-content:center; }
+.menu:hover { background:var(--mx-soft); }
+.menu svg { width:24px; height:24px; fill:currentColor; }
+.wrap { max-width:1100px; margin:0 auto; padding:var(--mx-gap); }
+h2 { font-size:16px; font-weight:600; margin:0; color:var(--primary-text-color); }
+h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
+.tabs { display:flex; gap:4px; padding:4px; margin-bottom:var(--mx-gap); background:var(--mx-soft); border-radius:999px; width:fit-content; max-width:100%; overflow-x:auto; }
+.tab { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; cursor:pointer; border:none; background:none; color:var(--secondary-text-color);
+  font-size:14px; font-weight:500; border-radius:999px; white-space:nowrap; }
+.tab.on { background:var(--card-background-color); color:var(--primary-color); box-shadow:0 1px 3px rgba(0,0,0,.18); }
+.tab ha-icon, .btn ha-icon { --mdc-icon-size:18px; width:18px; height:18px; }
+.card { background:var(--card-background-color); border-radius:var(--mx-radius); padding:16px; margin-bottom:var(--mx-gap);
+  border:1px solid var(--mx-line); box-shadow:var(--ha-card-box-shadow, none); min-width:0; }
+.card > .row.sp:first-child { margin-bottom:10px; }
+.grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 var(--mx-gap); align-items:start; }
+.grid.one { grid-template-columns:minmax(0,1fr); }
+.grid > div { min-width:0; }
+.grid > .c1 { grid-column:1; } .grid > .side { grid-column:2; grid-row:1 / span 2; }
+.grid.one > .c1 { grid-column:1; }
+@media (max-width:860px) { .grid { grid-template-columns:minmax(0,1fr); } .grid > .side { grid-column:1; grid-row:auto; } .wrap { padding:12px; } .card { padding:14px; } }
 .row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .row.sp { justify-content:space-between; }
-button.btn { background:var(--primary-color); color:var(--text-primary-color,#fff); border:none; border-radius:8px; padding:8px 14px;
-  font-size:14px; cursor:pointer; }
-button.btn.sec { background:transparent; color:var(--primary-color); border:1px solid var(--divider-color); }
-button.btn.danger { background:transparent; color:var(--error-color); border:1px solid var(--divider-color); }
+button.btn { display:inline-flex; align-items:center; gap:6px; background:var(--primary-color); color:var(--text-primary-color,#fff); border:1px solid transparent;
+  border-radius:999px; padding:8px 16px; font-size:14px; font-weight:500; cursor:pointer; }
+button.btn.sec { background:transparent; color:var(--primary-color); border-color:var(--mx-line); }
+button.btn.sec:hover { background:var(--mx-soft); }
+button.btn.danger { background:transparent; color:var(--error-color); border-color:var(--mx-line); }
 button.btn:disabled { opacity:.5; cursor:default; }
-input[type=text], input[type=number], select { background:var(--secondary-background-color); color:var(--primary-text-color);
-  border:1px solid var(--divider-color); border-radius:8px; padding:8px 10px; font-size:14px; box-sizing:border-box; }
+input[type=text], input[type=number], select { background:var(--mx-soft); color:var(--primary-text-color);
+  border:1px solid transparent; border-radius:10px; padding:9px 12px; font-size:14px; max-width:100%; }
+input:focus, select:focus { outline:2px solid var(--primary-color); outline-offset:-1px; }
 input[type=text].full { width:100%; }
-input[type=number] { width:80px; }
-.item { display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid var(--divider-color); }
+input[type=number] { width:76px; }
+.item { display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--mx-line); }
 .item:last-child { border-bottom:none; }
 .item .main { flex:1; min-width:0; }
-.item .t { font-size:15px; }
-.item .b { color:var(--secondary-text-color); font-size:12px; }
-.chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-.chip { font-size:12px; padding:2px 8px; border-radius:10px; background:var(--secondary-background-color); color:var(--secondary-text-color); }
-.chip.pick { cursor:pointer; padding:4px 10px; border:1px solid var(--divider-color); }
+.item .t { font-size:15px; font-weight:500; overflow-wrap:anywhere; }
+.item .b { display:flex; align-items:center; gap:6px; color:var(--secondary-text-color); font-size:12px; margin-top:1px; }
+.item .act { display:flex; align-items:center; gap:8px; flex:none; }
+.leaf { width:10px; height:10px; border-radius:50%; flex:none; background:var(--secondary-text-color); }
+.leaf.virginia { background:#d9a520; } .leaf.dark { background:#6d4c41; } .leaf.honey { background:#f08c00; } .leaf.other { background:#90a4ae; }
+.chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.chip { font-size:12px; line-height:18px; padding:1px 9px; border-radius:999px; background:var(--mx-soft); color:var(--secondary-text-color); }
+.chip.fc { --h:0; background:color-mix(in srgb, hsl(var(--h) 65% 50%) 20%, var(--card-background-color));
+  border:1px solid color-mix(in srgb, hsl(var(--h) 65% 50%) 35%, transparent); color:var(--primary-text-color); line-height:16px; }
+.chip.role { background:color-mix(in srgb, var(--primary-color) 16%, var(--card-background-color)); color:var(--primary-color); font-weight:500; }
+.chip.pick { cursor:pointer; padding:4px 12px; border:1px solid var(--mx-line); font-size:13px; line-height:18px; }
 .chip.pick.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:var(--primary-color); }
-.sel { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:6px 12px; border-radius:16px; cursor:pointer; font-size:14px; }
-.score { min-width:44px; text-align:center; padding:4px 8px; border-radius:8px; font-weight:600; font-size:14px; color:#fff; }
+.sel { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:6px 14px; border-radius:999px; cursor:pointer; font-size:14px; }
+.score { min-width:46px; text-align:center; padding:4px 10px; border-radius:999px; font-weight:600; font-size:14px; color:#fff; flex:none; }
+.score.big { font-size:22px; padding:6px 16px; }
 .s-hi { background:#2e7d32; } .s-mid { background:#f9a825; color:#222; } .s-lo { background:#c62828; }
-.why { color:var(--secondary-text-color); font-size:12px; margin-top:2px; }
-.warn { color:var(--warning-color,#e65100); font-size:13px; margin:4px 0; }
+.why { color:var(--secondary-text-color); font-size:12px; margin-top:4px; }
+.warn { color:var(--warning-color,#e65100); font-size:13px; margin:6px 0; }
 .muted { color:var(--secondary-text-color); font-size:14px; }
-table { width:100%; border-collapse:collapse; }
-td, th { padding:6px 4px; text-align:left; font-size:14px; border-bottom:1px solid var(--divider-color); }
-td.g { font-size:20px; font-weight:600; text-align:right; white-space:nowrap; }
-.fam { margin-top:10px; font-size:12px; color:var(--secondary-text-color); }
-.cursor { cursor:pointer; }
+.hero { border-color:color-mix(in srgb, var(--primary-color) 45%, var(--mx-line)); }
+.hero .ing { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:6px 12px; padding:10px 0; border-top:1px solid var(--mx-line); }
+.hero .ing:first-of-type { border-top:none; }
+.hero .ing .g { font-size:22px; font-weight:600; text-align:right; white-space:nowrap; }
+.hero .ing .nm { font-weight:500; overflow-wrap:anywhere; }
+.hero .ing input { width:64px; }
+.hero .head { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:0 12px; color:var(--secondary-text-color); font-size:12px; margin-top:12px; }
+.fam { margin-top:12px; font-size:12px; color:var(--secondary-text-color); }
 .err { color:var(--error-color); }
-.stars .star { font-size:20px; cursor:pointer; color:var(--divider-color); }
+.stars .star { font-size:22px; cursor:pointer; color:var(--mx-line); }
 .stars .star.on { color:#f9a825; }
-.heart { font-size:20px; cursor:pointer; color:var(--divider-color); }
+.heart { font-size:22px; cursor:pointer; color:var(--mx-line); }
 .heart.on { color:#c62828; }
-.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin:10px 0; max-height:260px; overflow:auto; }
-.tile { border:1px solid var(--divider-color); border-radius:10px; padding:8px 10px; cursor:pointer; background:var(--secondary-background-color); }
-.tile.on { border-color:var(--primary-color); }
-.tile .n { font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tile .c { font-size:11px; color:var(--secondary-text-color); }
-.filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:8px 0; }
-.filters label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--secondary-text-color); }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin:12px 0; }
+.tile { border:1px solid var(--mx-line); border-radius:12px; padding:8px 10px; cursor:pointer; background:var(--mx-soft); min-width:0; }
+.tile:hover { border-color:var(--primary-color); }
+.tile.on { border-color:var(--primary-color); background:color-mix(in srgb, var(--primary-color) 14%, var(--card-background-color)); }
+.tile .n { font-size:14px; font-weight:500; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.5em; }
+.tile .c { font-size:11px; color:var(--secondary-text-color); margin-top:2px; }
+.filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:10px 0; }
+.filters label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--secondary-text-color); }
 .filters select { width:100%; }
-.chip.add { background:#2e7d32; color:#fff; } .chip.del { background:#c62828; color:#fff; text-decoration:line-through; }
+.chip.add { background:#2e7d32; color:#fff; border-color:transparent; } .chip.del { background:#c62828; color:#fff; text-decoration:line-through; border-color:transparent; }
 .chip.unk { opacity:.6; font-style:italic; }
+.tablewrap { overflow-x:auto; }
+@media (max-width:480px) {
+  .tabs { width:100%; } .tab { flex:1; justify-content:center; padding:8px 8px; }
+  .item { align-items:flex-start; flex-wrap:wrap; } .item .act { margin-left:auto; }
+  .hero .ing .g { font-size:19px; }
+}
 `;
 
 class HookahMixerPanel extends HTMLElement {
@@ -203,6 +248,7 @@ class HookahMixerPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._hass = null;
+    this._narrow = false;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
       onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
@@ -216,6 +262,19 @@ class HookahMixerPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._load();
+  }
+
+  // Home Assistant sets `narrow` on small screens: then the panel has to bring its own menu button
+  set narrow(value) {
+    const narrow = !!value;
+    if (narrow === this._narrow) return;
+    this._narrow = narrow;
+    if (this.shadowRoot.querySelector(".wrap")) this._render();
+  }
+  get narrow() { return !!this._narrow; }
+
+  _toggleMenu() {
+    this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
   }
 
   get _t() { return TEXT[(this._hass?.language || "en").startsWith("de") ? "de" : "en"]; }
@@ -263,10 +322,18 @@ class HookahMixerPanel extends HTMLElement {
 
   _label(id) { const t = this._by[id]; return t ? `${t.brand ? t.brand + " " : ""}${t.name}` : id; }
   _noteName(k) { return this._note?.[k]?.[this._lang] || k; }
+  _chip(n) {
+    const hue = FAMILY_HUE[this._note?.[n]?.family];
+    return `<span class="chip ${hue === undefined ? "" : "fc"}" ${hue === undefined ? "" : `style="--h:${hue}"`}>${esc(this._noteName(n))}</span>`;
+  }
   _chips(notes) {
     return notes.length
-      ? `<div class="chips">${notes.map((n) => `<span class="chip">${esc(this._noteName(n))}</span>`).join("")}</div>`
+      ? `<div class="chips">${notes.map((n) => this._chip(n)).join("")}</div>`
       : `<div class="chips"><span class="chip">${esc(this._t.noNotes)}</span></div>`;
+  }
+  _brandLine(x) {
+    const leaf = x.base ? `<span class="leaf ${esc(x.base)}" title="${esc(this._t["base_" + x.base] || x.base)}"></span>` : "";
+    return `<div class="b">${leaf}<span>${esc(x.brand)}${x.base ? " · " + esc(this._t["base_" + x.base] || x.base) : ""}</span></div>`;
   }
   _scoreCls(v) { return v >= 7 ? "s-hi" : v >= 5 ? "s-mid" : "s-lo"; }
   _reasonText(r) {
@@ -279,7 +346,8 @@ class HookahMixerPanel extends HTMLElement {
     const el = e.target.closest("[data-a]");
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
-    if (a === "tab") { s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render(); }
+    if (a === "menu") this._toggleMenu();
+    else if (a === "tab") { s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render(); }
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
@@ -489,7 +557,7 @@ class HookahMixerPanel extends HTMLElement {
 
 
   _loadFilters() {
-    const def = () => ({ brand: "", q: "", cat: "", base: "", note: "", sort: "name", open: false, shelfOnly: false, limit: 60 });
+    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", open: false, shelfOnly: false, limit: 60 });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters") || "{}"); } catch (err) { saved = {}; }
     const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
@@ -498,7 +566,7 @@ class HookahMixerPanel extends HTMLElement {
 
   _saveFilters() {
     try {
-      const keep = (f) => ({ brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, shelfOnly: f.shelfOnly });
+      const keep = (f) => ({ allBrands: f.allBrands, brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, shelfOnly: f.shelfOnly });
       localStorage.setItem("hookah_mixer_filters", JSON.stringify({ mix: keep(this._s.f.mix), shelf: keep(this._s.f.shelf) }));
     } catch (err) { /* storage is optional */ }
   }
@@ -544,12 +612,16 @@ class HookahMixerPanel extends HTMLElement {
       counts.set(x.brand, c);
     }
     const brands = [...counts.keys()].sort((a, b) => a.localeCompare(b, this._lang));
-    const tile = (name, label, c, on) => `<div class="tile ${on ? "on" : ""}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
+    const topBrands = [...brands].sort((a, b) => counts.get(b).n - counts.get(a).n || a.localeCompare(b, this._lang)).slice(0, BRAND_TILES);
+    const shownBrands = f.allBrands || brands.length <= BRAND_TILES + 2 ? brands : brands.filter((b) => topBrands.includes(b));
+    const toggleBrands = brands.length > BRAND_TILES + 2
+      ? `<div style="grid-column:1/-1"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="allBrands">${esc(f.allBrands ? t.pkFewerBrands : `${t.pkMoreBrands} (${brands.length})`)}</button></div>` : "";
+    const tile = (name, label, c, on) => `<div class="tile ${on ? "on" : ""}" title="${esc(label)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
       <div class="n">${esc(label)}</div><div class="c">${c.n} (${c.own} ${esc(t.pkOnShelf)})</div></div>`;
     const total = brandBase.reduce((a, x) => ({ n: a.n + 1, own: a.own + (x.owned ? 1 : 0) }), { n: 0, own: 0 });
     const tiles = f.brand
       ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand)}</strong></div>`
-      : `<div class="tiles">${tile("", t.pkAllBrands, total, false)}${brands.map((b) => tile(b, b, counts.get(b), false)).join("")}</div>`;
+      : `<div class="tiles">${tile("", t.pkAllBrands, total, false)}${shownBrands.map((b) => tile(b, b, counts.get(b), false)).join("")}${toggleBrands}</div>`;
     const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
     const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));
@@ -579,6 +651,7 @@ class HookahMixerPanel extends HTMLElement {
     if (k === "open") f.open = !f.open;
     else if (k === "reset") Object.assign(f, { brand: "", q: "", cat: "", base: "", note: "", shelfOnly: false, limit: 60 });
     else if (k === "more") f.limit += 60;
+    else if (k === "allBrands") f.allBrands = !f.allBrands;
     else if (k === "brand") { f.brand = el.dataset.v; f.limit = 60; }
     this._saveFilters();
     this._render();
@@ -656,17 +729,19 @@ class HookahMixerPanel extends HTMLElement {
       }).join("");
     } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
 
-    const left = `<div class="card">
+    const L = s.data.larder;
+    const places = L.status === "ok" && L.areas.length ? this._placeChips() : "";
+    const selCard = `<div class="card">
       <div class="row sp"><h2>${esc(t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear">${esc(t.clear)}</button>` : ""}</div>
       <div class="row">${sel || `<span class="muted">${esc(t.pickFirst)}</span>`}</div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}>${esc(t.matchBtn)}</button>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>
         <label class="muted">${esc(t.matchSize)}
           <select id="size" ${s.template ? "disabled" : ""}>${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       </div>${this._templateBox()}
-      ${s.matchMsg ? `<div class="warn">${esc(s.matchMsg)}</div>` : ""}
-    </div>
-    <div class="card">
+      ${s.matchMsg ? `<div class="warn">${esc(s.matchMsg)}</div>` : ""}${places}
+    </div>`;
+    const fitsCard = `<div class="card">
       <div class="row sp"><h2>${esc(s.selected.length ? t.fitsNow : t.tabMix)}</h2>
         <label class="muted"><input type="checkbox" id="only" ${s.onlyShelf ? "checked" : ""}> ${esc(t.onlyShelf)}</label></div>
       ${list}
@@ -674,33 +749,33 @@ class HookahMixerPanel extends HTMLElement {
 
     let right = "";
     if (s.selected.length >= 2 && s.mix) {
-      const rows = s.selected.map((id, i) => `<tr><td>${esc(this._label(id))}<span class="chip" style="margin-left:6px">${esc(t["role_" + (s.mix.roles?.[i] || "partner")])}</span>${this._chips(this._by[id].notes)}</td>
-        <td><input type="number" min="0" max="100" step="1" data-a="share" data-i="${i}" value="${esc(Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10)}"></td>
-        <td class="g">${s.grams ? s.grams[i].toFixed(1) : "–"} ${esc(t.g)}</td></tr>`).join("");
+      const rows = s.selected.map((id, i) => `<div class="ing"><div><div class="nm">${esc(this._label(id))}</div>
+          <span class="chip role">${esc(t["role_" + (s.mix.roles?.[i] || "partner")])}</span>${this._chips(this._by[id].notes)}</div>
+        <div><input type="number" min="0" max="100" step="1" aria-label="${esc(t.share)}" data-a="share" data-i="${i}" value="${esc(Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10)}"></div>
+        <div class="g">${s.grams ? s.grams[i].toFixed(1) : "–"} ${esc(t.g)}</div></div>`).join("");
       const pairs = s.mix.pairs.map((p) => {
         const why = p.reasons.map((r) => this._reasonText(r)).join(" · ");
         return `<div class="why">${esc(this._label(p.a))} + ${esc(this._label(p.b))}: ${p.score.toFixed(1)} · ${esc(why)}</div>`;
       }).join("");
-      right = `<div class="card">
-        <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` · ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}` : ""}</h2><span class="score ${this._scoreCls(s.mix.score)}">${s.mix.score.toFixed(1)}</span></div>
+      right = `<div class="card hero">
+        <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` <small>· ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}</small>` : ""}</h2><span class="score big ${this._scoreCls(s.mix.score)}" title="${esc(t.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(t["w_" + w] || w)}</div>`).join("")}
-        <div class="row" style="margin:10px 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
+        <div class="row" style="margin:10px 0 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
           <button class="btn sec" data-a="resetShares">${esc(t.resetShares)}</button></div>
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}
-        <table><tr><th>${esc(t.perTobacco)}</th><th>${esc(t.share)}</th><th></th></tr>${rows}</table>
+        <div class="head"><span>${esc(t.perTobacco)}</span><span>${esc(t.share)}</span><span></span></div>${rows}
         <div style="margin-top:10px">${pairs}</div>
       </div>`;
     } else if (s.selected.length === 1) {
       const x = this._by[s.selected[0]];
-      right = `<div class="card"><h2>${esc(this._label(x.id))}</h2>${this._chips(x.notes)}
+      right = `<div class="card"><h2>${esc(this._label(x.id))}</h2>${this._brandLine(x)}${this._chips(x.notes)}
         ${x.notes.length ? "" : `<div class="warn">${esc(t.notesMissing)}</div>`}</div>`;
     }
-    const L = s.data.larder;
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
-    const places = L.status === "ok" && L.areas.length
-      ? `<div class="card" style="padding:10px 16px">${this._placeChips()}</div>` : "";
-    return `${note}${places}<div class="grid"><div>${left}</div><div>${right}</div></div>`;
+    // nothing chosen yet: the picker gets the full width, otherwise two columns
+    // order: selection, mix (on the right in two columns, under the selection on phones), suggestions
+    return `${note}<div class="grid ${right ? "" : "one"}"><div class="c1">${selCard}</div>${right ? `<div class="side">${right}</div>` : ""}<div class="c1">${fitsCard}</div></div>`;
   }
 
   // the recipe template picker: choice, and what the chosen template asks for
@@ -717,8 +792,8 @@ class HookahMixerPanel extends HTMLElement {
 
   _tobaccoRow(x, action, why = "") {
     return `<div class="item"><div class="main"><div class="t">${esc(x.name)}</div>
-      <div class="b">${esc(x.brand)}${x.base ? " · " + esc(this._t["base_" + x.base] || x.base) : ""}</div>
-      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div>${action}</div>`;
+      ${this._brandLine(x)}
+      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div><div class="act">${action}</div></div>`;
   }
 
   _renderShelf() {
@@ -732,8 +807,8 @@ class HookahMixerPanel extends HTMLElement {
     const rows = items.map((x) => `<div class="item">
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
         <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>
-        <div class="b">${esc(x.brand)}${x.base ? " · " + esc(t["base_" + x.base] || x.base) : ""}</div>${this._chips(x.notes)}</div>
-        <button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div>`).join("");
+        ${this._brandLine(x)}${this._chips(x.notes)}</div>
+        <div class="act"><button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div></div>`).join("");
     return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
       <div class="row" style="justify-content:flex-end">
         <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
@@ -817,11 +892,11 @@ class HookahMixerPanel extends HTMLElement {
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
     else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : this._renderShelf();
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="wrap">
-      <h1>${esc(t.title)}</h1>
-      <div class="tabs"><button class="tab ${s.tab === "mix" ? "on" : ""}" data-a="tab" data-v="mix">${esc(t.tabMix)}</button>
-      <button class="tab ${s.tab === "mixes" ? "on" : ""}" data-a="tab" data-v="mixes">${esc(t.tabMixes)}</button>
-      <button class="tab ${s.tab === "shelf" ? "on" : ""}" data-a="tab" data-v="shelf">${esc(t.tabShelf)}</button></div>${body}</div>`;
+    const tab = (id, label) => `<button class="tab ${s.tab === id ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
+    const menu = this._narrow
+      ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">
+      <div class="tabs">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}</div>${body}</div>`;
     this.scrollTop = top;
     if (keep) {
       const el = this.shadowRoot.getElementById(keep);
