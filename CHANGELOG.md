@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 - 2026-12-16
+
+- Places from Larder: besides the area you can now choose a compartment (shelf, travel bag, ...) and make a mix only from what lies there. The place chips are on the Shelf tab and at the top of the mixer. Larder gives the amount per area but only the names of the compartments, so with a compartment chosen the grams are shown as "up to" (an upper limit).
+
 ## 0.2.0 - 2026-12-16
 
 - Tobacco picker (Shelf tab and start of the mixer): brand tiles with number of tobaccos and how many are on the shelf, one search field over name, brand and flavours (German and English names), filters for category, leaf, single flavour and "only my shelf", sorting by name or brand, reset button. The filters are remembered in the browser. Strength and country of origin are not part of this yet (they need new dataset fields).
