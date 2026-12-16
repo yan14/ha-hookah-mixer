@@ -7,6 +7,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .engine import (
     BASES,
@@ -24,6 +25,24 @@ from .larder_source import LarderSnapshot
 STORAGE_VERSION = 1
 STORAGE_KEY = "hookah_mixer"
 MAX_RECENT = 20
+MAX_MIXES = 100  # saved mixes; unrated ones that are not favourites drop out first
+
+
+def mix_key(ids: list[str]) -> str:
+    """The same tobaccos in any order are the same mix."""
+    return "|".join(sorted(str(i) for i in ids))
+
+
+def _new_entry(ids: list[str]) -> dict[str, Any]:
+    return {
+        "ids": [str(i) for i in ids],
+        "shares": None,
+        "total_g": None,
+        "rating": 0,
+        "favorite": False,
+        "ts": "",
+        "count": 1,
+    }
 
 
 class HookahStore:
@@ -35,7 +54,7 @@ class HookahStore:
         self.owned: set[str] = set()
         self.custom: dict[str, dict[str, Any]] = {}
         self.overrides: dict[str, dict[str, Any]] = {}
-        self.recent: list[list[str]] = []
+        self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> history entry
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.larder: LarderSnapshot | None = None  # last answer, not saved
@@ -50,7 +69,21 @@ class HookahStore:
         self.owned = set(data.get("owned", []))
         self.custom = dict(data.get("custom", {}))
         self.overrides = dict(data.get("overrides", {}))
-        self.recent = [list(ids) for ids in data.get("recent", [])][:MAX_RECENT]
+        self.mixes = {}
+        for entry in data.get("mixes", []):
+            if isinstance(entry, dict) and isinstance(entry.get("ids"), list) and len(entry["ids"]) >= 2:
+                self.mixes[mix_key(entry["ids"])] = {
+                    "ids": [str(i) for i in entry["ids"]],
+                    "shares": entry.get("shares"),
+                    "total_g": entry.get("total_g"),
+                    "rating": max(0, min(5, int(entry.get("rating") or 0))),
+                    "favorite": bool(entry.get("favorite")),
+                    "ts": str(entry.get("ts") or ""),
+                    "count": int(entry.get("count") or 1),
+                }
+        for ids in reversed([list(i) for i in data.get("recent", [])][:MAX_RECENT]):  # older versions
+            if len(ids) >= 2 and mix_key(ids) not in self.mixes:
+                self.mixes[mix_key(ids)] = _new_entry(ids)
         settings = data.get("settings", {})
         self.use_larder = bool(settings.get("use_larder", True))
         self.areas = [str(a) for a in settings.get("areas", [])]
@@ -61,7 +94,7 @@ class HookahStore:
                 "owned": sorted(self.owned),
                 "custom": self.custom,
                 "overrides": self.overrides,
-                "recent": self.recent,
+                "mixes": list(self.mixes.values()),
                 "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
             1,
@@ -241,8 +274,71 @@ class HookahStore:
             self._save()
         return found
 
+    @property
+    def recent(self) -> list[list[str]]:
+        """The ids of the latest mixes, newest first (the next generated mix differs from them)."""
+        return [list(m["ids"]) for m in self.history()[:MAX_RECENT]]
+
+    def history(self) -> list[dict[str, Any]]:
+        """All mixes, the most recently used first."""
+        return sorted(self.mixes.values(), key=lambda m: m["ts"], reverse=True)
+
     def add_recent(self, ids: list[str]) -> None:
-        """Remember a generated mix so the next one differs."""
-        self.recent.insert(0, list(ids))
-        del self.recent[MAX_RECENT:]
+        """Remember a generated mix so the next one differs; it shows up in the history."""
+        self.save_mix(ids, used=True)
+
+    def save_mix(
+        self,
+        ids: list[str],
+        *,
+        shares: list[float] | None = None,
+        total_g: float | None = None,
+        rating: int | None = None,
+        favorite: bool | None = None,
+        used: bool = False,
+    ) -> dict[str, Any]:
+        """Create or update the history entry of a set of tobaccos."""
+        key = mix_key(ids)
+        entry = self.mixes.get(key)
+        if entry is None:
+            entry = self.mixes[key] = _new_entry(ids)
+            entry["count"] = 0
+        if used:
+            entry["count"] += 1
+        entry["ts"] = dt_util.utcnow().isoformat()
+        if shares is not None and len(shares) == len(ids):
+            entry["ids"], entry["shares"] = list(ids), [round(float(s), 1) for s in shares]
+        if total_g is not None:
+            entry["total_g"] = round(float(total_g), 1)
+        if rating is not None:
+            entry["rating"] = max(0, min(5, int(rating)))
+        if favorite is not None:
+            entry["favorite"] = bool(favorite)
+        self._prune_mixes()
         self._save()
+        return entry
+
+    def delete_mix(self, key: str) -> bool:
+        """Remove a mix from the history."""
+        if key not in self.mixes:
+            return False
+        del self.mixes[key]
+        self._save()
+        return True
+
+    def _prune_mixes(self) -> None:
+        extra = len(self.mixes) - MAX_MIXES
+        if extra <= 0:
+            return
+        droppable = [m for m in reversed(self.history()) if not m["favorite"] and not m["rating"]]
+        for entry in droppable[:extra]:
+            self.mixes.pop(mix_key(entry["ids"]), None)
+
+    def ratings(self) -> list[tuple[list[str], int]]:
+        """Rated mixes for the taste nudge; a favourite without stars counts as 5."""
+        out = []
+        for m in self.mixes.values():
+            value = m["rating"] or (5 if m["favorite"] else 0)
+            if value:
+                out.append((list(m["ids"]), value))
+        return out

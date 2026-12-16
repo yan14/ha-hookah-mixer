@@ -10,9 +10,13 @@ from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
 from .structure import assign_roles, balance, role_shares
 from .suggest import Suggestion, suggest
+from .taste import Ratings, taste_bonus, taste_factor
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
 
 __all__ = [
+    "Ratings",
+    "taste_bonus",
+    "taste_factor",
     "place_key",
     "BASES",
     "FAMILIES",

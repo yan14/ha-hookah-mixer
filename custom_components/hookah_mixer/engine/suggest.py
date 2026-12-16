@@ -7,8 +7,10 @@ from dataclasses import dataclass
 
 from .model import Reason, Tobacco
 from .pairing import mix_score
+from .taste import Ratings, taste_bonus
 
 DEFAULT_MIN_SCORE = 5.0
+TASTE_NUDGE = 0.6  # points a well rated pair can move a suggestion up (or down); the shown score is unchanged
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +30,7 @@ def suggest(
     limit: int = 8,
     min_score: float = DEFAULT_MIN_SCORE,
     stock_only: bool = True,
+    ratings: Ratings = (),
 ) -> list[Suggestion]:
     """Rank the candidates by how well they fit the *whole* selection.
 
@@ -54,5 +57,12 @@ def suggest(
                     reasons.append(reason)
         ranked.append(Suggestion(candidate, result.total, tuple(reasons[:3]), result.warnings))
 
-    ranked.sort(key=lambda s: (-s.score, not s.tobacco.is_allrounder, s.tobacco.sort_key))
+    chosen_list = [t.id for t in selected]
+    ranked.sort(
+        key=lambda s: (
+            -(s.score + TASTE_NUDGE * taste_bonus(s.tobacco.id, chosen_list, ratings)),
+            not s.tobacco.is_allrounder,
+            s.tobacco.sort_key,
+        )
+    )
     return ranked[:limit]

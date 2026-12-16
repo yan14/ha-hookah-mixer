@@ -8,6 +8,7 @@ import random
 from .mix import build_mix
 from .model import Mix, Tobacco
 from .pairing import mix_score
+from .taste import Ratings, taste_factor
 
 DEFAULT_MIN_SCORE = 7.0
 DEFAULT_SHARPNESS = 3.0  # higher = the best fits are picked more often
@@ -44,6 +45,7 @@ def _build_once(
     recent: Sequence[Sequence[str]],
     min_score: float,
     sharpness: float,
+    ratings: Ratings = (),
 ) -> list[Tobacco]:
     current = [start]
     pool = list(pool)
@@ -57,6 +59,7 @@ def _build_once(
                 (result.total / 10.0) ** sharpness
                 * _novelty(candidate, current, recent)
                 * _diversity(candidate, current)
+                * taste_factor(candidate.id, [t.id for t in current], ratings)
             )
             weighted.append((candidate, weight))
         if not weighted:
@@ -74,6 +77,7 @@ def mix_and_match(
     size: int = 3,
     rng: random.Random | None = None,
     recent: Sequence[Sequence[str]] = (),
+    ratings: Ratings = (),
     min_score: float = DEFAULT_MIN_SCORE,
     sharpness: float = DEFAULT_SHARPNESS,
     stock_only: bool = True,
@@ -84,7 +88,8 @@ def mix_and_match(
     Each further tobacco is drawn at random, weighted by how well it fits what is
     already in the mix, and less likely if it (or the same pair) turned up in
     ``recent`` (a list of id lists, newest first). The same set as a recent mix is
-    drawn again up to ``max_tries`` times. Returns ``None`` if nothing fits.
+    drawn again up to ``max_tries`` times. ``ratings`` (see ``taste``) make tobaccos and pairs
+    from well rated mixes a bit more likely. Returns ``None`` if nothing fits.
     """
     if size < 2:
         raise ValueError("size must be at least 2")
@@ -95,7 +100,7 @@ def mix_and_match(
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _build_once(start, pool, size, rng, recent, min_score, sharpness)
+        built = _build_once(start, pool, size, rng, recent, min_score, sharpness, ratings)
         if len(built) < 2:
             return None
         best = built

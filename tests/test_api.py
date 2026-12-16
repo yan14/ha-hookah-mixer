@@ -277,3 +277,30 @@ async def test_compartment_as_place(hass, hass_ws_client, ready) -> None:
     state = (await call(client, "state"))["result"]
     assert state["larder"]["selected"] == ["cellar"]
     assert not {t["id"]: t for t in state["tobaccos"]}["nameless-black-nana"]["stock_estimate"]
+
+
+async def test_mix_history_rating_and_favourite(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    ids = [t["id"] for t in state["tobaccos"]][:3]
+    await call(client, "set_owned", ids=ids, owned=True)
+    assert state["mixes"] == []
+
+    saved = (await call(client, "mix_save", ids=ids[:2], shares=[60, 40], total_g=25, rating=4))["result"]["mix"]
+    assert (
+        saved["rating"] == 4 and saved["shares"] == [60.0, 40.0] and saved["total_g"] == 25.0 and not saved["favorite"]
+    )
+    # the same tobaccos in another order are the same mix
+    again = (await call(client, "mix_save", ids=list(reversed(ids[:2])), favorite=True))["result"]["mix"]
+    assert again["key"] == saved["key"] and again["favorite"] and again["rating"] == 4
+    assert len((await call(client, "state"))["result"]["mixes"]) == 1
+
+    # a generated mix lands in the history, too
+    made = (await call(client, "mix_and_match", start=ids[0], size=2))["result"]["mix"]
+    state = (await call(client, "state"))["result"]
+    assert len(state["mixes"]) in (1, 2) and made is not None
+
+    assert not (await call(client, "mix_save", ids=[ids[0], "nope"], rating=3))["success"]
+    assert not (await call(client, "mix_save", ids=[ids[0], ids[0]], rating=3))["success"]
+    assert (await call(client, "mix_delete", key=saved["key"]))["success"]
+    assert not (await call(client, "mix_delete", key=saved["key"]))["success"]

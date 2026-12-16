@@ -30,7 +30,7 @@ from .engine import (
     summarize,
 )
 from .larder_source import async_refresh
-from .store import HookahStore
+from .store import HookahStore, mix_key
 
 MAX_SELECTION = 6
 
@@ -77,6 +77,10 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
     }
 
 
+def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
+    return [{"key": mix_key(m["ids"]), **m} for m in store.history()]
+
+
 def _reasons_json(reasons: Any) -> list[dict[str, Any]]:
     return [{"code": r.code, "notes": list(r.notes)} for r in reasons]
 
@@ -117,6 +121,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_preview,
         ws_import_apply,
         ws_set_source,
+        ws_mix_save,
+        ws_mix_delete,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -138,6 +144,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 {"key": key, "family": family_of(key), "de": label_of(key, "de"), "en": label_of(key, "en")}
                 for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
             ],
+            "mixes": _mixes_json(store),
             "families": list(FAMILIES),
             "bases": list(BASES),
         },
@@ -202,7 +209,9 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    ranked = suggest(chosen, store.tobaccos(), limit=msg["limit"], stock_only=msg["only_shelf"])
+    ranked = suggest(
+        chosen, store.tobaccos(), limit=msg["limit"], stock_only=msg["only_shelf"], ratings=store.ratings()
+    )
     connection.send_result(
         msg["id"],
         {
@@ -250,7 +259,7 @@ async def ws_mix_and_match(
     else:
         connection.send_result(msg["id"], {"mix": None})
         return
-    mix = mix_and_match(start, shelf, size=msg["size"], rng=rng, recent=store.recent)
+    mix = mix_and_match(start, shelf, size=msg["size"], rng=rng, recent=store.recent, ratings=store.ratings())
     if mix is None:
         connection.send_result(msg["id"], {"mix": None})
         return
@@ -354,4 +363,43 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
     store = _store(hass)
     store.set_source(msg.get("use_larder"), msg.get("areas"))
     await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/mix_save",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Optional("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+        vol.Optional("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+        vol.Optional("rating"): vol.All(int, vol.Range(min=0, max=5)),
+        vol.Optional("favorite"): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Rate a mix, mark it as a favourite, or just keep it in the history."""
+    store = _store(hass)
+    if _pick(store, msg["ids"]) is None or len(set(msg["ids"])) != len(msg["ids"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    entry = store.save_mix(
+        msg["ids"],
+        shares=msg.get("shares"),
+        total_g=msg.get("total_g"),
+        rating=msg.get("rating"),
+        favorite=msg.get("favorite"),
+    )
+    connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mix_delete", vol.Required("key"): str})
+@websocket_api.require_admin
+@callback
+def ws_mix_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove a mix from the history."""
+    if not _store(hass).delete_mix(msg["key"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
+        return
     connection.send_result(msg["id"], {})
