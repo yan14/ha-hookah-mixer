@@ -4,7 +4,7 @@
 
 A Home Assistant integration that helps you mix hookah tobacco: pick a flavour and see what goes well with it, let it put together a surprise mix, and get the grams for your bowl. It is an add-on for [Home Assistant Larder](https://github.com/yan14/ha-larder), which keeps your stock and shopping list.
 
-> **Status: early development.** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
+> **Status: first release (0.1.0).** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
 
 ## What it will do
 
@@ -21,7 +21,11 @@ The flavour knowledge (families, notes, which combinations work) is our own, wri
 
 ## Installation
 
-Not released yet. Once it is, you will find it in HACS (custom repository `https://github.com/yan14/ha-hookah-mixer`, category *Integration*).
+1. In HACS, add a custom repository: `https://github.com/yan14/ha-hookah-mixer`, category *Integration*.
+2. Install "Hookah Mixer", restart Home Assistant, then add the integration under *Settings → Devices & services*.
+3. Open "Mixmaker" in the sidebar (admins only).
+
+Larder connection: needs [Larder](https://github.com/yan14/ha-larder) 7.9 or newer (action `larder.get_stock`). Without Larder you keep your own shelf. The gram deduction follows with Larder 7.15.
 
 ## Development
 

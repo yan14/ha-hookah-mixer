@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 - 2026-12-16
 
 - Block 1: repository skeleton (manifest, HACS, CI, tests, README).
 - Block 2: mixing core (own flavour taxonomy, pairing, step-by-step suggestions, "mix and match" with weighted randomness, gram calculator).

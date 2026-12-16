@@ -4,7 +4,7 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Entwicklung.** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Stand: erste Version (0.1.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
 ## Was sie können wird
 
@@ -21,7 +21,11 @@ Das Geschmackswissen (Familien, Noten, welche Kombinationen passen) ist eigens f
 
 ## Installation
 
-Noch nicht veröffentlicht. Sobald es so weit ist, findest du es in HACS (benutzerdefiniertes Repository `https://github.com/yan14/ha-hookah-mixer`, Kategorie *Integration*).
+1. In HACS ein benutzerdefiniertes Repository hinzufügen: `https://github.com/yan14/ha-hookah-mixer`, Kategorie *Integration*.
+2. „Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
+3. „Mixmaker“ in der Seitenleiste öffnen (nur Administratoren).
+
+Larder-Anbindung: braucht [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`). Ohne Larder bleibt dein eigenes Regal. Der Gramm-Abzug folgt mit Larder 7.15.
 
 ## Entwicklung
 
