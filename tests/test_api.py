@@ -304,3 +304,29 @@ async def test_mix_history_rating_and_favourite(hass, hass_ws_client, ready) -> 
     assert not (await call(client, "mix_save", ids=[ids[0], ids[0]], rating=3))["success"]
     assert (await call(client, "mix_delete", key=saved["key"]))["success"]
     assert not (await call(client, "mix_delete", key=saved["key"]))["success"]
+
+
+async def test_recipe_templates(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    assert {t["id"] for t in state["templates"]} == {"sour", "dessert", "long_drink", "berry_bowl"}
+    assert state["templates"][0]["slots"][0]["role"] == "base"
+    await call(client, "set_owned", ids=[t["id"] for t in state["tobaccos"]], owned=True)
+
+    made = (await call(client, "mix_and_match", template="sour"))["result"]
+    assert made["template"] == "sour" and len(made["mix"]["ids"]) in (2, 3)
+
+    auto = (await call(client, "mix_and_match", template="auto"))["result"]
+    assert auto["template"] in {t["id"] for t in state["templates"]}
+
+    plain = (await call(client, "mix_and_match", size=2))["result"]
+    assert plain["mix"] and "template" not in plain
+
+    assert (await call(client, "mix_and_match", template="nope"))["success"] is False
+    assert (await call(client, "mix_and_match", template="sour", start="does-not-exist"))["success"] is False
+
+
+async def test_recipe_template_without_shelf(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    result = (await call(client, "mix_and_match", template="auto"))["result"]
+    assert result == {"mix": None, "template": None}

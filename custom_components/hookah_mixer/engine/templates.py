@@ -1,0 +1,223 @@
+"""Recipe templates: fixed mix patterns, like the specs of a cocktail menu.
+
+A template is a short list of *slots* (base, partner, accent, fresh finish), each one limited to a few
+flavour families, plus a *taste direction* (what the finished mix should lean towards). Filling a
+template works like mix and match: the slots are filled one after the other from the shelf, each draw is
+weighted by how well the candidate fits what is already in the mix. The shares are not part of the
+template: they still come from the roles and the aroma strength (``structure.role_shares``).
+
+The patterns are our own, described in general flavour terms; they do not copy any recipe collection.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+import random
+
+from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, _novelty
+from .mix import build_mix
+from .model import Mix, Tobacco
+from .pairing import mix_score
+from .structure import ACCENT, BASE, FRESH, PARTNER, taste_of
+from .taste import Ratings, taste_factor
+from .taxonomy import COOLANT
+
+FRUIT = frozenset({"citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"})
+SWEET_FRUIT = FRUIT - {"citrus"}
+CREAMY = frozenset({"cream", "bakery", "nut_choc"})
+
+# taste direction -> index in ``structure.taste_of`` (sweet, tart, fresh, rich)
+DIRECTIONS: dict[str, int] = {"sweet": 0, "tart": 1, "fresh": 2, "rich": 3}
+DIRECTION_BIAS = 0.6  # how much the direction counts in the draw (0 = not at all)
+
+
+@dataclass(frozen=True, slots=True)
+class Slot:
+    """One place in a template: its role and the families that may fill it."""
+
+    role: str
+    families: frozenset[str]
+    optional: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Template:
+    """A mix pattern: ``slots`` in the order of the mix (base first) and a taste ``direction``."""
+
+    id: str
+    direction: str
+    slots: tuple[Slot, ...]
+
+
+TEMPLATES: tuple[Template, ...] = (
+    Template(
+        "sour",
+        "tart",
+        (
+            Slot(BASE, SWEET_FRUIT),
+            Slot(PARTNER, frozenset({"citrus"})),
+            Slot(FRESH, frozenset({COOLANT}), optional=True),
+        ),
+    ),
+    Template(
+        "dessert",
+        "rich",
+        (Slot(BASE, CREAMY), Slot(PARTNER, FRUIT), Slot(ACCENT, frozenset({"spice"}), optional=True)),
+    ),
+    Template(
+        "long_drink",
+        "fresh",
+        (
+            Slot(BASE, frozenset({"tropical"})),
+            Slot(PARTNER, frozenset({"citrus"})),
+            Slot(FRESH, frozenset({COOLANT}), optional=True),
+        ),
+    ),
+    Template(
+        "berry_bowl",
+        "sweet",
+        (
+            Slot(BASE, frozenset({"berry"})),
+            Slot(PARTNER, frozenset({"berry", "stone_fruit", "grape"})),
+            Slot(ACCENT, frozenset({"citrus"}), optional=True),
+        ),
+    ),
+)
+
+BY_ID: dict[str, Template] = {t.id: t for t in TEMPLATES}
+
+
+def _fits(tobacco: Tobacco, slot: Slot) -> bool:
+    """Cooling slots take pure cooling flavours, all others take tobaccos with a matching family."""
+    if slot.role == FRESH:
+        return tobacco.is_coolant
+    return not tobacco.is_coolant and bool(tobacco.families & slot.families)
+
+
+def _direction_factor(tobacco: Tobacco, direction: str) -> float:
+    """Between 1 - bias/2 and 1 + bias/2: tobaccos that lean towards the direction are drawn more often."""
+    value = taste_of(tobacco)[DIRECTIONS[direction]]
+    return 1.0 + DIRECTION_BIAS * (value - 0.5)
+
+
+def _fill_once(
+    template: Template,
+    start: Tobacco | None,
+    pool: list[Tobacco],
+    rng: random.Random,
+    recent: Sequence[Sequence[str]],
+    min_score: float,
+    sharpness: float,
+    ratings: Ratings,
+) -> list[Tobacco] | None:
+    """Fill the slots once; ``None`` if a required slot stays empty."""
+    chosen: list[Tobacco | None] = [None] * len(template.slots)
+    pool = list(pool)
+    order = list(range(len(template.slots)))
+    if start is not None:
+        slot_index = next((i for i in order if _fits(start, template.slots[i])), None)
+        if slot_index is None:
+            return None
+        chosen[slot_index] = start
+        pool = [t for t in pool if t.id != start.id]
+        order.remove(slot_index)
+
+    for i in order:
+        current = [t for t in chosen if t is not None]
+        weighted: list[tuple[Tobacco, float]] = []
+        for candidate in pool:
+            if not _fits(candidate, template.slots[i]):
+                continue
+            if current:
+                result = mix_score([*current, candidate])
+                if result.total < min_score or "two_coolants" in result.warnings or "clash" in result.warnings:
+                    continue
+                fit = (result.total / 10.0) ** sharpness
+            else:
+                fit = 1.0
+            weight = (
+                fit
+                * _direction_factor(candidate, template.direction)
+                * _novelty(candidate, current, recent)
+                * taste_factor(candidate.id, [t.id for t in current], ratings)
+            )
+            weighted.append((candidate, weight))
+        if not weighted:
+            if template.slots[i].optional:
+                continue
+            return None
+        pick = rng.choices([c for c, _ in weighted], weights=[w for _, w in weighted])[0]
+        chosen[i] = pick
+        pool.remove(pick)
+
+    result_list = [t for t in chosen if t is not None]
+    return result_list if len(result_list) >= 2 else None
+
+
+def fill_template(
+    template: Template,
+    candidates: Iterable[Tobacco],
+    *,
+    start: Tobacco | None = None,
+    rng: random.Random | None = None,
+    recent: Sequence[Sequence[str]] = (),
+    ratings: Ratings = (),
+    min_score: float = DEFAULT_MIN_SCORE,
+    sharpness: float = DEFAULT_SHARPNESS,
+    stock_only: bool = True,
+    max_tries: int = 6,
+) -> Mix | None:
+    """Fill ``template`` from ``candidates``; the mix is in slot order (base first).
+
+    ``start`` is put into the first slot it fits. Optional slots (such as a cooling finish) stay empty when nothing fits. The
+    same set as a recent mix is drawn again up to ``max_tries`` times. Returns ``None`` if a required
+    slot cannot be filled or ``start`` fits no slot.
+    """
+    rng = rng or random.Random()
+    pool = [c for c in candidates if (start is None or c.id != start.id) and (not stock_only or c.available)]
+    recent_sets = [frozenset(ids) for ids in recent]
+
+    best: list[Tobacco] = []
+    repeated = False
+    for _ in range(max(1, max_tries)):
+        built = _fill_once(template, start, pool, rng, recent, min_score, sharpness, ratings)
+        if built is None:
+            return None
+        best = built
+        repeated = frozenset(t.id for t in built) in recent_sets
+        if not repeated:
+            break
+
+    mix = build_mix(best)
+    if repeated:
+        return Mix(mix.tobaccos, mix.score, mix.shares, (*mix.warnings, "recent_repeat"))
+    return mix
+
+
+def mix_from_template(
+    template_id: str,
+    candidates: Iterable[Tobacco],
+    *,
+    start: Tobacco | None = None,
+    rng: random.Random | None = None,
+    **kwargs,
+) -> tuple[str, Mix] | None:
+    """Fill a template by id, or let the mixer choose when ``template_id`` is ``"auto"``.
+
+    Returns the id of the template that was used and the mix, or ``None`` if nothing fits. Raises
+    ``KeyError`` for an unknown id.
+    """
+    rng = rng or random.Random()
+    pool = list(candidates)
+    if template_id != "auto":
+        template = BY_ID[template_id]
+        mix = fill_template(template, pool, start=start, rng=rng, **kwargs)
+        return (template.id, mix) if mix else None
+    order = list(TEMPLATES)
+    rng.shuffle(order)
+    for template in order:
+        mix = fill_template(template, pool, start=start, rng=rng, **kwargs)
+        if mix:
+            return template.id, mix
+    return None

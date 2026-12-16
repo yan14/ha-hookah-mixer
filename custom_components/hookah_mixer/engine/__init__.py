@@ -12,9 +12,14 @@ from .structure import assign_roles, balance, role_shares
 from .suggest import Suggestion, suggest
 from .taste import Ratings, taste_bonus, taste_factor
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
+from .templates import TEMPLATES, Template, fill_template, mix_from_template
 
 __all__ = [
+    "TEMPLATES",
     "Ratings",
+    "Template",
+    "fill_template",
+    "mix_from_template",
     "taste_bonus",
     "taste_factor",
     "place_key",

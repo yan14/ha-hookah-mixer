@@ -13,6 +13,13 @@ const TEXT = {
     pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
     pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
     pkMore: "Mehr anzeigen", pkNone: "Nichts gefunden.", pkResults: "Treffer",
+    tplLabel: "Rezeptvorlage", tplNone: "Ohne Vorlage", tplAuto: "Der Mixer wählt", tplUsed: "Vorlage", tplOptional: "optional",
+    tplDir: "Richtung", dir_sweet: "süß", dir_tart: "spritzig", dir_fresh: "frisch", dir_rich: "cremig und rund",
+    tpl_sour: "Sour", tpl_dessert: "Dessert", tpl_long_drink: "Long Drink", tpl_berry_bowl: "Beerenschale",
+    tplDesc_sour: "Süße Frucht als Basis, Zitrus als Gegenspieler, zum Schluss ein Hauch Kühle.",
+    tplDesc_dessert: "Cremiges oder Gebäck als Basis, Frucht dazu, wenn es passt ein Gewürz als Akzent.",
+    tplDesc_long_drink: "Tropische Basis, Zitrus dazu und etwas Kühle: lang und erfrischend.",
+    tplDesc_berry_bowl: "Beeren als Basis mit Beeren, Steinobst oder Traube, optional ein Spritzer Zitrus.",
     matchBtn: "Mix and Match", matchSize: "Sorten", matchNone: "Dazu habe ich nichts Passendes gefunden.",
     fitsNow: "Passt dazu", nothingFits: "Dazu passt nichts mehr aus deinem Regal.",
     onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
@@ -71,6 +78,13 @@ const TEXT = {
     pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
     pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
     pkMore: "Show more", pkNone: "Nothing found.", pkResults: "results",
+    tplLabel: "Recipe template", tplNone: "No template", tplAuto: "Let the mixer choose", tplUsed: "Template", tplOptional: "optional",
+    tplDir: "Direction", dir_sweet: "sweet", dir_tart: "tart", dir_fresh: "fresh", dir_rich: "creamy and round",
+    tpl_sour: "Sour", tpl_dessert: "Dessert", tpl_long_drink: "Long drink", tpl_berry_bowl: "Berry bowl",
+    tplDesc_sour: "Sweet fruit as the base, citrus as the counterpart, a touch of cooling at the end.",
+    tplDesc_dessert: "Creamy or bakery base, fruit with it, and if it fits a spice as the accent.",
+    tplDesc_long_drink: "Tropical base, citrus and some cooling: long and refreshing.",
+    tplDesc_berry_bowl: "Berries as the base with berries, stone fruit or grape, optionally a squeeze of citrus.",
     matchBtn: "Mix and match", matchSize: "Flavours", matchNone: "I found nothing that fits.",
     fitsNow: "Goes well with it", nothingFits: "Nothing left on your shelf fits.",
     onlyShelf: "My shelf only", add: "Add", remove: "Remove",
@@ -191,7 +205,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
-      onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
+      onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -266,9 +280,9 @@ class HookahMixerPanel extends HTMLElement {
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
     if (a === "tab") { s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render(); }
-    else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; this._refresh(); } }
-    else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; this._refresh(); }
-    else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; this._refresh(); }
+    else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
+    else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
+    else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "match") this._match();
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
@@ -331,6 +345,7 @@ class HookahMixerPanel extends HTMLElement {
     const t = e.target, s = this._s;
     if (t.id === "total") { s.total = Math.max(1, Math.min(500, Number(t.value) || 20)); this._refresh(); }
     else if (t.id === "size") { s.size = Number(t.value); }
+    else if (t.id === "tpl") { s.template = t.value; this._render(); }
     else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._render(); }
     else if (t.id === "only") { s.onlyShelf = t.checked; this._refresh(); }
     else if (t.dataset.a === "share") {
@@ -399,9 +414,13 @@ class HookahMixerPanel extends HTMLElement {
   async _match() {
     const s = this._s;
     try {
-      const r = await this._ws("mix_and_match", { size: s.size, ...(s.selected[0] ? { start: s.selected[0] } : {}) });
+      const r = await this._ws("mix_and_match", {
+        ...(s.template ? { template: s.template } : { size: s.size }),
+        ...(s.selected[0] ? { start: s.selected[0] } : {}),
+      });
       if (!r.mix) { s.matchMsg = this._t.matchNone; this._render(); return; }
       s.matchMsg = "";
+      s.usedTemplate = r.template || "";
       s.selected = r.mix.ids; s.shares = r.mix.shares;
       this._refresh();
     } catch (err) { s.matchMsg = this._t.errorLoad; this._render(); }
@@ -643,8 +662,8 @@ class HookahMixerPanel extends HTMLElement {
       <div class="row" style="margin-top:12px">
         <button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}>${esc(t.matchBtn)}</button>
         <label class="muted">${esc(t.matchSize)}
-          <select id="size">${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-      </div>
+          <select id="size" ${s.template ? "disabled" : ""}>${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      </div>${this._templateBox()}
       ${s.matchMsg ? `<div class="warn">${esc(s.matchMsg)}</div>` : ""}
     </div>
     <div class="card">
@@ -663,7 +682,7 @@ class HookahMixerPanel extends HTMLElement {
         return `<div class="why">${esc(this._label(p.a))} + ${esc(this._label(p.b))}: ${p.score.toFixed(1)} · ${esc(why)}</div>`;
       }).join("");
       right = `<div class="card">
-        <div class="row sp"><h2>${esc(t.mix)}</h2><span class="score ${this._scoreCls(s.mix.score)}">${s.mix.score.toFixed(1)}</span></div>
+        <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` · ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}` : ""}</h2><span class="score ${this._scoreCls(s.mix.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(t["w_" + w] || w)}</div>`).join("")}
         <div class="row" style="margin:10px 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
@@ -682,6 +701,18 @@ class HookahMixerPanel extends HTMLElement {
     const places = L.status === "ok" && L.areas.length
       ? `<div class="card" style="padding:10px 16px">${this._placeChips()}</div>` : "";
     return `${note}${places}<div class="grid"><div>${left}</div><div>${right}</div></div>`;
+  }
+
+  // the recipe template picker: choice, and what the chosen template asks for
+  _templateBox() {
+    const s = this._s, t = this._t, list = s.data.templates || [];
+    if (!list.length) return "";
+    const opts = [["", t.tplNone], ["auto", t.tplAuto], ...list.map((x) => [x.id, t["tpl_" + x.id] || x.id])];
+    const cur = list.find((x) => x.id === s.template);
+    const slots = cur ? `<div class="chips" style="margin-top:8px">${cur.slots.map((sl) => `<span class="chip">${esc(t["role_" + sl.role])}: ${esc(sl.families.map((f) => t["fam_" + f] || f).join(" / "))}${sl.optional ? ` (${esc(t.tplOptional)})` : ""}</span>`).join("")}</div>
+      <p class="muted" style="margin:6px 0 0">${esc(t["tplDesc_" + cur.id] || "")} ${esc(t.tplDir)}: ${esc(t["dir_" + cur.direction] || cur.direction)}.</p>` : "";
+    return `<div style="margin-top:12px"><label class="muted">${esc(t.tplLabel)}
+        <select id="tpl">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === s.template ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>${slots}</div>`;
   }
 
   _tobaccoRow(x, action, why = "") {

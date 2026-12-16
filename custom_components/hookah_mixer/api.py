@@ -14,6 +14,7 @@ from .engine import (
     BASES,
     FAMILIES,
     NOTES,
+    TEMPLATES,
     Mix,
     Tobacco,
     assign_roles,
@@ -22,6 +23,7 @@ from .engine import (
     family_of,
     label_of,
     mix_and_match,
+    mix_from_template,
     mix_score,
     plan_import,
     split_grams,
@@ -98,6 +100,18 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
     }
 
 
+def _templates_json() -> list[dict[str, Any]]:
+    """The recipe templates; the dashboard writes the names and descriptions in the user's language."""
+    return [
+        {
+            "id": t.id,
+            "direction": t.direction,
+            "slots": [{"role": s.role, "families": sorted(s.families), "optional": s.optional} for s in t.slots],
+        }
+        for t in TEMPLATES
+    ]
+
+
 def _mix_result(mix: Mix) -> dict[str, Any]:
     return {
         "ids": [t.id for t in mix.tobaccos],
@@ -146,6 +160,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             ],
             "mixes": _mixes_json(store),
             "families": list(FAMILIES),
+            "templates": _templates_json(),
             "bases": list(BASES),
         },
     )
@@ -234,6 +249,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Required("type"): f"{DOMAIN}/mix_and_match",
         vol.Optional("start"): str,
         vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
+        vol.Optional("template"): vol.All(str, vol.Length(max=40)),
     }
 )
 @websocket_api.require_admin
@@ -241,13 +257,37 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 async def ws_mix_and_match(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """A fresh mix around the chosen tobacco (or around a random one from the shelf)."""
+    """A fresh mix around the chosen tobacco (or around a random one from the shelf).
+
+    With ``template`` (a template id, or ``auto`` to let the mixer choose) the mix follows that recipe
+    template and ``size`` is ignored; the answer then also names the template that was used.
+    """
     import random
 
     store = _store(hass)
     await async_refresh(hass, store)
     shelf = [t for t in store.tobaccos() if t.available]
     rng = random.Random()
+    template = msg.get("template")
+    if template is not None:
+        if template != "auto" and template not in {t.id for t in TEMPLATES}:
+            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown template")
+            return
+        start = None
+        if msg.get("start"):
+            picked = _pick(store, [msg["start"]])
+            if picked is None:
+                connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+                return
+            start = picked[0]
+        made = mix_from_template(template, shelf, start=start, rng=rng, recent=store.recent, ratings=store.ratings())
+        if made is None:
+            connection.send_result(msg["id"], {"mix": None, "template": None})
+            return
+        used, mix = made
+        store.add_recent([t.id for t in mix.tobaccos])
+        connection.send_result(msg["id"], {"mix": _mix_result(mix), "template": used})
+        return
     if msg.get("start"):
         picked = _pick(store, [msg["start"]])
         if picked is None:
