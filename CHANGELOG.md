@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Tobacco picker (Shelf tab and start of the mixer): brand tiles with number of tobaccos and how many are on the shelf, one search field over name, brand and flavours (German and English names), filters for category, leaf, single flavour and "only my shelf", sorting by name or brand, reset button. The filters are remembered in the browser. Strength and country of origin are not part of this yet (they need new dataset fields).
+
 ## 0.1.0 - 2026-12-16
 
 - Block 1: repository skeleton (manifest, HACS, CI, tests, README).

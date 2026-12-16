@@ -5,6 +5,10 @@ const TEXT = {
     title: "Mixmaker", tabMix: "Mixer", tabShelf: "Regal",
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
+    pkSearch: "Name, Marke oder Aroma …", pkAllBrands: "Alle Marken", pkBack: "← Alle Marken", pkBrands: "Marken",
+    pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
+    pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
+    pkMore: "Mehr anzeigen", pkNone: "Nichts gefunden.", pkResults: "Treffer",
     matchBtn: "Mix and Match", matchSize: "Sorten", matchNone: "Dazu habe ich nichts Passendes gefunden.",
     fitsNow: "Passt dazu", nothingFits: "Dazu passt nichts mehr aus deinem Regal.",
     onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
@@ -55,6 +59,10 @@ const TEXT = {
     title: "Mixmaker", tabMix: "Mixer", tabShelf: "Shelf",
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
+    pkSearch: "Name, brand or flavour …", pkAllBrands: "All brands", pkBack: "← All brands", pkBrands: "Brands",
+    pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
+    pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
+    pkMore: "Show more", pkNone: "Nothing found.", pkResults: "results",
     matchBtn: "Mix and match", matchSize: "Flavours", matchNone: "I found nothing that fits.",
     fitsNow: "Goes well with it", nothingFits: "Nothing left on your shelf fits.",
     onlyShelf: "My shelf only", add: "Add", remove: "Remove",
@@ -152,6 +160,14 @@ td.g { font-size:20px; font-weight:600; text-align:right; white-space:nowrap; }
 .fam { margin-top:10px; font-size:12px; color:var(--secondary-text-color); }
 .cursor { cursor:pointer; }
 .err { color:var(--error-color); }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin:10px 0; max-height:260px; overflow:auto; }
+.tile { border:1px solid var(--divider-color); border-radius:10px; padding:8px 10px; cursor:pointer; background:var(--secondary-background-color); }
+.tile.on { border-color:var(--primary-color); }
+.tile .n { font-size:14px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tile .c { font-size:11px; color:var(--secondary-text-color); }
+.filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:8px 0; }
+.filters label { display:flex; flex-direction:column; gap:2px; font-size:12px; color:var(--secondary-text-color); }
+.filters select { width:100%; }
 .chip.add { background:#2e7d32; color:#fff; } .chip.del { background:#c62828; color:#fff; text-decoration:line-through; }
 .chip.unk { opacity:.6; font-style:italic; }
 `;
@@ -163,7 +179,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
-      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null, short: [],
+      onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -255,6 +271,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "save") this._save();
     else if (a === "delete") this._delete();
     else if (a === "area") this._setAreas(el.dataset.id);
+    else if (a === "pick") this._pickAction(el);
     else if (a === "impPick") this.shadowRoot.getElementById("impfile")?.click();
     else if (a === "impCancel") { s.imp = null; this._render(); }
     else if (a === "impAll" || a === "impNone") this._impSelect(el.dataset.v, a === "impAll");
@@ -264,8 +281,9 @@ class HookahMixerPanel extends HTMLElement {
 
   _onInput(e) {
     const id = e.target.id, s = this._s;
-    if (id === "q") { s.query = e.target.value; this._render("q"); }
-    else if (id === "sq") { s.shelfQuery = e.target.value; this._render("sq"); }
+    if (id === "pq-mix" || id === "pq-shelf") {
+      const f = s.f[id.slice(3)]; f.q = e.target.value; f.limit = 60; this._render(id);
+    }
     else if (id === "ebrand") s.editing.brand = e.target.value;
     else if (id === "ename") s.editing.name = e.target.value;
     else if (id === "iq") { s.imp.q = e.target.value; s.imp.limit = 150; this._render("iq"); }
@@ -282,6 +300,7 @@ class HookahMixerPanel extends HTMLElement {
       s.shares[Number(t.dataset.i)] = v;
       this._refresh();
     }
+    else if (t.dataset.a === "pf") this._pickChange(t);
     else if (t.dataset.a === "owned") this._setOwned([t.dataset.id], t.checked);
     else if (t.id === "ebase") s.editing.base = t.value;
     else if (t.id === "usel") { this._ws("set_source", { use_larder: t.checked }).then(() => this._load()); }
@@ -402,10 +421,107 @@ class HookahMixerPanel extends HTMLElement {
     await this._load();
   }
 
-  _matches(t, q) {
-    q = q.trim().toLowerCase();
-    if (!q) return true;
-    return `${t.brand} ${t.name} ${t.notes.map((n) => this._noteName(n)).join(" ")}`.toLowerCase().includes(q);
+
+  _loadFilters() {
+    const def = () => ({ brand: "", q: "", cat: "", base: "", note: "", sort: "name", open: false, shelfOnly: false, limit: 60 });
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters") || "{}"); } catch (err) { saved = {}; }
+    const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
+    return { mix: mk("mix"), shelf: mk("shelf") };
+  }
+
+  _saveFilters() {
+    try {
+      const keep = (f) => ({ brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, shelfOnly: f.shelfOnly });
+      localStorage.setItem("hookah_mixer_filters", JSON.stringify({ mix: keep(this._s.f.mix), shelf: keep(this._s.f.shelf) }));
+    } catch (err) { /* storage is optional */ }
+  }
+
+  // search over name, brand and the notes in both languages (so "Pfirsich" and "peach" both work)
+  _hay(t) {
+    return `${t.brand} ${t.name} ${t.notes.map((n) => `${this._note?.[n]?.de || ""} ${this._note?.[n]?.en || ""} ${n}`).join(" ")}`.toLowerCase();
+  }
+
+  _cats(t) {
+    return new Set(t.notes.map((n) => this._note?.[n]?.family).filter(Boolean));
+  }
+
+  _pickFilter(list, ctx, ignoreBrand = false) {
+    const f = this._s.f[ctx], q = f.q.trim().toLowerCase();
+    const words = q ? q.split(/\s+/) : [];
+    return list.filter((x) => {
+      if (f.shelfOnly && !x.owned) return false;
+      if (!ignoreBrand && f.brand && x.brand !== f.brand) return false;
+      if (f.base && (x.base || "other") !== f.base) return false;
+      if (f.note && !x.notes.includes(f.note)) return false;
+      if (f.cat && !this._cats(x).has(f.cat)) return false;
+      if (words.length) { const h = this._hay(x); if (!words.every((w) => h.includes(w))) return false; }
+      return true;
+    });
+  }
+
+  _pickSort(list, ctx) {
+    const by = this._s.f[ctx].sort, cmp = (a, b) => a.localeCompare(b, this._lang);
+    return [...list].sort((a, b) => (by === "brand" ? cmp(a.brand, b.brand) || cmp(a.name, b.name) : cmp(a.name, b.name) || cmp(a.brand, b.brand)));
+  }
+
+  // search field, brand tiles and filters; returns the controls and the filtered, sorted items
+  _picker(ctx, all) {
+    const t = this._t, f = this._s.f[ctx];
+    const items = this._pickSort(this._pickFilter(all, ctx), ctx);
+    const brandBase = this._pickFilter(all, ctx, true);
+    const counts = new Map();
+    for (const x of brandBase) {
+      const c = counts.get(x.brand) || { n: 0, own: 0 };
+      c.n += 1; if (x.owned) c.own += 1;
+      counts.set(x.brand, c);
+    }
+    const brands = [...counts.keys()].sort((a, b) => a.localeCompare(b, this._lang));
+    const tile = (name, label, c, on) => `<div class="tile ${on ? "on" : ""}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
+      <div class="n">${esc(label)}</div><div class="c">${c.n} (${c.own} ${esc(t.pkOnShelf)})</div></div>`;
+    const total = brandBase.reduce((a, x) => ({ n: a.n + 1, own: a.own + (x.owned ? 1 : 0) }), { n: 0, own: 0 });
+    const tiles = f.brand
+      ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand)}</strong></div>`
+      : `<div class="tiles">${tile("", t.pkAllBrands, total, false)}${brands.map((b) => tile(b, b, counts.get(b), false)).join("")}</div>`;
+    const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
+    const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));
+    const active = [f.cat, f.base, f.note, f.shelfOnly, f.brand].filter(Boolean).length;
+    const panel = f.open ? `<div class="filters">
+        <label>${esc(t.pkCat)}${sel("cat", fams.map((x) => [x, t["fam_" + x] || x]), f.cat)}</label>
+        <label>${esc(t.pkBase)}${sel("base", ["virginia", "dark", "honey", "other"].map((x) => [x, t["base_" + x]]), f.base)}</label>
+        <label>${esc(t.pkNote)}${sel("note", noteOpts, f.note)}</label>
+        <label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="sort">
+          <option value="name" ${f.sort === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
+          <option value="brand" ${f.sort === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option></select></label>
+        <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-a="pf" data-c="${ctx}" data-k="shelfOnly" ${f.shelfOnly ? "checked" : ""}> ${esc(t.pkShelfOnly)}</label>
+      </div>` : "";
+    const controls = `<div class="row">
+        <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">
+        <button class="btn sec" data-a="pick" data-c="${ctx}" data-k="open">${esc(t.pkFilters)}${active ? ` (${active})` : ""}</button>
+        ${active || f.q ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset">${esc(t.pkReset)}</button>` : ""}
+      </div>${panel}${tiles}<p class="muted" style="margin:4px 0">${items.length} ${esc(t.pkResults)}</p>`;
+    const shown = items.slice(0, f.limit);
+    const more = items.length > shown.length ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="more">${esc(t.pkMore)}</button></div>` : "";
+    return { controls, items: shown, more, empty: items.length === 0 };
+  }
+
+  _pickAction(el) {
+    const ctx = el.dataset.c, k = el.dataset.k, f = this._s.f[ctx];
+    if (k === "open") f.open = !f.open;
+    else if (k === "reset") Object.assign(f, { brand: "", q: "", cat: "", base: "", note: "", shelfOnly: false, limit: 60 });
+    else if (k === "more") f.limit += 60;
+    else if (k === "brand") { f.brand = el.dataset.v; f.limit = 60; }
+    this._saveFilters();
+    this._render();
+  }
+
+  _pickChange(t) {
+    const f = this._s.f[t.dataset.c], k = t.dataset.k;
+    if (k === "shelfOnly") f.shelfOnly = t.checked; else f[k] = t.value;
+    f.limit = 60;
+    this._saveFilters();
+    this._render();
   }
 
   _renderMix() {
@@ -416,8 +532,8 @@ class HookahMixerPanel extends HTMLElement {
     let list = "";
     if (!shelfCount && s.onlyShelf) list = `<p class="muted">${esc(t.emptyShelf)}</p>`;
     else if (!s.selected.length) {
-      const items = s.data.tobaccos.filter((x) => (!s.onlyShelf || x.owned) && this._matches(x, s.query));
-      list = items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`)).join("");
+      const pk = this._picker("mix", s.data.tobaccos.filter((x) => !s.onlyShelf || x.owned));
+      list = `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`)).join("")}${pk.more}`;
     } else if (s.sugg.length) {
       list = s.sugg.map((g) => {
         const x = this._by[g.id];
@@ -439,7 +555,6 @@ class HookahMixerPanel extends HTMLElement {
     <div class="card">
       <div class="row sp"><h2>${esc(s.selected.length ? t.fitsNow : t.tabMix)}</h2>
         <label class="muted"><input type="checkbox" id="only" ${s.onlyShelf ? "checked" : ""}> ${esc(t.onlyShelf)}</label></div>
-      ${s.selected.length ? "" : `<input type="text" class="full" id="q" placeholder="${esc(t.search)}" value="${esc(s.query)}">`}
       ${list}
     </div>`;
 
@@ -482,8 +597,8 @@ class HookahMixerPanel extends HTMLElement {
     if (s.imp) return this._renderImport();
     if (s.editing) return this._renderEditor();
     const fromLarder = s.data.larder.status === "ok";
-    const items = s.data.tobaccos.filter((x) => this._matches(x, s.shelfQuery));
-    if (fromLarder) items.sort((a, b) => Number(b.owned) - Number(a.owned)); // what is in stock first
+    const pk = this._picker("shelf", s.data.tobaccos);
+    const items = pk.items;
     const stock = (x) => (!fromLarder || !x.owned ? "" : ` <span class="chip">${x.stock_g === null ? esc(t.srcUnknown) : esc(x.stock_g.toFixed(1)) + " " + esc(t.g)}</span>`);
     const rows = items.map((x) => `<div class="item">
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
@@ -491,13 +606,13 @@ class HookahMixerPanel extends HTMLElement {
         <div class="b">${esc(x.brand)}${x.base ? " · " + esc(t["base_" + x.base] || x.base) : ""}</div>${this._chips(x.notes)}</div>
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div>`).join("");
     return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
-      <div class="row sp"><input type="text" id="sq" placeholder="${esc(t.search)}" value="${esc(s.shelfQuery)}">
+      <div class="row" style="justify-content:flex-end">
         <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
         <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>`}
         <button class="btn sec" data-a="impPick">${esc(t.imp)}</button>
         <input type="file" id="impfile" accept=".json,application/json" hidden>
         <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>
-      ${s.impMsg ? `<div class="warn" style="color:var(--primary-color)">${esc(s.impMsg)}</div>` : ""}${rows}</div>`;
+      ${s.impMsg ? `<div class="warn" style="color:var(--primary-color)">${esc(s.impMsg)}</div>` : ""}${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${rows}${pk.more}</div>`;
   }
 
   _impRow(x) {
@@ -566,7 +681,7 @@ class HookahMixerPanel extends HTMLElement {
   _render(focusId) {
     const s = this._s, t = this._t;
     const active = this.shadowRoot.activeElement;
-    const keep = focusId || (active && active.id && /^(q|sq|iq|ebrand|ename)$/.test(active.id) ? active.id : null);
+    const keep = focusId || (active && active.id && /^(pq-mix|pq-shelf|iq|ebrand|ename)$/.test(active.id) ? active.id : null);
     const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
     const top = this.scrollTop;
     let body;
