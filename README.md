@@ -4,13 +4,14 @@
 
 A Home Assistant integration that helps you mix hookah tobacco: pick a flavour and see what goes well with it, let it put together a surprise mix, and get the grams for your bowl. It is an add-on for [Home Assistant Larder](https://github.com/yan14/ha-larder), which keeps your stock and shopping list.
 
-> **Status: early release (0.3.0).** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
+> **Status: early release (0.4.0).** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
 
 ## What it will do
 
 - **Step by step:** choose one tobacco and get suggestions that fit. Add a second one and the suggestions are recalculated for the combination.
 - **Mix and match:** choose one tobacco and let the mixer build a mix around it. It is weighted randomness, not "the best hit", so you do not get the same mix every time. Recent mixes are avoided.
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.
+- **My mixes:** rate mixes with stars, mark favourites, open them again. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
 - **Picker:** brand tiles, one search field (name, brand, flavour in German or English) and filters (category, leaf, flavour, only my shelf) on the Shelf tab and when you choose a tobacco in the mixer. The filters are remembered in your browser.
 - **Your shelf:** by default only tobacco you actually have is suggested. Without Larder you tick the shelf yourself. With [Larder 7.9+](https://github.com/yan14/ha-larder) the stock is read through its public action `larder.get_stock` (area "Genuss / Hobby"): a tobacco counts as available when it is on stock, the grams are checked against the mix, and you can pick which Larder places count: an area or one compartment of it (e.g. only "Travel bag" today, only "Cellar shelf 1" tomorrow). For a compartment the grams are an upper limit, because Larder reports amounts per area. Larder products the dataset does not know show up without notes, so you can add them. Larder is only read, nothing is taken out; a manual, confirmed gram deduction comes later with Larder 7.15. If Larder is missing or does not answer, your own shelf is used.
 - **Flavour data:** the repository ships a small open dataset (`custom_components/hookah_mixer/data/flavors.json`: brand, flavour, notes, leaf base). You can correct the notes of any tobacco or add your own in the dashboard. Contributions to the dataset are welcome as pull requests or issues.

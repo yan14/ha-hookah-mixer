@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2026-12-16
+
+- My mixes: every generated mix lands in a history. You can rate a mix (1 to 5 stars), mark favourites, open a mix again with its shares and grams, and delete it. Stars and heart are also shown on the mix in the mixer.
+- Ratings feed back: tobaccos and pairs of well rated mixes (favourites count as five stars) become a bit more likely in mix and match and move up in the suggestions, badly rated ones down. The shown fit score does not change. The picker can sort by your rating.
+- Fix: "Tick all" and "Untick all" on the Shelf tab did nothing since 0.2.0; they now apply to what the list shows (search, brand and filters).
+
 ## 0.3.0 - 2026-12-16
 
 - Places from Larder: besides the area you can now choose a compartment (shelf, travel bag, ...) and make a mix only from what lies there. The place chips are on the Shelf tab and at the top of the mixer. Larder gives the amount per area but only the names of the compartments, so with a compartment chosen the grams are shown as "up to" (an upper limit).
