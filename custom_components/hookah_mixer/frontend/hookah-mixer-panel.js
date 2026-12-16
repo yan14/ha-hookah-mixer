@@ -36,6 +36,12 @@ const TEXT = {
     w_too_sweet: "Zu süß: es fehlt etwas Spritziges oder Frisches als Gegengewicht.",
     w_too_sharp: "Zu scharf: es fehlt etwas Süßes oder Rundes als Gegengewicht.",
     w_base_mix: "Dark Blend neben hellem Tabak: der dunkle überdeckt leicht den Rest.",
+    srcTitle: "Quelle des Regals", srcLarder: "Bestand aus Larder lesen", srcAreas: "Bereiche", srcAll: "Alle",
+    srcOk: "Larder verbunden", srcOff: "Eigenes Regal", srcUnavailable: "Larder nicht erreichbar, es gilt das eigene Regal.",
+    srcNew: "ohne Noten (aus Larder)", srcNewHint: "Neue Tabake aus Larder haben noch keine Noten. Tippe auf „Bearbeiten“, um welche zu vergeben.",
+    srcNoGrams: "In Larder ist keine Grammzahl hinterlegt für", srcNoGramsTail: "– die Mengenprüfung entfällt dort.",
+    srcHint: "Mit mehreren Bereichen zählt die Summe. Nichts wird in Larder verändert.",
+    srcStock: "Bestand", srcUnknown: "Menge unbekannt", short: "Zu wenig im Bestand", shortMissing: "es fehlen",
     imp: "Import", impTitle: "Import-Vorschau", impBack: "Abbrechen", impRead: "gelesen",
     impNew: "Neu", impChanged: "Geändert", impSame: "Unverändert (nichts zu tun)", impApply: "Übernehmen",
     impAll: "Alle", impNone: "Keine", impUnknown: "nicht erkannt", impBase: "Tabakart",
@@ -80,6 +86,12 @@ const TEXT = {
     w_too_sweet: "Too sweet: it lacks something tart or fresh to balance it.",
     w_too_sharp: "Too sharp: it lacks something sweet or round to balance it.",
     w_base_mix: "Dark blend next to a light leaf: the dark one easily covers the rest.",
+    srcTitle: "Shelf source", srcLarder: "Read stock from Larder", srcAreas: "Areas", srcAll: "All",
+    srcOk: "Larder connected", srcOff: "Own shelf", srcUnavailable: "Larder is not reachable, your own shelf is used.",
+    srcNew: "no notes yet (from Larder)", srcNewHint: "New tobaccos from Larder have no notes yet. Tap Edit to add some.",
+    srcNoGrams: "Larder has no grams for", srcNoGramsTail: "– the stock check is skipped for it.",
+    srcHint: "With several areas the amounts are added up. Nothing is changed in Larder.",
+    srcStock: "Stock", srcUnknown: "amount unknown", short: "Not enough in stock", shortMissing: "missing",
     imp: "Import", impTitle: "Import preview", impBack: "Cancel", impRead: "read",
     impNew: "New", impChanged: "Changed", impSame: "Unchanged (nothing to do)", impApply: "Apply",
     impAll: "All", impNone: "None", impUnknown: "not recognised", impBase: "Leaf",
@@ -151,7 +163,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
-      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null,
+      query: "", shelfQuery: "", onlyShelf: true, size: 3, editing: null, matchMsg: "", imp: null, short: [],
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -201,7 +213,8 @@ class HookahMixerPanel extends HTMLElement {
           ...(s.shares && s.shares.length === s.selected.length ? { shares: s.shares } : {}),
         });
         s.grams = g.grams;
-      } catch (err) { s.grams = null; }
+        s.short = g.short || [];
+      } catch (err) { s.grams = null; s.short = []; }
     }
     if (render) this._render();
   }
@@ -241,6 +254,7 @@ class HookahMixerPanel extends HTMLElement {
     }
     else if (a === "save") this._save();
     else if (a === "delete") this._delete();
+    else if (a === "area") this._setAreas(el.dataset.id);
     else if (a === "impPick") this.shadowRoot.getElementById("impfile")?.click();
     else if (a === "impCancel") { s.imp = null; this._render(); }
     else if (a === "impAll" || a === "impNone") this._impSelect(el.dataset.v, a === "impAll");
@@ -270,6 +284,7 @@ class HookahMixerPanel extends HTMLElement {
     }
     else if (t.dataset.a === "owned") this._setOwned([t.dataset.id], t.checked);
     else if (t.id === "ebase") s.editing.base = t.value;
+    else if (t.id === "usel") { this._ws("set_source", { use_larder: t.checked }).then(() => this._load()); }
     else if (t.id === "impfile") this._impLoad(t.files?.[0]);
     else if (t.dataset.a === "impsel") {
       if (t.checked) s.imp.sel.add(t.dataset.key); else s.imp.sel.delete(t.dataset.key);
@@ -332,6 +347,28 @@ class HookahMixerPanel extends HTMLElement {
       s.selected = r.mix.ids; s.shares = r.mix.shares;
       this._refresh();
     } catch (err) { s.matchMsg = this._t.errorLoad; this._render(); }
+  }
+
+  async _setAreas(id) {
+    const cur = new Set(this._s.data.larder.selected);
+    if (id === "") cur.clear(); else if (cur.has(id)) cur.delete(id); else cur.add(id);
+    await this._ws("set_source", { areas: [...cur] });
+    await this._load();
+  }
+
+  _sourceCard() {
+    const L = this._s.data.larder, t = this._t;
+    const status = L.status === "ok" ? t.srcOk : L.status === "unavailable" ? t.srcUnavailable : t.srcOff;
+    const chips = L.status === "ok" && L.areas.length
+      ? `<div class="row" style="margin-top:8px"><span class="muted">${esc(t.srcAreas)}:</span>
+          <span class="chip pick ${L.selected.length ? "" : "on"}" data-a="area" data-id="">${esc(t.srcAll)}</span>
+          ${L.areas.map((a) => `<span class="chip pick ${L.selected.includes(a.area_id) ? "on" : ""}" data-a="area" data-id="${esc(a.area_id)}">${esc(a.name)}</span>`).join("")}</div>
+        <p class="muted" style="margin:6px 0 0">${esc(t.srcHint)}</p>` : "";
+    const gaps = L.no_grams.length ? `<div class="warn">${esc(t.srcNoGrams)} ${esc(L.no_grams.map((id) => this._label(id)).join(", "))} ${esc(t.srcNoGramsTail)}</div>` : "";
+    const fresh = L.new ? `<div class="muted" style="margin-top:6px">${L.new} ${esc(t.srcNew)}. ${esc(t.srcNewHint)}</div>` : "";
+    return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
+        <label class="muted"><input type="checkbox" id="usel" ${L.enabled ? "checked" : ""}> ${esc(t.srcLarder)}</label></div>
+      <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}</div>`;
   }
 
   async _setOwned(ids, owned) {
@@ -420,6 +457,7 @@ class HookahMixerPanel extends HTMLElement {
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(t["w_" + w] || w)}</div>`).join("")}
         <div class="row" style="margin:10px 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
           <button class="btn sec" data-a="resetShares">${esc(t.resetShares)}</button></div>
+        ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}
         <table><tr><th>${esc(t.perTobacco)}</th><th>${esc(t.share)}</th><th></th></tr>${rows}</table>
         <div style="margin-top:10px">${pairs}</div>
       </div>`;
@@ -428,7 +466,9 @@ class HookahMixerPanel extends HTMLElement {
       right = `<div class="card"><h2>${esc(this._label(x.id))}</h2>${this._chips(x.notes)}
         ${x.notes.length ? "" : `<div class="warn">${esc(t.notesMissing)}</div>`}</div>`;
     }
-    return `<div class="grid"><div>${left}</div><div>${right}</div></div>`;
+    const L = s.data.larder;
+    const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
+    return `${note}<div class="grid"><div>${left}</div><div>${right}</div></div>`;
   }
 
   _tobaccoRow(x, action, why = "") {
@@ -441,16 +481,19 @@ class HookahMixerPanel extends HTMLElement {
     const s = this._s, t = this._t;
     if (s.imp) return this._renderImport();
     if (s.editing) return this._renderEditor();
+    const fromLarder = s.data.larder.status === "ok";
     const items = s.data.tobaccos.filter((x) => this._matches(x, s.shelfQuery));
+    if (fromLarder) items.sort((a, b) => Number(b.owned) - Number(a.owned)); // what is in stock first
+    const stock = (x) => (!fromLarder || !x.owned ? "" : ` <span class="chip">${x.stock_g === null ? esc(t.srcUnknown) : esc(x.stock_g.toFixed(1)) + " " + esc(t.g)}</span>`);
     const rows = items.map((x) => `<div class="item">
-        <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} title="${esc(t.have)}">
-        <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}</div>
+        <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
+        <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>
         <div class="b">${esc(x.brand)}${x.base ? " · " + esc(t["base_" + x.base] || x.base) : ""}</div>${this._chips(x.notes)}</div>
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div>`).join("");
-    return `<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
+    return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
       <div class="row sp"><input type="text" id="sq" placeholder="${esc(t.search)}" value="${esc(s.shelfQuery)}">
-        <div class="row"><button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
-        <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>
+        <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
+        <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>`}
         <button class="btn sec" data-a="impPick">${esc(t.imp)}</button>
         <input type="file" id="impfile" accept=".json,application/json" hidden>
         <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>

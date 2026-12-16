@@ -140,3 +140,116 @@ async def test_import_matches_renamed_brand_and_keeps_id(hass, hass_ws_client, r
     violet = next(t for t in state["tobaccos"] if t["id"] == "kismet-black-violet")
     assert set(violet["notes"]) == {"rose"} and violet["base"] == "honey"
     assert not any(t["id"] == "kismet-noir-black-violett" for t in state["tobaccos"])
+
+
+def _mock_larder(hass: HomeAssistant, products: list | None = None, fail: bool = False) -> list:
+    """Register a fake ``larder.get_stock``; returns the list of calls."""
+    from homeassistant.core import ServiceCall, SupportsResponse
+    from homeassistant.exceptions import HomeAssistantError
+
+    calls: list = []
+
+    async def handler(call: ServiceCall):
+        calls.append(call.data)
+        if fail:
+            raise HomeAssistantError("boom")
+        return {"count": len(products or []), "products": products or []}
+
+    hass.services.async_register("larder", "get_stock", handler, supports_response=SupportsResponse.ONLY)
+    return calls
+
+
+def _line(brand, product, **areas):
+    return {
+        "brand": brand,
+        "product": product,
+        "areas": [{"area_id": key, "name": key.title(), "packs": 1, "grams": grams} for key, grams in areas.items()],
+    }
+
+
+async def test_larder_missing_falls_back_to_own_shelf(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    assert state["larder"]["status"] == "unavailable" and not any(t["owned"] for t in state["tobaccos"])
+    ids = [t["id"] for t in state["tobaccos"]][:2]
+    await call(client, "set_owned", ids=ids, owned=True)
+    state = (await call(client, "state"))["result"]
+    assert sorted(t["id"] for t in state["tobaccos"] if t["owned"]) == sorted(ids)
+
+
+async def test_larder_failing_service_falls_back(hass, hass_ws_client, ready) -> None:
+    _mock_larder(hass, fail=True)
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    assert state["larder"]["status"] == "unavailable"
+
+
+async def test_shelf_comes_from_larder_with_areas(hass, hass_ws_client, ready) -> None:
+    _mock_larder(
+        hass,
+        [
+            _line("Nameless", "Black Nana", cellar=200.0, trip=20.0),
+            _line("Aino", "Smash", cellar=50.0),
+            _line("Zeta", "Mystery Mix", trip=25.0),
+        ],
+    )
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    by_id = {t["id"]: t for t in state["tobaccos"]}
+    assert state["larder"]["status"] == "ok"
+    assert [a["area_id"] for a in state["larder"]["areas"]] == ["cellar", "trip"]
+    assert {i for i, t in by_id.items() if t["owned"]} == {"nameless-black-nana", "aino-smash", "zeta-mystery-mix"}
+    assert by_id["nameless-black-nana"]["stock_g"] == 220.0
+    mystery = by_id["zeta-mystery-mix"]
+    assert mystery["from_larder"] and mystery["notes"] == [] and state["larder"]["new"] == 1
+
+    # only the holiday area: Smash is gone, Black Nana has 20 g
+    assert (await call(client, "set_source", areas=["trip"]))["success"]
+    state = (await call(client, "state"))["result"]
+    by_id = {t["id"]: t for t in state["tobaccos"]}
+    assert state["larder"]["selected"] == ["trip"]
+    assert by_id["nameless-black-nana"]["stock_g"] == 20.0 and not by_id["aino-smash"]["owned"]
+
+    # 20 g are not enough for a 30 g head: the grams answer says what is missing
+    answer = (
+        await call(client, "grams", ids=["nameless-black-nana", "zeta-mystery-mix"], total_g=60.0, shares=[50, 50])
+    )["result"]
+    assert answer["grams"] == [30.0, 30.0]
+    assert answer["short"] == [
+        {"id": "nameless-black-nana", "missing_g": 10.0},  # 20 g in the holiday area
+        {"id": "zeta-mystery-mix", "missing_g": 5.0},  # 25 g
+    ]
+
+    # switching Larder off brings the own shelf back
+    assert (await call(client, "set_source", use_larder=False))["success"]
+    state = (await call(client, "state"))["result"]
+    assert state["larder"]["status"] == "off" and not any(t["owned"] for t in state["tobaccos"])
+
+
+async def test_unknown_grams_count_as_available_and_are_listed(hass, hass_ws_client, ready) -> None:
+    _mock_larder(
+        hass,
+        [
+            {
+                "brand": "Aino",
+                "product": "Smash",
+                "areas": [{"area_id": "cellar", "name": "Keller", "packs": 2, "grams": None}],
+            }
+        ],
+    )
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    smash = next(t for t in state["tobaccos"] if t["id"] == "aino-smash")
+    assert smash["owned"] and smash["stock_g"] is None
+    assert state["larder"]["no_grams"] == ["aino-smash"]
+
+
+async def test_saving_notes_for_a_larder_product_keeps_it_matched(hass, hass_ws_client, ready) -> None:
+    _mock_larder(hass, [_line("Zeta", "Mystery Mix", trip=25.0)])
+    client = await hass_ws_client(hass)
+    await call(client, "state")
+    saved = (await call(client, "save", brand="Zeta", name="Mystery Mix", notes=["peach"], base=""))["result"]
+    state = (await call(client, "state"))["result"]
+    item = next(t for t in state["tobaccos"] if t["id"] == saved["id"])
+    assert item["notes"] == ["peach"] and item["custom"] and item["owned"] and not item["from_larder"]
+    assert state["larder"]["new"] == 0

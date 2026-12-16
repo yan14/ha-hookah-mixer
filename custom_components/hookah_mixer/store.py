@@ -8,7 +8,17 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
-from .engine import BASES, Tobacco, clean_notes, entry_to_tobacco, load_catalog, tobacco_id
+from .engine import (
+    BASES,
+    Tobacco,
+    clean_notes,
+    entry_to_tobacco,
+    load_catalog,
+    match_items,
+    tobacco_id,
+    unmatched_tobacco,
+)
+from .larder_source import LarderSnapshot
 
 STORAGE_VERSION = 1
 STORAGE_KEY = "hookah_mixer"
@@ -25,6 +35,10 @@ class HookahStore:
         self.custom: dict[str, dict[str, Any]] = {}
         self.overrides: dict[str, dict[str, Any]] = {}
         self.recent: list[list[str]] = []
+        self.use_larder = True  # read the stock from Larder when it is there
+        self.areas: list[str] = []  # Larder areas to use; empty = all
+        self.larder: LarderSnapshot | None = None  # last answer, not saved
+        self._placeholders: set[str] = set()
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Read the dataset (off the event loop) and the saved user data."""
@@ -35,6 +49,9 @@ class HookahStore:
         self.custom = dict(data.get("custom", {}))
         self.overrides = dict(data.get("overrides", {}))
         self.recent = [list(ids) for ids in data.get("recent", [])][:MAX_RECENT]
+        settings = data.get("settings", {})
+        self.use_larder = bool(settings.get("use_larder", True))
+        self.areas = [str(a) for a in settings.get("areas", [])]
 
     def _save(self) -> None:
         self._store.async_delay_save(
@@ -43,12 +60,17 @@ class HookahStore:
                 "custom": self.custom,
                 "overrides": self.overrides,
                 "recent": self.recent,
+                "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
             1,
         )
 
-    def tobaccos(self) -> list[Tobacco]:
-        """All tobaccos; those not on the shelf have ``stock_g == 0`` so the engine skips them."""
+    def larder_active(self) -> bool:
+        """True while the shelf comes from Larder (switched on and Larder answered)."""
+        return self.use_larder and self.larder is not None and self.larder.ok
+
+    def _base_items(self) -> dict[str, Tobacco]:
+        """The dataset with own tobaccos and note changes applied (no stock yet)."""
         items: dict[str, Tobacco] = dict(self._catalog)
         for entry_id, entry in self.custom.items():
             items[entry_id] = entry_to_tobacco({**entry, "id": entry_id})
@@ -60,10 +82,65 @@ class HookahStore:
                     notes=clean_notes(change.get("notes", items[entry_id].notes)),
                     base=base if base in BASES else "",
                 )
-        return sorted(
-            (replace(t, stock_g=None if t.id in self.owned else 0.0) for t in items.values()),
-            key=lambda t: t.sort_key,
-        )
+        return items
+
+    def larder_areas(self) -> list[dict[str, str]]:
+        """The Larder areas that hold tobacco, for the area filter."""
+        if not self.larder_active() or self.larder is None:
+            return []
+        seen: dict[str, str] = {}
+        for item in self.larder.items:
+            for area in item.areas:
+                seen.setdefault(area.area_id, area.name)
+        return [{"area_id": k, "name": v} for k, v in sorted(seen.items(), key=lambda kv: kv[1].casefold())]
+
+    def tobaccos(self) -> list[Tobacco]:
+        """All tobaccos with their stock.
+
+        Own shelf: tobaccos not ticked have ``stock_g == 0`` so the engine skips them. From Larder:
+        the grams in the chosen areas (``None`` = on stock, amount unknown); Larder products we do not
+        know yet come as tobaccos without notes.
+        """
+        items = self._base_items()
+        self._placeholders = set()
+        if not self.larder_active() or self.larder is None:
+            return sorted(
+                (replace(t, stock_g=None if t.id in self.owned else 0.0) for t in items.values()),
+                key=lambda t: t.sort_key,
+            )
+        matched, unmatched = match_items(self.larder.items, list(items.values()))
+        lines: dict[str, list] = dict(matched)
+        for item in unmatched:
+            placeholder = unmatched_tobacco(item)
+            items.setdefault(placeholder.id, placeholder)
+            lines.setdefault(placeholder.id, []).append(item)
+        self._placeholders = {i for i in lines if i not in self._catalog and i not in self.custom}
+        selected = {a for a in self.areas if a in {x["area_id"] for x in self.larder_areas()}}
+        result = []
+        for tid, tobacco in items.items():
+            packs, grams = 0, None
+            for line in lines.get(tid, ()):
+                p, g = line.amount(selected)
+                packs += p
+                grams = g if grams is None else round(grams + (g or 0.0), 1)
+            if grams is not None:
+                stock = grams if grams > 0 else 0.0
+            else:
+                stock = None if packs > 0 else 0.0
+            result.append(replace(tobacco, stock_g=stock))
+        return sorted(result, key=lambda t: t.sort_key)
+
+    def is_placeholder(self, tobacco_id_: str) -> bool:
+        """True for a Larder product we have no notes for yet (not saved anywhere)."""
+        return tobacco_id_ in self._placeholders
+
+    def set_source(self, use_larder: bool | None = None, areas: list[str] | None = None) -> None:
+        """Choose where the shelf comes from and which Larder areas count."""
+        if use_larder is not None:
+            self.use_larder = use_larder
+        if areas is not None:
+            self.areas = list(dict.fromkeys(areas))
+        self._save()
 
     def is_custom(self, tobacco_id_: str) -> bool:
         """True for tobaccos the user added (not part of the dataset)."""

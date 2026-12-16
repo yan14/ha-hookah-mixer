@@ -25,9 +25,11 @@ from .engine import (
     mix_score,
     plan_import,
     split_grams,
+    stock_shortages,
     suggest,
     summarize,
 )
+from .larder_source import async_refresh
 from .store import HookahStore
 
 MAX_SELECTION = 6
@@ -53,8 +55,24 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
         "notes": list(tobacco.notes),
         "base": tobacco.base,
         "owned": tobacco.available,
+        "stock_g": tobacco.stock_g if store.larder_active() else None,
+        "from_larder": store.is_placeholder(tobacco.id),
         "custom": store.is_custom(tobacco.id),
         "allrounder": tobacco.is_allrounder,
+    }
+
+
+def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str, Any]:
+    """Where the shelf comes from, for the dashboard."""
+    active = store.larder_active()
+    known = {a["area_id"] for a in store.larder_areas()}
+    return {
+        "enabled": store.use_larder,
+        "status": "off" if not store.use_larder else ("ok" if active else "unavailable"),
+        "areas": store.larder_areas(),
+        "selected": [a for a in store.areas if a in known],
+        "new": sum(1 for t in tobaccos if t["from_larder"]),
+        "no_grams": [t["id"] for t in tobaccos if active and t["owned"] and t["stock_g"] is None],
     }
 
 
@@ -97,20 +115,24 @@ def async_register(hass: HomeAssistant) -> None:
         ws_grams,
         ws_import_preview,
         ws_import_apply,
+        ws_set_source,
     ):
         websocket_api.async_register_command(hass, handler)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/state"})
 @websocket_api.require_admin
-@callback
-def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Everything the panel needs to start."""
     store = _store(hass)
+    await async_refresh(hass, store, force=True)
+    tobaccos = [_tobacco_json(store, t) for t in store.tobaccos()]
     connection.send_result(
         msg["id"],
         {
-            "tobaccos": [_tobacco_json(store, t) for t in store.tobaccos()],
+            "tobaccos": tobaccos,
+            "larder": _larder_json(store, tobaccos),
             "notes": [
                 {"key": key, "family": family_of(key), "de": label_of(key, "de"), "en": label_of(key, "en")}
                 for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
@@ -170,10 +192,11 @@ def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     }
 )
 @websocket_api.require_admin
-@callback
-def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """What fits to the selection? Also scores the selection itself."""
     store = _store(hass)
+    await async_refresh(hass, store)
     chosen = _pick(store, msg["selected"])
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
@@ -204,12 +227,15 @@ def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
     }
 )
 @websocket_api.require_admin
-@callback
-def ws_mix_and_match(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_mix_and_match(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
     """A fresh mix around the chosen tobacco (or around a random one from the shelf)."""
     import random
 
     store = _store(hass)
+    await async_refresh(hass, store)
     shelf = [t for t in store.tobaccos() if t.available]
     rng = random.Random()
     if msg.get("start"):
@@ -240,10 +266,12 @@ def ws_mix_and_match(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     }
 )
 @websocket_api.require_admin
-@callback
-def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """How many grams of which tobacco (one decimal place)."""
-    chosen = _pick(_store(hass), msg["ids"])
+@websocket_api.async_response
+async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How many grams of which tobacco (one decimal place), and what is missing in stock."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["ids"])
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
@@ -257,7 +285,8 @@ def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
     except ValueError as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
-    connection.send_result(msg["id"], {"grams": list(grams), "shares": shares})
+    short = [{"id": t.id, "missing_g": missing} for t, missing in stock_shortages(chosen, grams)]
+    connection.send_result(msg["id"], {"grams": list(grams), "shares": shares, "short": short})
 
 
 MAX_IMPORT = 3000
@@ -308,3 +337,20 @@ def ws_import_preview(hass: HomeAssistant, connection: websocket_api.ActiveConne
 def ws_import_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Apply the entries the user ticked."""
     connection.send_result(msg["id"], _store(hass).import_entries(msg["items"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_source",
+        vol.Optional("use_larder"): bool,
+        vol.Optional("areas"): vol.All([str], vol.Length(max=50)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Switch reading from Larder on or off and choose the Larder areas that count."""
+    store = _store(hass)
+    store.set_source(msg.get("use_larder"), msg.get("areas"))
+    await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {})
