@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 - 2026-12-16
+
+- Recipe templates: four fixed mix patterns in the style of cocktail specs - Sour (sweet fruit base, citrus, cooling finish), Dessert (creamy or bakery base, fruit, optional spice accent), Long drink (tropical base, citrus, cooling finish) and Berry bowl (berry base, berries / stone fruit / grape, optional citrus). A template names the roles and the taste direction; mix and match fills it from your shelf with weighted randomness. Choose a template on the Mixer tab, or "Let the mixer choose". With a tobacco selected it goes into the first slot it fits.
+- The shares stay role based as before; a cooling finish stays small. Optional slots (cooling finish, accent) stay empty when nothing on the shelf fits. The number of flavours in the Mixer tab does not apply when a template is used.
+- Interface: `mix_and_match` takes an optional `template` (an id or `auto`) and answers with the template that was used; `state` lists the templates. Without `template` everything works as before.
 ## 0.4.0 - 2026-12-16
 
 - My mixes: every generated mix lands in a history. You can rate a mix (1 to 5 stars), mark favourites, open a mix again with its shares and grams, and delete it. Stars and heart are also shown on the mix in the mixer.
