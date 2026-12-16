@@ -57,6 +57,7 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
         "owned": tobacco.available,
         "stock_g": tobacco.stock_g if store.larder_active() else None,
         "from_larder": store.is_placeholder(tobacco.id),
+        "stock_estimate": store.is_estimate(tobacco.id),
         "custom": store.is_custom(tobacco.id),
         "allrounder": tobacco.is_allrounder,
     }
@@ -65,7 +66,7 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
 def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str, Any]:
     """Where the shelf comes from, for the dashboard."""
     active = store.larder_active()
-    known = {a["area_id"] for a in store.larder_areas()}
+    known = store.known_places()
     return {
         "enabled": store.use_larder,
         "status": "off" if not store.use_larder else ("ok" if active else "unavailable"),
@@ -343,7 +344,7 @@ def ws_import_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     {
         vol.Required("type"): f"{DOMAIN}/set_source",
         vol.Optional("use_larder"): bool,
-        vol.Optional("areas"): vol.All([str], vol.Length(max=50)),
+        vol.Optional("areas"): vol.All([str], vol.Length(max=200)),
     }
 )
 @websocket_api.require_admin

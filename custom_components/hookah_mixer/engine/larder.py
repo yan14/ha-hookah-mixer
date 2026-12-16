@@ -33,6 +33,15 @@ class LarderArea:
     name: str
     packs: int
     grams: float | None
+    compartments: tuple[str, ...] = ()
+
+
+PLACE_SEP = "|"
+
+
+def place_key(area_id: str, compartment: str = "") -> str:
+    """The id of a place: a whole area (``area_id``) or one compartment (``area_id|compartment``)."""
+    return f"{area_id}{PLACE_SEP}{compartment}" if compartment else area_id
 
 
 @dataclass(frozen=True)
@@ -43,19 +52,29 @@ class LarderItem:
     brand: str
     areas: tuple[LarderArea, ...]
 
-    def amount(self, selected: Iterable[str] | None = None) -> tuple[int, float | None]:
-        """Packs and grams in the selected areas (all areas when ``selected`` is empty).
+    def amount_ex(self, selected: Iterable[str] | None = None) -> tuple[int, float | None, bool]:
+        """Packs, grams and whether the amount is only an upper bound, in the selected places.
 
-        Grams are ``None`` when no size is known for any of the counted packs.
+        A place is a whole area or one compartment of an area (see ``place_key``). Larder tells us
+        the amount per area and only the names of the compartments, so when a product is counted
+        because of a compartment the whole area amount is used and flagged as an upper bound.
+        Everything is counted when ``selected`` is empty. Grams are ``None`` when no size is known.
         """
         chosen = set(selected or ())
-        packs, grams = 0, None
+        packs, grams, estimate = 0, None, False
         for area in self.areas:
             if chosen and area.area_id not in chosen:
-                continue
+                if not any(place_key(area.area_id, c) in chosen for c in area.compartments):
+                    continue
+                estimate = True
             packs += area.packs
             if area.grams is not None:
                 grams = round((grams or 0.0) + area.grams, 1)
+        return packs, grams, estimate
+
+    def amount(self, selected: Iterable[str] | None = None) -> tuple[int, float | None]:
+        """Packs and grams in the selected places (all areas when ``selected`` is empty)."""
+        packs, grams, _ = self.amount_ex(selected)
         return packs, grams
 
 
@@ -81,6 +100,15 @@ def parse_stock(response: Any) -> list[LarderItem]:
                     name=str(area.get("name") or area["area_id"]),
                     packs=int(packs) if isinstance(packs, (int, float)) else 0,
                     grams=_number(area.get("grams")),
+                    compartments=tuple(
+                        dict.fromkeys(
+                            str(c).strip()
+                            for c in (
+                                area["compartments"] if isinstance(area.get("compartments"), (list, tuple)) else ()
+                            )
+                            if str(c or "").strip()
+                        )
+                    ),
                 )
             )
         items.append(LarderItem(str(line["product"]).strip(), str(line.get("brand") or "").strip(), tuple(areas)))

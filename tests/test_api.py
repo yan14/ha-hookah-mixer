@@ -253,3 +253,27 @@ async def test_saving_notes_for_a_larder_product_keeps_it_matched(hass, hass_ws_
     item = next(t for t in state["tobaccos"] if t["id"] == saved["id"])
     assert item["notes"] == ["peach"] and item["custom"] and item["owned"] and not item["from_larder"]
     assert state["larder"]["new"] == 0
+
+
+async def test_compartment_as_place(hass, hass_ws_client, ready) -> None:
+    line = _line("Nameless", "Black Nana", cellar=200.0, trip=20.0)
+    line["areas"][0]["compartments"] = ["Regal 1"]
+    line["areas"][1]["compartments"] = ["Reisetasche"]
+    _mock_larder(hass, [line, _line("Aino", "Smash", cellar=50.0)])
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    areas = {a["area_id"]: a["compartments"] for a in state["larder"]["areas"]}
+    assert areas == {"cellar": ["Regal 1"], "trip": ["Reisetasche"]}
+
+    assert (await call(client, "set_source", areas=["trip|Reisetasche"]))["success"]
+    state = (await call(client, "state"))["result"]
+    by_id = {t["id"]: t for t in state["tobaccos"]}
+    assert state["larder"]["selected"] == ["trip|Reisetasche"]
+    assert by_id["nameless-black-nana"]["stock_g"] == 20.0 and by_id["nameless-black-nana"]["stock_estimate"]
+    assert not by_id["aino-smash"]["owned"]
+
+    # a place that does not exist (any more) is dropped from the answer
+    await call(client, "set_source", areas=["trip|Gone", "cellar"])
+    state = (await call(client, "state"))["result"]
+    assert state["larder"]["selected"] == ["cellar"]
+    assert not {t["id"]: t for t in state["tobaccos"]}["nameless-black-nana"]["stock_estimate"]

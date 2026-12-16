@@ -3,7 +3,7 @@
 from .catalog import BASES, clean_notes, entry_to_tobacco, load_catalog, tobacco_id
 from .grams import default_shares, split_grams, stock_shortages
 from .importer import plan_import, summarize
-from .larder import LarderItem, match_items, parse_stock, unmatched_tobacco
+from .larder import LarderItem, match_items, parse_stock, place_key, unmatched_tobacco
 from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
@@ -13,6 +13,7 @@ from .suggest import Suggestion, suggest
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
 
 __all__ = [
+    "place_key",
     "BASES",
     "FAMILIES",
     "NOTES",

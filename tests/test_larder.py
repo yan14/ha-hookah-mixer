@@ -79,3 +79,37 @@ def test_matching_is_tolerant() -> None:
     assert len(matched["acme-sunny"]) == 1  # case and missing brand
     assert len(matched["ocean-hookah-kaif"]) == 1  # shorter brand form
     assert sorted(i.product for i in unmatched) == ["Kàif", "Mystery Mix"]
+
+
+def test_compartments_are_places() -> None:
+    from custom_components.hookah_mixer.engine import place_key
+
+    line = parse_stock(
+        {
+            "products": [
+                {
+                    "product": "Berry Blast",
+                    "brand": "Acme",
+                    "areas": [
+                        {
+                            "area_id": "cellar",
+                            "name": "Keller",
+                            "packs": 2,
+                            "grams": 200.0,
+                            "compartments": ["Regal 1", "Regal 2", " "],
+                        },
+                        {"area_id": "trip", "name": "Urlaub", "packs": 1, "grams": 20.0, "compartments": "Tasche"},
+                    ],
+                }
+            ]
+        }
+    )[0]
+    assert line.areas[0].compartments == ("Regal 1", "Regal 2")
+    assert line.areas[1].compartments == ()  # not a list: ignored
+    assert place_key("cellar", "Regal 1") == "cellar|Regal 1" and place_key("cellar") == "cellar"
+    # a whole area is exact, a compartment gives an upper bound
+    assert line.amount_ex({"cellar"}) == (2, 200.0, False)
+    assert line.amount_ex({"cellar|Regal 1"}) == (2, 200.0, True)
+    assert line.amount_ex({"cellar|Regal 3"}) == (0, None, False)
+    assert line.amount_ex({"cellar|Regal 1", "cellar|Regal 2"}) == (2, 200.0, True)  # counted once
+    assert line.amount_ex({"trip", "cellar|Regal 2"}) == (3, 220.0, True)

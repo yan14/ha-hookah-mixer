@@ -5,6 +5,7 @@ const TEXT = {
     title: "Mixmaker", tabMix: "Mixer", tabShelf: "Regal",
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
+    srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Bei einem Fach nennt Larder nur die Menge des ganzen Bereichs. Die Gramm sind deshalb eine Obergrenze.",
     pkSearch: "Name, Marke oder Aroma …", pkAllBrands: "Alle Marken", pkBack: "← Alle Marken", pkBrands: "Marken",
     pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
     pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
@@ -59,6 +60,7 @@ const TEXT = {
     title: "Mixmaker", tabMix: "Mixer", tabShelf: "Shelf",
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
+    srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment Larder only gives the amount of the whole area, so the grams are an upper limit.",
     pkSearch: "Name, brand or flavour …", pkAllBrands: "All brands", pkBack: "← All brands", pkBrands: "Brands",
     pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
     pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
@@ -375,14 +377,24 @@ class HookahMixerPanel extends HTMLElement {
     await this._load();
   }
 
+  // chips for the Larder places: an area, and below it its compartments (shelf, bag, ...)
+  _placeChips() {
+    const L = this._s.data.larder, t = this._t;
+    if (L.status !== "ok" || !L.areas.length) return "";
+    const on = (id) => (L.selected.includes(id) ? "on" : "");
+    const rows = L.areas.map((a) => `<div class="row" style="margin-top:4px">
+        <span class="chip pick ${on(a.area_id)}" data-a="area" data-id="${esc(a.area_id)}">${esc(a.name)}</span>
+        ${a.compartments.map((c) => `<span class="chip pick ${on(`${a.area_id}|${c}`)}" data-a="area" data-id="${esc(`${a.area_id}|${c}`)}">↳ ${esc(c)}</span>`).join("")}</div>`).join("");
+    const hasComp = L.selected.some((x) => x.includes("|"));
+    return `<div style="margin-top:8px"><div class="row"><span class="muted">${esc(t.srcPlaces)}:</span>
+        <span class="chip pick ${L.selected.length ? "" : "on"}" data-a="area" data-id="">${esc(t.srcAll)}</span></div>${rows}
+      <p class="muted" style="margin:6px 0 0">${esc(t.srcHint)}${hasComp ? " " + esc(t.srcPlaceHint) : ""}</p></div>`;
+  }
+
   _sourceCard() {
     const L = this._s.data.larder, t = this._t;
     const status = L.status === "ok" ? t.srcOk : L.status === "unavailable" ? t.srcUnavailable : t.srcOff;
-    const chips = L.status === "ok" && L.areas.length
-      ? `<div class="row" style="margin-top:8px"><span class="muted">${esc(t.srcAreas)}:</span>
-          <span class="chip pick ${L.selected.length ? "" : "on"}" data-a="area" data-id="">${esc(t.srcAll)}</span>
-          ${L.areas.map((a) => `<span class="chip pick ${L.selected.includes(a.area_id) ? "on" : ""}" data-a="area" data-id="${esc(a.area_id)}">${esc(a.name)}</span>`).join("")}</div>
-        <p class="muted" style="margin:6px 0 0">${esc(t.srcHint)}</p>` : "";
+    const chips = this._placeChips();
     const gaps = L.no_grams.length ? `<div class="warn">${esc(t.srcNoGrams)} ${esc(L.no_grams.map((id) => this._label(id)).join(", "))} ${esc(t.srcNoGramsTail)}</div>` : "";
     const fresh = L.new ? `<div class="muted" style="margin-top:6px">${L.new} ${esc(t.srcNew)}. ${esc(t.srcNewHint)}</div>` : "";
     return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
@@ -583,7 +595,9 @@ class HookahMixerPanel extends HTMLElement {
     }
     const L = s.data.larder;
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
-    return `${note}<div class="grid"><div>${left}</div><div>${right}</div></div>`;
+    const places = L.status === "ok" && L.areas.length
+      ? `<div class="card" style="padding:10px 16px">${this._placeChips()}</div>` : "";
+    return `${note}${places}<div class="grid"><div>${left}</div><div>${right}</div></div>`;
   }
 
   _tobaccoRow(x, action, why = "") {
@@ -599,7 +613,7 @@ class HookahMixerPanel extends HTMLElement {
     const fromLarder = s.data.larder.status === "ok";
     const pk = this._picker("shelf", s.data.tobaccos);
     const items = pk.items;
-    const stock = (x) => (!fromLarder || !x.owned ? "" : ` <span class="chip">${x.stock_g === null ? esc(t.srcUnknown) : esc(x.stock_g.toFixed(1)) + " " + esc(t.g)}</span>`);
+    const stock = (x) => (!fromLarder || !x.owned ? "" : ` <span class="chip">${x.stock_g === null ? esc(t.srcUnknown) : (x.stock_estimate ? esc(t.srcUpTo) + " " : "") + esc(x.stock_g.toFixed(1)) + " " + esc(t.g)}</span>`);
     const rows = items.map((x) => `<div class="item">
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
         <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>

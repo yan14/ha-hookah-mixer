@@ -15,6 +15,7 @@ from .engine import (
     entry_to_tobacco,
     load_catalog,
     match_items,
+    place_key,
     tobacco_id,
     unmatched_tobacco,
 )
@@ -39,6 +40,7 @@ class HookahStore:
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.larder: LarderSnapshot | None = None  # last answer, not saved
         self._placeholders: set[str] = set()
+        self._estimates: set[str] = set()  # stock is an upper bound (place = compartment)
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Read the dataset (off the event loop) and the saved user data."""
@@ -84,15 +86,28 @@ class HookahStore:
                 )
         return items
 
-    def larder_areas(self) -> list[dict[str, str]]:
-        """The Larder areas that hold tobacco, for the area filter."""
+    def larder_areas(self) -> list[dict[str, Any]]:
+        """The Larder areas that hold tobacco with their compartments, for the place filter."""
         if not self.larder_active() or self.larder is None:
             return []
         seen: dict[str, str] = {}
+        parts: dict[str, set[str]] = {}
         for item in self.larder.items:
             for area in item.areas:
                 seen.setdefault(area.area_id, area.name)
-        return [{"area_id": k, "name": v} for k, v in sorted(seen.items(), key=lambda kv: kv[1].casefold())]
+                parts.setdefault(area.area_id, set()).update(area.compartments)
+        return [
+            {"area_id": k, "name": v, "compartments": sorted(parts.get(k, ()), key=str.casefold)}
+            for k, v in sorted(seen.items(), key=lambda kv: kv[1].casefold())
+        ]
+
+    def known_places(self) -> set[str]:
+        """The place ids that exist in Larder right now: areas and ``area|compartment``."""
+        return {place_key(a["area_id"], c) for a in self.larder_areas() for c in ("", *a["compartments"])}
+
+    def is_estimate(self, tobacco_id_: str) -> bool:
+        """True when the stock of a tobacco is an upper bound because a compartment was chosen."""
+        return tobacco_id_ in self._estimates
 
     def tobaccos(self) -> list[Tobacco]:
         """All tobaccos with their stock.
@@ -115,14 +130,19 @@ class HookahStore:
             items.setdefault(placeholder.id, placeholder)
             lines.setdefault(placeholder.id, []).append(item)
         self._placeholders = {i for i in lines if i not in self._catalog and i not in self.custom}
-        selected = {a for a in self.areas if a in {x["area_id"] for x in self.larder_areas()}}
+        known = self.known_places()
+        selected = {a for a in self.areas if a in known}
+        self._estimates = set()
         result = []
         for tid, tobacco in items.items():
             packs, grams = 0, None
             for line in lines.get(tid, ()):
-                p, g = line.amount(selected)
+                p, g, est = line.amount_ex(selected)
                 packs += p
-                grams = g if grams is None else round(grams + (g or 0.0), 1)
+                if est and p:
+                    self._estimates.add(tid)
+                if g is not None:
+                    grams = g if grams is None else round(grams + g, 1)
             if grams is not None:
                 stock = grams if grams > 0 else 0.0
             else:
