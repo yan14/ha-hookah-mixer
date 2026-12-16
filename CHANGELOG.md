@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2026-12-16
+
+- Menu button on phones: Home Assistant tells the panel when the screen is narrow; the dashboard then shows a top bar with a three-line button that opens the sidebar (it fires `hass-toggle-menu`). On wide screens there is no button.
+- Layout: on the Mixer tab the place chips now sit inside the selection card, the mix is on the right (under the selection on phones), and the tobacco picker gets the full width while nothing is selected. Brand tiles no longer have their own scroll area: eight brands are shown, the rest behind "Show all brands", and long brand names wrap onto two lines instead of being cut off. Checked at 390, 820 and 1280 px.
+- Look: cards, pill-shaped tabs with icons, colours taken from the Home Assistant theme (light and dark), flavour chips coloured by flavour family, a leaf marker next to the brand, the mix as a highlighted card with a large score and large gram values.
+- No change to the data model or the WebSocket commands.
 ## 0.5.0 - 2026-12-16
 
 - Recipe templates: four fixed mix patterns in the style of cocktail specs - Sour (sweet fruit base, citrus, cooling finish), Dessert (creamy or bakery base, fruit, optional spice accent), Long drink (tropical base, citrus, cooling finish) and Berry bowl (berry base, berries / stone fruit / grape, optional citrus). A template names the roles and the taste direction; mix and match fills it from your shelf with weighted randomness. Choose a template on the Mixer tab, or "Let the mixer choose". With a tobacco selected it goes into the first slot it fits.
