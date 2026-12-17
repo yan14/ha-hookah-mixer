@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2 - 2026-12-17
+
+- Fix: in the Mixer the filter panel no longer has a second "My shelf only" checkbox; the one at the top of the card is the only one (the Shelf tab keeps its filter checkbox) (#16).
+- Shopping list button (#5) is dropped: Larder's `larder.add_missing_to_shopping_list` only adds everything below the minimum stock and takes no single item, so it does not fit a mix.
+
 ## 0.10.1 - 2026-12-17
 
 - Fix: when you change one share in the mix card, the other shares now move by the same total in proportion to their current shares, so the sum is always exactly 100 % (steps of 0.1, grams follow) (#15).
