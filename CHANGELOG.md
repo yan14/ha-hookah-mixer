@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 - 2026-12-17
+
+- Fix: the bottom bar sat at the end of the list instead of the screen edge. The page now scrolls as a whole like in Larder (minimum height measured from the space Home Assistant leaves), the top bar and the bottom bar stay at the edges.
+
 ## 0.9.0 - 2026-12-17
 
 - The tab bar is pinned to the bottom and spans the full width, with the icon above the label (like Larder and native mobile apps). The content stays centred with a maximum width on large screens and gets room so nothing is hidden behind the bar. On phones the top bar with the menu button stays.
