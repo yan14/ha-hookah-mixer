@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2026-12-17
+
+- The tab bar is pinned to the bottom and spans the full width, with the icon above the label (like Larder and native mobile apps). The content stays centred with a maximum width on large screens and gets room so nothing is hidden behind the bar. On phones the top bar with the menu button stays.
+- More buttons got icons (Mixed, Open, Import, New tobacco, Filter, Reset, Edit, Save, Cancel, Delete, tick all/none).
+- Fix: with Larder as the source, tobaccos in stock are listed first on the shelf again (this was lost in 0.2.0); the chosen sort order applies within the groups.
+
 ## 0.8.0 - 2026-12-17
 
 - "My mixes" now only holds mixes you keep: press "Mixed" on a mix (it counts how often you mixed it), rate it or mark it as a favourite. A mix from mix and match that you throw away no longer shows up there. Generated mixes are still remembered in the background so the next draw differs, but they are never listed.
