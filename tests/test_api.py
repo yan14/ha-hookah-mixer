@@ -295,10 +295,15 @@ async def test_mix_history_rating_and_favourite(hass, hass_ws_client, ready) -> 
     assert again["key"] == saved["key"] and again["favorite"] and again["rating"] == 4
     assert len((await call(client, "state"))["result"]["mixes"]) == 1
 
-    # a generated mix lands in the history, too
-    made = (await call(client, "mix_and_match", start=ids[0], size=2))["result"]["mix"]
+    # a generated mix is not saved: it only avoids repeats; the "mixed" button saves it
+    made = (await call(client, "mix_and_match", start=ids[0], size=3))["result"]["mix"]
     state = (await call(client, "state"))["result"]
-    assert len(state["mixes"]) in (1, 2) and made is not None
+    assert len(state["mixes"]) == 1
+    kept = (await call(client, "mix_save", ids=made["ids"], mixed=True))["result"]["mix"]
+    assert kept["count"] == 1 and kept["rating"] == 0 and not kept["favorite"]
+    again = (await call(client, "mix_save", ids=made["ids"], mixed=True))["result"]["mix"]
+    assert again["count"] == 2
+    assert len((await call(client, "state"))["result"]["mixes"]) == 2
 
     assert not (await call(client, "mix_save", ids=[ids[0], "nope"], rating=3))["success"]
     assert not (await call(client, "mix_save", ids=[ids[0], ids[0]], rating=3))["success"]
@@ -341,3 +346,25 @@ async def test_suggest_reports_repeated_flavours(hass, hass_ws_client, ready) ->
     await call(client, "set_owned", ids=ids, owned=True)
     result = (await call(client, "suggest", selected=ids, limit=3, only_shelf=True))["result"]
     assert result["mix"]["repeats"] == ["peach"] and "repeat" in result["mix"]["warnings"]
+
+
+async def test_old_history_is_split_into_saved_and_recent(hass, hass_admin_user, hass_storage) -> None:
+    hass_storage["hookah_mixer"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": "hookah_mixer",
+        "data": {
+            "mixes": [
+                {"ids": ["a", "b"], "rating": 4, "favorite": False, "ts": "2026-12-01T10:00:00", "count": 3},
+                {"ids": ["c", "d"], "rating": 0, "favorite": False, "ts": "2026-12-02T10:00:00", "count": 1},
+                {"ids": ["e", "f"], "rating": 0, "favorite": True, "ts": "2026-12-03T10:00:00", "count": 1},
+            ],
+        },
+    }
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    store = hass.data[DOMAIN]
+    assert {tuple(m["ids"]) for m in store.history()} == {("a", "b"), ("e", "f")}
+    assert store.recent == [["c", "d"]]

@@ -415,6 +415,7 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
         vol.Optional("rating"): vol.All(int, vol.Range(min=0, max=5)),
         vol.Optional("favorite"): bool,
+        vol.Optional("mixed"): bool,
     }
 )
 @websocket_api.require_admin
@@ -431,6 +432,7 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         total_g=msg.get("total_g"),
         rating=msg.get("rating"),
         favorite=msg.get("favorite"),
+        mixed=msg.get("mixed", False),
     )
     connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}})
 

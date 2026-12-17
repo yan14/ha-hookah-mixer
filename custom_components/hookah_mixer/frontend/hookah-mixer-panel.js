@@ -3,9 +3,9 @@
 const TEXT = {
   de: {
     title: "Mixmaker", menu: "Menü", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
-    mxRate: "Bewertung", mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine Mixe. Erzeuge oder baue einen Mix und bewerte ihn.",
+    mxRate: "Bewertung", mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine gespeicherten Mixe. Drücke bei einem Mix auf „Gemixt“ oder bewerte ihn.",
     mxHint: "Gute Bewertungen machen die Tabake und Paare eines Mixes etwas wahrscheinlicher, schlechte etwas unwahrscheinlicher. Mix and Match und die Vorschläge berücksichtigen das.",
-    mxUsed: "mal erzeugt", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
+    mxUsed: "mal gemixt", mxMixed: "Gemixt", mxMixedDone: "Gemixt ✓", mxMixedHint: "Speichert den Mix unter „Meine Mixe“. Ohne Speichern bleibt er nicht erhalten.", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
     srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Bei einem Fach nennt Larder nur die Menge des ganzen Bereichs. Die Gramm sind deshalb eine Obergrenze.",
@@ -70,9 +70,9 @@ const TEXT = {
   },
   en: {
     title: "Mixmaker", menu: "Menu", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
-    mxRate: "Rating", mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No mixes yet. Make or generate a mix and rate it.",
+    mxRate: "Rating", mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No saved mixes yet. Press “Mixed” on a mix or rate it.",
     mxHint: "Good ratings make the tobaccos and pairs of a mix a bit more likely, bad ratings a bit less likely. Mix and match and the suggestions take this into account.",
-    mxUsed: "times generated", mxGone: "no longer available", pkByRating: "Rating",
+    mxUsed: "times mixed", mxMixed: "Mixed", mxMixedDone: "Mixed ✓", mxMixedHint: "Saves the mix under “My mixes”. Without saving it is not kept.", mxGone: "no longer available", pkByRating: "Rating",
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
     srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment Larder only gives the amount of the whole area, so the grams are an upper limit.",
@@ -351,7 +351,10 @@ class HookahMixerPanel extends HTMLElement {
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
     if (a === "menu") this._toggleMenu();
-    else if (a === "tab") { s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render(); }
+    else if (a === "tab") {
+      s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render();
+      if (s.tab === "mixes") this._reloadMixes(); // the list may have changed since the page was loaded
+    }
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
@@ -371,6 +374,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "area") this._setAreas(el.dataset.id);
     else if (a === "pick") this._pickAction(el);
     else if (a === "rate" || a === "fav") this._rateClick(el);
+    else if (a === "mixed") this._saveMix(s.selected, { mixed: true }, s.shares, s.total);
     else if (a === "openMix") {
       const m = (s.data.mixes || []).find((x) => x.key === el.dataset.k);
       if (m) { s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; if (m.total_g) s.total = m.total_g; s.tab = "mix"; s.matchMsg = ""; this._refresh(); }
@@ -687,7 +691,8 @@ class HookahMixerPanel extends HTMLElement {
   _rateBar(ids, key) {
     const t = this._t, m = this._mixEntry(ids);
     return `<div class="row" style="margin:6px 0"><span class="muted">${esc(t.mxRate)}</span>${this._stars(m?.rating || 0, `data-k="${esc(key)}"`)}
-      <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}">♥</span></div>`;
+      <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}">♥</span>
+      <button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}">${esc(m?.count ? `${t.mxMixedDone} (${m.count})` : t.mxMixed)}</button></div>`;
   }
 
   async _saveMix(ids, patch, shares, total) {

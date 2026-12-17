@@ -41,7 +41,8 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "rating": 0,
         "favorite": False,
         "ts": "",
-        "count": 1,
+        "count": 0,
+        "saved": True,
     }
 
 
@@ -54,7 +55,8 @@ class HookahStore:
         self.owned: set[str] = set()
         self.custom: dict[str, dict[str, Any]] = {}
         self.overrides: dict[str, dict[str, Any]] = {}
-        self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> history entry
+        self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
+        self.recent: list[list[str]] = []  # generated mixes, newest first; only to avoid repeats, never shown
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.larder: LarderSnapshot | None = None  # last answer, not saved
@@ -70,20 +72,28 @@ class HookahStore:
         self.custom = dict(data.get("custom", {}))
         self.overrides = dict(data.get("overrides", {}))
         self.mixes = {}
+        self.recent = [list(ids) for ids in data.get("recent", []) if len(ids) >= 2][:MAX_RECENT]
+        legacy: list[dict[str, Any]] = []
         for entry in data.get("mixes", []):
-            if isinstance(entry, dict) and isinstance(entry.get("ids"), list) and len(entry["ids"]) >= 2:
-                self.mixes[mix_key(entry["ids"])] = {
-                    "ids": [str(i) for i in entry["ids"]],
-                    "shares": entry.get("shares"),
-                    "total_g": entry.get("total_g"),
-                    "rating": max(0, min(5, int(entry.get("rating") or 0))),
-                    "favorite": bool(entry.get("favorite")),
-                    "ts": str(entry.get("ts") or ""),
-                    "count": int(entry.get("count") or 1),
-                }
-        for ids in reversed([list(i) for i in data.get("recent", [])][:MAX_RECENT]):  # older versions
-            if len(ids) >= 2 and mix_key(ids) not in self.mixes:
-                self.mixes[mix_key(ids)] = _new_entry(ids)
+            if not (isinstance(entry, dict) and isinstance(entry.get("ids"), list) and len(entry["ids"]) >= 2):
+                continue
+            kept = {
+                "ids": [str(i) for i in entry["ids"]],
+                "shares": entry.get("shares"),
+                "total_g": entry.get("total_g"),
+                "rating": max(0, min(5, int(entry.get("rating") or 0))),
+                "favorite": bool(entry.get("favorite")),
+                "ts": str(entry.get("ts") or ""),
+                "count": int(entry.get("count") or 0),
+            }
+            # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
+            if kept["rating"] or kept["favorite"] or entry.get("saved"):
+                self.mixes[mix_key(kept["ids"])] = {**kept, "saved": True}
+            else:
+                legacy.append(kept)
+        for kept in sorted(legacy, key=lambda m: m["ts"]):
+            self.recent.insert(0, kept["ids"])
+        del self.recent[MAX_RECENT:]
         settings = data.get("settings", {})
         self.use_larder = bool(settings.get("use_larder", True))
         self.areas = [str(a) for a in settings.get("areas", [])]
@@ -95,6 +105,7 @@ class HookahStore:
                 "custom": self.custom,
                 "overrides": self.overrides,
                 "mixes": list(self.mixes.values()),
+                "recent": self.recent,
                 "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
             1,
@@ -274,18 +285,17 @@ class HookahStore:
             self._save()
         return found
 
-    @property
-    def recent(self) -> list[list[str]]:
-        """The ids of the latest mixes, newest first (the next generated mix differs from them)."""
-        return [list(m["ids"]) for m in self.history()[:MAX_RECENT]]
-
     def history(self) -> list[dict[str, Any]]:
-        """All mixes, the most recently used first."""
+        """The saved mixes, the most recently touched first."""
         return sorted(self.mixes.values(), key=lambda m: m["ts"], reverse=True)
 
     def add_recent(self, ids: list[str]) -> None:
-        """Remember a generated mix so the next one differs; it shows up in the history."""
-        self.save_mix(ids, used=True)
+        """Remember a generated mix so the next one differs. It is not saved and not shown."""
+        key = mix_key(ids)
+        self.recent = [r for r in self.recent if mix_key(r) != key]
+        self.recent.insert(0, list(ids))
+        del self.recent[MAX_RECENT:]
+        self._save()
 
     def save_mix(
         self,
@@ -295,15 +305,14 @@ class HookahStore:
         total_g: float | None = None,
         rating: int | None = None,
         favorite: bool | None = None,
-        used: bool = False,
+        mixed: bool = False,
     ) -> dict[str, Any]:
-        """Create or update the history entry of a set of tobaccos."""
+        """Save a mix (or update it): when it was mixed, rated or marked as a favourite."""
         key = mix_key(ids)
         entry = self.mixes.get(key)
         if entry is None:
             entry = self.mixes[key] = _new_entry(ids)
-            entry["count"] = 0
-        if used:
+        if mixed:
             entry["count"] += 1
         entry["ts"] = dt_util.utcnow().isoformat()
         if shares is not None and len(shares) == len(ids):
