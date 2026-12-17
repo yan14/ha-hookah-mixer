@@ -654,7 +654,7 @@ class HookahMixerPanel extends HTMLElement {
     const f = this._s.f[ctx], q = f.q.trim().toLowerCase();
     const words = q ? q.split(/\s+/) : [];
     return list.filter((x) => {
-      if (f.shelfOnly && !x.owned) return false;
+      if (f.shelfOnly && ctx !== "mix" && !x.owned) return false; // in the mixer the checkbox on top does this
       if (!ignoreBrand && f.brand && x.brand !== f.brand) return false;
       if (f.base && (x.base || "other") !== f.base) return false;
       if (f.note && !x.notes.includes(f.note)) return false;
@@ -700,7 +700,7 @@ class HookahMixerPanel extends HTMLElement {
     const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
     const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));
-    const active = [f.cat, f.base, f.note, f.shelfOnly, f.brand].filter(Boolean).length;
+    const active = [f.cat, f.base, f.note, ctx !== "mix" && f.shelfOnly, f.brand].filter(Boolean).length;
     const panel = f.open ? `<div class="filters">
         <label>${esc(t.pkCat)}${sel("cat", fams.map((x) => [x, t["fam_" + x] || x]), f.cat)}</label>
         <label>${esc(t.pkBase)}${sel("base", ["virginia", "dark", "honey", "other"].map((x) => [x, t["base_" + x]]), f.base)}</label>
@@ -709,7 +709,7 @@ class HookahMixerPanel extends HTMLElement {
           <option value="name" ${f.sort === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
           <option value="brand" ${f.sort === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
           <option value="rating" ${f.sort === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>`}
-        <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-a="pf" data-c="${ctx}" data-k="shelfOnly" ${f.shelfOnly ? "checked" : ""}> ${esc(t.pkShelfOnly)}</label>
+        ${ctx === "mix" ? "" : `<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-a="pf" data-c="${ctx}" data-k="shelfOnly" ${f.shelfOnly ? "checked" : ""}> ${esc(t.pkShelfOnly)}</label>`}
       </div>` : "";
     const controls = `<div class="row">
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">

@@ -68,3 +68,9 @@ def test_changing_a_share_rebalances_the_others_to_100() -> None:
     assert out[0] == [40, 36, 24]  # the 10 points go to the others in proportion 30:20
     assert out[1] == [71.4, 0, 28.6]
     assert out[4] == [25, 75]
+
+
+def test_mixer_filters_have_no_second_shelf_checkbox() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    assert 'ctx === "mix" ? "" : `<label' in source  # the top checkbox is the only one in the mixer
+    assert 'f.shelfOnly && ctx !== "mix"' in source  # an old stored value cannot hide tobaccos
