@@ -151,7 +151,7 @@ const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
-:host { display:flex; flex-direction:column; height:100%; overflow:auto; background:var(--primary-background-color); color:var(--primary-text-color);
+:host { position:relative; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:var(--primary-background-color); color:var(--primary-text-color);
   font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); --mx-radius:16px; --mx-gap:16px;
   --mx-line:var(--divider-color, rgba(127,127,127,.3)); --mx-soft:var(--secondary-background-color, rgba(127,127,127,.12)); }
 * { box-sizing:border-box; }
@@ -279,6 +279,29 @@ class HookahMixerPanel extends HTMLElement {
     if (this.shadowRoot.querySelector(".wrap")) this._render();
   }
   get narrow() { return !!this._narrow; }
+
+  // Like Larder: the page itself scrolls, the minimum height is the space Home Assistant leaves below our top
+  // edge, so the bottom bar sits at the screen edge on a short page and sticks there on a long one.
+  _fitHeight() {
+    const top = this.getBoundingClientRect().top + (window.scrollY || 0);
+    if (top >= 0) this._top = top;
+    const viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (viewport) this.style.minHeight = `${Math.max(240, Math.floor(viewport - (this._top || 0)))}px`;
+  }
+
+  connectedCallback() {
+    this._fitHeight();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
+    setTimeout(() => this.isConnected && this._fitHeight(), 400);
+    this._onResize = () => this._fitHeight();
+    window.addEventListener("resize", this._onResize);
+    window.addEventListener("orientationchange", this._onResize);
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("orientationchange", this._onResize);
+  }
 
   _toggleMenu() {
     this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
