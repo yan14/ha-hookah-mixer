@@ -143,6 +143,25 @@ const FAMILY_HUE = {
   cream: 42, bakery: 30, nut_choc: 20, coffee: 24, floral: 315, herbal: 130, spice: 8, beverage: 210, candy: 295,
 };
 
+// Changing one share moves the others by the same total, in proportion to their current shares; the sum stays
+// exactly 100 (steps of 0.1, the rounding rest goes to the biggest of the others).
+function rebalanceShares(shares, index, value) {
+  const n = shares.length;
+  if (n < 2) return [100];
+  const tenth = (x) => Math.round(x * 10);
+  const v = Math.max(0, Math.min(1000, tenth(value)));
+  const rest = 1000 - v;
+  const others = shares.map((x, i) => (i === index ? 0 : Math.max(0, x)));
+  const sum = others.reduce((a, b) => a + b, 0);
+  const raw = shares.map((_, i) => (i === index ? v : sum > 0 ? (others[i] / sum) * rest : rest / (n - 1)));
+  const out = raw.map((x) => Math.floor(x));
+  let diff = 1000 - out.reduce((a, b) => a + b, 0);
+  // largest remainder first
+  const order = raw.map((_, i) => i).filter((i) => i !== index).sort((a, b) => (raw[b] - out[b]) - (raw[a] - out[a]) || a - b);
+  for (let k = 0; diff > 0; k = (k + 1) % order.length) { out[order[k]] += 1; diff -= 1; }
+  return out.map((x) => x / 10);
+}
+
 const PHONE_BRAND_TILES = 12; // brand tiles on narrow screens (3 columns or fewer); wider screens show two rows
 
 const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks" };
@@ -470,7 +489,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (t.dataset.a === "share") {
       const v = Math.max(0, Math.min(100, Number(t.value) || 0));
       if (!s.shares) return;
-      s.shares[Number(t.dataset.i)] = v;
+      s.shares = rebalanceShares(s.shares, Number(t.dataset.i), v);
       this._refresh();
     }
     else if (t.dataset.a === "pf") this._pickChange(t);

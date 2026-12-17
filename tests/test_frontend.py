@@ -42,3 +42,29 @@ def test_search_and_filters_stay_with_a_selection() -> None:
     source = PANEL.read_text(encoding="utf-8")
     assert 'this._picker("mix", s.sugg.map(' in source  # suggestions use the picker too
     assert "limit: 50" in source
+
+
+def test_changing_a_share_rebalances_the_others_to_100() -> None:
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = PANEL.read_text(encoding="utf-8")
+    func = source[source.index("function rebalanceShares") : source.index("const PHONE_BRAND_TILES")]
+    script = (
+        func
+        + "const cases=[[[50,30,20],0,40],[[50,30,20],1,0],[[50,30,20],2,100],[[34,33,33],0,10],[[60,40],0,25],[[0,0,100],2,10],[[50,30,20],0,100]];"
+        + "console.log(JSON.stringify(cases.map(c=>rebalanceShares(c[0],c[1],c[2]))));"
+    )
+    out = json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
+    for result in out:
+        assert abs(sum(result) - 100) < 1e-9, result
+        assert all(x >= 0 for x in result)
+    assert out[0] == [40, 36, 24]  # the 10 points go to the others in proportion 30:20
+    assert out[1] == [71.4, 0, 28.6]
+    assert out[4] == [25, 75]
