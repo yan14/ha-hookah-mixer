@@ -4,7 +4,7 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Version (0.11.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Stand: frühe Version (0.12.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
 ## Was sie können wird
 
@@ -18,9 +18,22 @@ Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und
 - **Auswahl:** Markenkacheln, ein Suchfeld (Name, Marke, Aroma auf Deutsch oder Englisch) und Filter (Kategorie, Tabakblatt, Aroma, nur mein Regal) im Reiter Regal und bei der Tabakauswahl im Mixer. Die Filter merkt sich dein Browser.
 - **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Ohne Larder hakst du das Regal selbst ab. Mit [Larder ab 7.9](https://github.com/yan14/ha-larder) wird der Bestand über die öffentliche Aktion `larder.get_stock` gelesen (Bereich „Genuss / Hobby“): Ein Tabak gilt als vorhanden, wenn er im Bestand liegt, die Gramm werden gegen den Mix geprüft, und du wählst, welche Larder-Orte zählen: ein Bereich oder ein Fach darin (z. B. heute nur „Reisetasche“, morgen nur „Keller Regal 1“). Bei einem Fach sind die Gramm eine Obergrenze, weil Larder die Mengen je Bereich meldet. Larder-Produkte, die der Datensatz nicht kennt, erscheinen ohne Noten, damit du sie ergänzen kannst. Larder wird nur gelesen, es wird nichts entnommen; ein manueller, bestätigter Gramm-Abzug folgt später mit Larder 7.15. Fehlt Larder oder antwortet nicht, gilt dein eigenes Regal.
 - **Geschmacksdaten:** Im Repository liegt ein kleiner offener Datensatz (`custom_components/hookah_mixer/data/flavors.json`: Marke, Sorte, Noten, Tabakbasis). Im Dashboard korrigierst du die Noten jedes Tabaks oder legst eigene an. Ergänzungen zum Datensatz sind als Pull Request oder Issue willkommen.
+- **Name und Notiz:** Gespeicherte Mixe können einen Namen und eine kurze Notiz bekommen (zum Beispiel „nächstes Mal weniger Minze“). Beides steht in „Meine Mixe“ und ist dort durchsuchbar.
 - **Import:** Im Reiter Regal kannst du eine JSON-, CSV- oder XML-Datei einlesen mit `brand`, `name`, `aromas` (deutsch oder englisch) und optional `base`, `strength` (light/medium/strong), `origin` und `on_stock` (kommt ins eigene Regal). Vor jeder Änderung siehst du eine Vorschau: was neu ist, was von deinen Daten abweicht (neue Noten grün, wegfallende rot; ein Tabak wird nie gelöscht) und was gleich ist (dann passiert nichts). Pro Tabak entscheidest du mit einem Haken. Importierte Tabake liegen nur in deinem Home Assistant und verlassen ihn nicht. Die Formate mit Beispielen stehen in [docs/import.md](docs/import.md) (englisch).
 - **Stärke und Herkunft:** zwei optionale Felder pro Tabak (Editor, Import), mit Filtern und Sortierung in der Auswahl. Sie sind nur Information und ändern die Bewertung nicht.
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
+
+## Screenshots
+
+Mit Beispieldaten erstellt (der eingebaute Datensatz, keine persönlichen Daten). Die Oberfläche folgt der Sprache von Home Assistant, die Bilder sind englisch.
+
+| Mixer | Meine Mixe | Regal |
+| --- | --- | --- |
+| ![Mixer am großen Bildschirm](docs/images/mixer-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) | ![Regal](docs/images/shelf-desktop.png) |
+
+Auf dem Handy sitzt die Leiste unten, der Menü-Knopf bleibt in der oberen Leiste:
+
+<img src="docs/images/mixer-phone.png" alt="Mixer am Handy" width="320">
 
 ## So funktioniert es
 

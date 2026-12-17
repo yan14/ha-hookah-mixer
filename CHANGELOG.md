@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0 - 2026-12-17
+
+- Saved mixes can have an optional name (up to 60 characters) and a note (up to 300): fields under the rating in the mixer, shown in "My mixes", searchable there with a new search field. A named or annotated mix is never dropped when the history is trimmed (#17).
+- README: screenshots (`docs/images`, made with example data) in English and German (#17).
+
 ## 0.11.0 - 2026-12-17
 
 - Strength (light/medium/strong) and country of origin are optional fields per tobacco: editor, import, filters and sorting in the picker, shown in the tobacco lines. Information only, no effect on the score (#9).
