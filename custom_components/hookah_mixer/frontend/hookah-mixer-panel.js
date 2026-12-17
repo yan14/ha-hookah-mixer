@@ -151,7 +151,7 @@ const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
-:host { display:block; height:100%; overflow:auto; background:var(--primary-background-color); color:var(--primary-text-color);
+:host { display:flex; flex-direction:column; height:100%; overflow:auto; background:var(--primary-background-color); color:var(--primary-text-color);
   font-family:var(--paper-font-body1_-_font-family, Roboto, sans-serif); --mx-radius:16px; --mx-gap:16px;
   --mx-line:var(--divider-color, rgba(127,127,127,.3)); --mx-soft:var(--secondary-background-color, rgba(127,127,127,.12)); }
 * { box-sizing:border-box; }
@@ -163,14 +163,18 @@ const CSS = `
 .menu { width:48px; height:48px; border:none; background:none; border-radius:50%; cursor:pointer; color:inherit; display:flex; align-items:center; justify-content:center; }
 .menu:hover { background:var(--mx-soft); }
 .menu svg { width:24px; height:24px; fill:currentColor; }
-.wrap { max-width:1100px; margin:0 auto; padding:var(--mx-gap); }
+.wrap { max-width:1100px; width:100%; box-sizing:border-box; flex:1 0 auto; margin:0 auto; padding:var(--mx-gap); }
 h2 { font-size:16px; font-weight:600; margin:0; color:var(--primary-text-color); }
 h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
-.tabs { display:flex; gap:4px; padding:4px; margin-bottom:var(--mx-gap); background:var(--mx-soft); border-radius:999px; width:fit-content; max-width:100%; overflow-x:auto; }
-.tab { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; cursor:pointer; border:none; background:none; color:var(--secondary-text-color);
-  font-size:14px; font-weight:500; border-radius:999px; white-space:nowrap; }
-.tab.on { background:var(--card-background-color); color:var(--primary-color); box-shadow:0 1px 3px rgba(0,0,0,.18); }
-.tab ha-icon, .btn ha-icon { --mdc-icon-size:18px; width:18px; height:18px; }
+.nav { position:sticky; bottom:0; z-index:5; display:flex; flex:none; background:var(--card-background-color);
+  border-top:1px solid var(--mx-line); box-shadow:0 -2px 8px rgba(0,0,0,.08); padding-bottom:env(safe-area-inset-bottom); }
+.tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:8px 4px 10px; cursor:pointer;
+  border:none; background:none; color:var(--secondary-text-color); font-size:12px; font-weight:500; position:relative; min-height:56px; }
+.tab:hover { background:var(--mx-soft); }
+.tab.on { color:var(--primary-color); }
+.tab.on::before { content:""; position:absolute; top:0; left:25%; right:25%; height:3px; border-radius:0 0 3px 3px; background:var(--primary-color); }
+.tab ha-icon { --mdc-icon-size:24px; width:24px; height:24px; }
+.btn ha-icon { --mdc-icon-size:18px; width:18px; height:18px; }
 .card { background:var(--card-background-color); border-radius:var(--mx-radius); padding:16px; margin-bottom:var(--mx-gap);
   border:1px solid var(--mx-line); box-shadow:var(--ha-card-box-shadow, none); min-width:0; }
 .card > .row.sp:first-child { margin-bottom:10px; }
@@ -241,7 +245,6 @@ input[type=number] { width:76px; }
 .chip.unk { opacity:.6; font-style:italic; }
 .tablewrap { overflow-x:auto; }
 @media (max-width:480px) {
-  .tabs { width:100%; } .tab { flex:1; justify-content:center; padding:8px 8px; }
   .item { align-items:flex-start; flex-wrap:wrap; } .item .act { margin-left:auto; }
   .hero .ing .g { font-size:19px; }
 }
@@ -604,8 +607,12 @@ class HookahMixerPanel extends HTMLElement {
 
   _pickSort(list, ctx) {
     const by = this._s.f[ctx].sort, cmp = (a, b) => a.localeCompare(b, this._lang);
-    if (by === "rating") return [...list].sort((a, b) => this._tobaccoRating(b.id) - this._tobaccoRating(a.id) || cmp(a.name, b.name));
-    return [...list].sort((a, b) => (by === "brand" ? cmp(a.brand, b.brand) || cmp(a.name, b.name) : cmp(a.name, b.name) || cmp(a.brand, b.brand)));
+    let out;
+    if (by === "rating") out = [...list].sort((a, b) => this._tobaccoRating(b.id) - this._tobaccoRating(a.id) || cmp(a.name, b.name));
+    else out = [...list].sort((a, b) => (by === "brand" ? cmp(a.brand, b.brand) || cmp(a.name, b.name) : cmp(a.name, b.name) || cmp(a.brand, b.brand)));
+    // with Larder as the source what is in stock comes first on the shelf list
+    if (ctx === "shelf" && this._s.data?.larder?.status === "ok") out = [...out.filter((x) => x.owned), ...out.filter((x) => !x.owned)];
+    return out;
   }
 
   // search field, brand tiles and filters; returns the controls and the filtered, sorted items
@@ -646,8 +653,8 @@ class HookahMixerPanel extends HTMLElement {
       </div>` : "";
     const controls = `<div class="row">
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">
-        <button class="btn sec" data-a="pick" data-c="${ctx}" data-k="open">${esc(t.pkFilters)}${active ? ` (${active})` : ""}</button>
-        ${active || f.q ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset">${esc(t.pkReset)}</button>` : ""}
+        <button class="btn sec" data-a="pick" data-c="${ctx}" data-k="open"><ha-icon icon="mdi:filter-variant"></ha-icon>${esc(t.pkFilters)}${active ? ` (${active})` : ""}</button>
+        ${active || f.q ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.pkReset)}</button>` : ""}
       </div>${panel}${tiles}<p class="muted" style="margin:4px 0">${items.length} ${esc(t.pkResults)}</p>`;
     const shown = items.slice(0, f.limit);
     const more = items.length > shown.length ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="more">${esc(t.pkMore)}</button></div>` : "";
@@ -692,7 +699,7 @@ class HookahMixerPanel extends HTMLElement {
     const t = this._t, m = this._mixEntry(ids);
     return `<div class="row" style="margin:6px 0"><span class="muted">${esc(t.mxRate)}</span>${this._stars(m?.rating || 0, `data-k="${esc(key)}"`)}
       <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}">♥</span>
-      <button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}">${esc(m?.count ? `${t.mxMixedDone} (${m.count})` : t.mxMixed)}</button></div>`;
+      <button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(m?.count ? `${t.mxMixedDone} (${m.count})` : t.mxMixed)}</button></div>`;
   }
 
   async _saveMix(ids, patch, shares, total) {
@@ -719,8 +726,8 @@ class HookahMixerPanel extends HTMLElement {
         <div class="b">${m.total_g ? esc(m.total_g.toFixed(1)) + " " + esc(t.g) + " · " : ""}${m.count} ${esc(t.mxUsed)}</div>
         <div class="row">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}
           <span class="heart ${m.favorite ? "on" : ""}" data-a="fav" data-k="${esc(m.key)}" title="${esc(t.mxFav)}">♥</span></div></div>
-        <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}">${esc(t.mxOpen)}</button>
-        <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}">✕</button></div>`).join("");
+        <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button>
+        <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`).join("");
     return `<div class="card"><p class="muted">${esc(t.mxHint)}</p>
       <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label>
       ${rows || `<p class="muted">${esc(t.mxEmpty)}</p>`}</div>`;
@@ -735,19 +742,19 @@ class HookahMixerPanel extends HTMLElement {
     if (!shelfCount && s.onlyShelf) list = `<p class="muted">${esc(t.emptyShelf)}</p>`;
     else if (!s.selected.length) {
       const pk = this._picker("mix", s.data.tobaccos.filter((x) => !s.onlyShelf || x.owned));
-      list = `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`)).join("")}${pk.more}`;
+      list = `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`)).join("")}${pk.more}`;
     } else if (s.sugg.length) {
       list = s.sugg.map((g) => {
         const x = this._by[g.id];
         const why = g.reasons.slice(0, 2).map((r) => this._reasonText(r)).join(" · ");
-        return this._tobaccoRow(x, `<span class="score ${this._scoreCls(g.score)}">${g.score.toFixed(1)}</span><button class="btn sec" data-a="add" data-id="${esc(x.id)}">${esc(t.add)}</button>`, why);
+        return this._tobaccoRow(x, `<span class="score ${this._scoreCls(g.score)}">${g.score.toFixed(1)}</span><button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`, why);
       }).join("");
     } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
 
     const L = s.data.larder;
     const places = L.status === "ok" && L.areas.length ? this._placeChips() : "";
     const selCard = `<div class="card">
-      <div class="row sp"><h2>${esc(t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear">${esc(t.clear)}</button>` : ""}</div>
+      <div class="row sp"><h2>${esc(t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clear)}</button>` : ""}</div>
       <div class="row">${sel || `<span class="muted">${esc(t.pickFirst)}</span>`}</div>
       <div class="row" style="margin-top:14px">
         <button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>
@@ -777,7 +784,7 @@ class HookahMixerPanel extends HTMLElement {
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
         <div class="row" style="margin:10px 0 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
-          <button class="btn sec" data-a="resetShares">${esc(t.resetShares)}</button></div>
+          <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.resetShares)}</button></div>
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}
         <div class="head"><span>${esc(t.perTobacco)}</span><span>${esc(t.share)}</span><span></span></div>${rows}
         <div style="margin-top:10px">${pairs}</div>
@@ -823,14 +830,14 @@ class HookahMixerPanel extends HTMLElement {
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
         <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>
         ${this._brandLine(x)}${this._chips(x.notes)}</div>
-        <div class="act"><button class="btn sec" data-a="edit" data-id="${esc(x.id)}">${esc(t.edit)}</button></div></div>`).join("");
+        <div class="act"><button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div></div>`).join("");
     return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
       <div class="row" style="justify-content:flex-end">
-        <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll">${esc(t.markAll)}</button>
-        <button class="btn sec" data-a="markNone">${esc(t.markNone)}</button>`}
-        <button class="btn sec" data-a="impPick">${esc(t.imp)}</button>
+        <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll"><ha-icon icon="mdi:check-all"></ha-icon>${esc(t.markAll)}</button>
+        <button class="btn sec" data-a="markNone"><ha-icon icon="mdi:checkbox-blank-off-outline"></ha-icon>${esc(t.markNone)}</button>`}
+        <button class="btn sec" data-a="impPick"><ha-icon icon="mdi:file-import-outline"></ha-icon>${esc(t.imp)}</button>
         <input type="file" id="impfile" accept=".json,application/json" hidden>
-        <button class="btn" data-a="new">${esc(t.newTobacco)}</button></div></div>
+        <button class="btn" data-a="new"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.newTobacco)}</button></div></div>
       ${s.impMsg ? `<div class="warn" style="color:var(--primary-color)">${esc(s.impMsg)}</div>` : ""}${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${rows}${pk.more}</div>`;
   }
 
@@ -869,7 +876,7 @@ class HookahMixerPanel extends HTMLElement {
     if (imp.loading) return `<div class="card muted">${esc(t.impLoading)}</div>`;
     const c = imp.counts;
     const head = `<div class="card"><div class="row sp"><h2>${esc(t.impTitle)}</h2>
-      <div class="row"><button class="btn" data-a="impApply" ${imp.sel.size ? "" : "disabled"}>${esc(t.impApply)} (${imp.sel.size})</button>
+      <div class="row"><button class="btn" data-a="impApply" ${imp.sel.size ? "" : "disabled"}><ha-icon icon="mdi:check"></ha-icon>${esc(t.impApply)} (${imp.sel.size})</button>
       <button class="btn sec" data-a="impCancel">${esc(t.impBack)}</button></div></div>
       <p class="muted">${esc(imp.file)} · ${c.new + c.changed + c.same} ${esc(t.impRead)}: ${c.changed} ${esc(t.impChanged)}, ${c.new} ${esc(t.impNew)}, ${c.same} ${esc(t.impSame.split(" (")[0])}</p>
       <p class="muted">${esc(t.impHint)}</p>
@@ -892,9 +899,9 @@ class HookahMixerPanel extends HTMLElement {
         <input type="text" id="ename" placeholder="${esc(t.name)}" value="${esc(ed.name)}" ${locked ? "disabled" : ""}>
         <label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label></div>
       <h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}
-      <div class="row" style="margin-top:16px"><button class="btn" data-a="save">${esc(t.save)}</button>
-        <button class="btn sec" data-a="cancel">${esc(t.cancel)}</button>
-        ${ed.id ? `<button class="btn danger" data-a="delete">${esc(ed.own ? t.del : t.reset)}</button>` : ""}</div></div>`;
+      <div class="row" style="margin-top:16px"><button class="btn" data-a="save"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>
+        <button class="btn sec" data-a="cancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
+        ${ed.id ? `<button class="btn danger" data-a="delete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(ed.own ? t.del : t.reset)}</button>` : ""}</div></div>`;
   }
 
   _render(focusId) {
@@ -910,8 +917,8 @@ class HookahMixerPanel extends HTMLElement {
     const tab = (id, label) => `<button class="tab ${s.tab === id ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const menu = this._narrow
       ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">
-      <div class="tabs">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}</div>${body}</div>`;
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">${body}</div>
+      <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}</nav>`;
     this.scrollTop = top;
     if (keep) {
       const el = this.shadowRoot.getElementById(keep);
