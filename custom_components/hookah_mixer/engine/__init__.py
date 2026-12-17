@@ -11,10 +11,11 @@ from .pairing import mix_score, pair_score
 from .structure import assign_roles, balance, role_shares
 from .suggest import Suggestion, suggest
 from .taste import Ratings, taste_bonus, taste_factor
-from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name
+from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name, repeated_notes
 from .templates import TEMPLATES, Template, fill_template, mix_from_template
 
 __all__ = [
+    "repeated_notes",
     "TEMPLATES",
     "Ratings",
     "Template",

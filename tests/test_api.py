@@ -330,3 +330,14 @@ async def test_recipe_template_without_shelf(hass, hass_ws_client, ready) -> Non
     client = await hass_ws_client(hass)
     result = (await call(client, "mix_and_match", template="auto"))["result"]
     assert result == {"mix": None, "template": None}
+
+
+async def test_suggest_reports_repeated_flavours(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    for name, notes in (("Peach Ice", ["peach", "ice"]), ("Peach Blueberry", ["peach", "blueberry"])):
+        assert (await call(client, "save", brand="Test", name=name, notes=notes, base="virginia"))["success"]
+    state = (await call(client, "state"))["result"]
+    ids = [t["id"] for t in state["tobaccos"] if t["brand"] == "Test"]
+    await call(client, "set_owned", ids=ids, owned=True)
+    result = (await call(client, "suggest", selected=ids, limit=3, only_shelf=True))["result"]
+    assert result["mix"]["repeats"] == ["peach"] and "repeat" in result["mix"]["warnings"]

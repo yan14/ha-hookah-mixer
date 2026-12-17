@@ -44,6 +44,8 @@ const TEXT = {
     w_duplicate: "Ein Tabak ist doppelt gewählt.", w_clash: "Zwei Sorten beißen sich.",
     w_two_coolants: "Zwei Kühl-Sorten: wird schnell zu viel Menthol.",
     w_one_sided: "Alle Sorten gehen in dieselbe Richtung: wirkt einseitig.",
+    w_repeat: "Doppeltes Aroma",
+    w_repeat_tail: "kommt in mehreren Sorten vor und übernimmt leicht den Mix.",
     w_too_many_flavours: "Mehr als vier Sorten: der Geschmack verwischt.",
     w_strength_gap: "Die Stärken liegen weit auseinander.",
     w_recent_repeat: "Diese Kombi gab es vor kurzem schon.",
@@ -109,6 +111,8 @@ const TEXT = {
     w_duplicate: "A tobacco is chosen twice.", w_clash: "Two flavours clash.",
     w_two_coolants: "Two cooling flavours: too much menthol quickly.",
     w_one_sided: "All flavours go the same way: feels one-sided.",
+    w_repeat: "Repeated flavour",
+    w_repeat_tail: "is in several tobaccos and easily takes over the mix.",
     w_too_many_flavours: "More than four flavours: the taste blurs.",
     w_strength_gap: "The strengths are far apart.",
     w_recent_repeat: "This combination came up recently.",
@@ -666,6 +670,12 @@ class HookahMixerPanel extends HTMLElement {
   }
 
 
+  _repeatText(notes) {
+    const t = this._t;
+    const names = notes.map((n) => this._note?.[n]?.[this._lang] || n).join(", ");
+    return names ? `${t.w_repeat}: ${names} ${t.w_repeat_tail}` : t.w_repeat;
+  }
+
   _mixKey(ids) { return [...ids].sort().join("|"); }
   _mixEntry(ids) { return (this._s.data.mixes || []).find((m) => m.key === this._mixKey(ids)); }
 
@@ -760,7 +770,7 @@ class HookahMixerPanel extends HTMLElement {
       right = `<div class="card hero">
         <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` <small>· ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}</small>` : ""}</h2><span class="score big ${this._scoreCls(s.mix.score)}" title="${esc(t.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
-        ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(t["w_" + w] || w)}</div>`).join("")}
+        ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
         <div class="row" style="margin:10px 0 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
           <button class="btn sec" data-a="resetShares">${esc(t.resetShares)}</button></div>
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}

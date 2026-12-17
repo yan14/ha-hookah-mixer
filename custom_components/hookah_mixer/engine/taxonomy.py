@@ -8,10 +8,15 @@ and do not depend on any brand or on another website's data.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import re
 
 COOLANT = "fresh_cool"
 OTHER = "other"
+
+# Notes that may appear in several tobaccos of one mix without counting as a repetition
+# (cooling notes and the soft base notes).
+REPEAT_OK = frozenset({"vanilla", "cream"})
 
 # family -> {note: versatility}
 _FAMILIES: dict[str, dict[str, float]] = {
@@ -468,3 +473,23 @@ def notes_from_name(name: str, max_words: int = 3) -> tuple[str, ...]:
         else:
             i += 1
     return tuple(found)
+
+
+def repeated_notes(note_lists: Iterable[Iterable[str]]) -> tuple[str, ...]:
+    """Notes that two or more tobaccos of a mix bring along, in order of first appearance.
+
+    Cooling notes and ``REPEAT_OK`` do not count: doubling them is normal.
+    """
+    lists = [tuple(notes) for notes in note_lists]
+    seen: dict[str, int] = {}
+    for notes in lists:
+        for note in set(notes):
+            if family_of(note) == COOLANT or note in REPEAT_OK:
+                continue
+            seen[note] = seen.get(note, 0) + 1
+    order: list[str] = []
+    for notes in lists:
+        for note in notes:
+            if seen.get(note, 0) >= 2 and note not in order:
+                order.append(note)
+    return tuple(order)

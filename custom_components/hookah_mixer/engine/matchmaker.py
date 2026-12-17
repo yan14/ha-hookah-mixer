@@ -9,11 +9,13 @@ from .mix import build_mix
 from .model import Mix, Tobacco
 from .pairing import mix_score
 from .taste import Ratings, taste_factor
+from .taxonomy import repeated_notes
 
 DEFAULT_MIN_SCORE = 7.0
 DEFAULT_SHARPNESS = 3.0  # higher = the best fits are picked more often
 RECENT_DECAY = 0.8  # older mixes count less
 ONE_SIDED_FACTOR = 0.4  # candidates from families that are already in the mix are less likely
+REPEAT_FACTOR = 0.3  # candidates that repeat a flavour already in the mix are less likely
 
 
 def _novelty(candidate: Tobacco, current: Sequence[Tobacco], recent: Sequence[Sequence[str]]) -> float:
@@ -35,6 +37,13 @@ def _diversity(candidate: Tobacco, current: Sequence[Tobacco]) -> float:
         return 1.0
     known = frozenset().union(*(t.families for t in current if not t.is_coolant))
     return ONE_SIDED_FACTOR if candidate.families <= known else 1.0
+
+
+def _repeat(candidate: Tobacco, current: Sequence[Tobacco]) -> float:
+    """Reduce the weight of candidates that bring a flavour the mix already has."""
+    before = set(repeated_notes(t.notes for t in current))
+    after = set(repeated_notes(t.notes for t in (*current, candidate)))
+    return REPEAT_FACTOR if after - before else 1.0
 
 
 def _build_once(
@@ -59,6 +68,7 @@ def _build_once(
                 (result.total / 10.0) ** sharpness
                 * _novelty(candidate, current, recent)
                 * _diversity(candidate, current)
+                * _repeat(candidate, current)
                 * taste_factor(candidate.id, [t.id for t in current], ratings)
             )
             weighted.append((candidate, weight))

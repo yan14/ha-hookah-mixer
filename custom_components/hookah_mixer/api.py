@@ -92,6 +92,7 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
     return {
         "score": result.total,
         "warnings": list(result.warnings),
+        "repeats": list(result.repeats),
         "pairs": [
             {"a": p.a_id, "b": p.b_id, "score": p.score, "reasons": _reasons_json(p.reasons)} for p in result.pairs
         ],

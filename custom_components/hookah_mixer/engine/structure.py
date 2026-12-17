@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .model import Tobacco
-from .taxonomy import COOLANT, OTHER, family_of
+from .taxonomy import COOLANT, OTHER, family_of, repeated_notes
 
 BASE, PARTNER, ACCENT, FRESH = "base", "partner", "accent", "fresh"
 
@@ -80,6 +80,7 @@ NOTE_POTENCY: dict[str, float] = {
     "banana": 1.1,
 }
 
+REPEAT_SHARE_FACTOR = 0.8  # a tobacco that repeats a flavour of the mix gets a smaller share
 ROLE_WEIGHT = {BASE: 1.0, PARTNER: 0.55, ACCENT: 0.2, FRESH: 0.12}
 ACCENT_POTENCY = 1.4  # a flavour at least this loud becomes the accent
 COOLANT_CAP = 10.0  # percent
@@ -159,6 +160,7 @@ def role_shares(tobaccos: Sequence[Tobacco], roles: Sequence[str] | None = None)
     bases = {t.base for t in tobaccos if t.base}
     mixed_leaf = "dark" in bases and len(bases) > 1
 
+    repeats = set(repeated_notes(t.notes for t in tobaccos))
     weights = []
     for tobacco, role in zip(tobaccos, roles, strict=True):
         weight = ROLE_WEIGHT[role]
@@ -166,6 +168,8 @@ def role_shares(tobaccos: Sequence[Tobacco], roles: Sequence[str] | None = None)
             weight /= potency_of(tobacco) ** 0.5
         if mixed_leaf and tobacco.base == "dark":
             weight *= DARK_FACTOR
+        if role != BASE and set(tobacco.notes) & repeats:
+            weight *= REPEAT_SHARE_FACTOR
         weights.append(weight)
     total = sum(weights)
     shares = [100.0 * w / total for w in weights]

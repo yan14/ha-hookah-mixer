@@ -10,7 +10,7 @@ from itertools import combinations
 
 from .model import MixScore, PairResult, Reason, Tobacco
 from .structure import balance
-from .taxonomy import COOLANT, FAMILIES, family_of
+from .taxonomy import COOLANT, FAMILIES, family_of, repeated_notes
 
 CLASH_LIMIT = 2.5
 SAME_FAMILY = 5.0
@@ -240,6 +240,10 @@ def pair_score(a: Tobacco, b: Tobacco) -> PairResult:
     return PairResult(a.id, b.id, round(best[0], 1), tuple(reasons[:2]))
 
 
+REPEAT_PENALTY = 1.0  # per flavour that two or more tobaccos of the mix share
+REPEAT_PENALTY_MAX = 2.0
+
+
 def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     """Score a whole combination: mostly the average pair, but the weakest pair counts too."""
     items = list(tobaccos)
@@ -270,6 +274,11 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     if len(strengths) >= 2 and max(strengths) - min(strengths) > STRENGTH_GAP:
         warnings.append("strength_gap")
 
+    repeats = repeated_notes(t.notes for t in items)
+    if repeats:
+        warnings.append("repeat")
+        total -= min(REPEAT_PENALTY * len(repeats), REPEAT_PENALTY_MAX)
+
     balance_value, balance_issue = balance(items)
     total += max(-1.5, min(0.5, (balance_value - 0.6) * 2.5))
     if balance_issue is not None and balance_value < 0.7:
@@ -279,7 +288,7 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     if "dark" in bases and bases & {"virginia", "honey"}:
         warnings.append("base_mix")  # a dark leaf easily drowns the lighter one; no score change
 
-    return MixScore(round(max(0.0, min(10.0, total)), 1), pairs, tuple(warnings))
+    return MixScore(round(max(0.0, min(10.0, total)), 1), pairs, tuple(warnings), repeats)
 
 
 def _validate_table() -> list[frozenset[str]]:
