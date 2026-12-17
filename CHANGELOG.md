@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 - 2026-12-17
+
+- Repeated flavours: when two or more tobaccos of a mix bring the same flavour (for example peach in two of three), the mix loses a point per repeated flavour (at most two), the mix card says which flavour is doubled, mix and match draws such candidates much less often, and a tobacco that repeats a flavour gets a slightly smaller share. Cooling flavours (ice, mint), vanilla and cream may repeat without penalty.
+
 ## 0.6.0 - 2026-12-16
 
 - Menu button on phones: Home Assistant tells the panel when the screen is narrow; the dashboard then shows a top bar with a three-line button that opens the sidebar (it fires `hass-toggle-menu`). On wide screens there is no button.
