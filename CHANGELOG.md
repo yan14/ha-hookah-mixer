@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 - 2026-12-17
+
+- Selection card: selected tobaccos are now outlined cards with a close icon, the active place chip is tinted instead of filled, and only real actions (Mix and match, ...) use the filled primary colour, so they can be told apart (#12).
+- Search, brand tiles and filters stay available once a tobacco is selected: they narrow down the suggestions, which keep their fit order and score (up to 50 suggestions are requested) (#13).
+- Brand tiles: the useless "All brands" tile is gone; two rows are shown on wide screens (for example 14 on seven columns), twelve on a phone, and "Show all brands" only appears when more brands exist (#14).
+- The page keeps its scroll position while the panel redraws.
+
 ## 0.9.1 - 2026-12-17
 
 - Fix: the bottom bar sat at the end of the list instead of the screen edge. The page now scrolls as a whole like in Larder (minimum height measured from the space Home Assistant leaves), the top bar and the bottom bar stay at the edges.
