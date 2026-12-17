@@ -9,7 +9,7 @@ const TEXT = {
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
     srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Bei einem Fach nennt Larder nur die Menge des ganzen Bereichs. Die Gramm sind deshalb eine Obergrenze.",
-    pkSearch: "Name, Marke oder Aroma …", pkAllBrands: "Alle Marken", pkBack: "← Alle Marken", pkBrands: "Marken",
+    pkSearch: "Name, Marke oder Aroma …", pkBack: "← Alle Marken", pkBrands: "Marken",
     pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
     pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
     pkMore: "Mehr anzeigen", pkMoreBrands: "Alle Marken zeigen", pkFewerBrands: "Weniger Marken", pkNone: "Nichts gefunden.", pkResults: "Treffer",
@@ -76,7 +76,7 @@ const TEXT = {
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
     srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment Larder only gives the amount of the whole area, so the grams are an upper limit.",
-    pkSearch: "Name, brand or flavour …", pkAllBrands: "All brands", pkBack: "← All brands", pkBrands: "Brands",
+    pkSearch: "Name, brand or flavour …", pkBack: "← All brands", pkBrands: "Brands",
     pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
     pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
     pkMore: "Show more", pkMoreBrands: "Show all brands", pkFewerBrands: "Fewer brands", pkNone: "Nothing found.", pkResults: "results",
@@ -143,7 +143,7 @@ const FAMILY_HUE = {
   cream: 42, bakery: 30, nut_choc: 20, coffee: 24, floral: 315, herbal: 130, spice: 8, beverage: 210, candy: 295,
 };
 
-const BRAND_TILES = 8; // brand tiles shown before "show all brands"
+const PHONE_BRAND_TILES = 12; // brand tiles on narrow screens (3 columns or fewer); wider screens show two rows
 
 const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks" };
 
@@ -211,8 +211,10 @@ input[type=number] { width:76px; }
   border:1px solid color-mix(in srgb, hsl(var(--h) 65% 50%) 35%, transparent); color:var(--primary-text-color); line-height:16px; }
 .chip.role { background:color-mix(in srgb, var(--primary-color) 16%, var(--card-background-color)); color:var(--primary-color); font-weight:500; }
 .chip.pick { cursor:pointer; padding:4px 12px; border:1px solid var(--mx-line); font-size:13px; line-height:18px; }
-.chip.pick.on { background:var(--primary-color); color:var(--text-primary-color,#fff); border-color:var(--primary-color); }
-.sel { background:var(--primary-color); color:var(--text-primary-color,#fff); padding:6px 14px; border-radius:999px; cursor:pointer; font-size:14px; }
+.chip.pick.on { background:color-mix(in srgb, var(--primary-color) 14%, var(--card-background-color)); color:var(--primary-color); border-color:var(--primary-color); font-weight:500; }
+.sel { display:inline-flex; align-items:center; gap:6px; background:var(--card-background-color); color:var(--primary-text-color); border:1px solid var(--mx-line); border-left:4px solid var(--primary-color); padding:5px 12px; border-radius:10px; cursor:pointer; font-size:14px; }
+.sel:hover { border-color:var(--error-color); }
+.sel ha-icon { --mdc-icon-size:16px; width:16px; height:16px; color:var(--secondary-text-color); }
 .score { min-width:46px; text-align:center; padding:4px 10px; border-radius:999px; font-weight:600; font-size:14px; color:#fff; flex:none; }
 .score.big { font-size:22px; padding:6px 16px; }
 .s-hi { background:#2e7d32; } .s-mid { background:#f9a825; color:#222; } .s-lo { background:#c62828; }
@@ -289,11 +291,26 @@ class HookahMixerPanel extends HTMLElement {
     if (viewport) this.style.minHeight = `${Math.max(240, Math.floor(viewport - (this._top || 0)))}px`;
   }
 
+  // show two rows of brand tiles (twelve on a phone); the button only appears when more brands exist
+  _fitTiles() {
+    for (const grid of this.shadowRoot.querySelectorAll(".tiles")) {
+      const tiles = [...grid.querySelectorAll(".tile")];
+      for (const x of tiles) x.hidden = false;
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+      const max = cols <= 3 ? PHONE_BRAND_TILES : cols * 2;
+      const more = grid.querySelector(".moretiles");
+      if (tiles.length <= max) { if (more) more.hidden = true; continue; }
+      if (more) more.hidden = false;
+      if (grid.dataset.all === "1") continue;
+      for (const x of tiles) x.hidden = Number(x.dataset.rank) >= max;
+    }
+  }
+
   connectedCallback() {
     this._fitHeight();
     if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
     setTimeout(() => this.isConnected && this._fitHeight(), 400);
-    this._onResize = () => this._fitHeight();
+    this._onResize = () => { this._fitHeight(); this._fitTiles(); };
     window.addEventListener("resize", this._onResize);
     window.addEventListener("orientationchange", this._onResize);
   }
@@ -332,7 +349,7 @@ class HookahMixerPanel extends HTMLElement {
     s.sugg = []; s.mix = null; s.grams = null;
     if (s.selected.length) {
       try {
-        const r = await this._ws("suggest", { selected: s.selected, only_shelf: s.onlyShelf });
+        const r = await this._ws("suggest", { selected: s.selected, only_shelf: s.onlyShelf, limit: 50 });
         s.sugg = r.suggestions; s.mix = r.mix;
         if (s.mix && (!s.shares || s.shares.length !== s.selected.length)) s.shares = [...s.mix.shares];
       } catch (err) { s.error = true; }
@@ -639,9 +656,11 @@ class HookahMixerPanel extends HTMLElement {
   }
 
   // search field, brand tiles and filters; returns the controls and the filtered, sorted items
-  _picker(ctx, all) {
+  // `fit` (optional): Map id -> rank; then the list keeps the order of fit instead of the chosen sort
+  _picker(ctx, all, fit = null) {
     const t = this._t, f = this._s.f[ctx];
-    const items = this._pickSort(this._pickFilter(all, ctx), ctx);
+    const filtered = this._pickFilter(all, ctx);
+    const items = fit ? [...filtered].sort((x, y) => (fit.get(x.id) ?? 999) - (fit.get(y.id) ?? 999)) : this._pickSort(filtered, ctx);
     const brandBase = this._pickFilter(all, ctx, true);
     const counts = new Map();
     for (const x of brandBase) {
@@ -650,16 +669,15 @@ class HookahMixerPanel extends HTMLElement {
       counts.set(x.brand, c);
     }
     const brands = [...counts.keys()].sort((a, b) => a.localeCompare(b, this._lang));
-    const topBrands = [...brands].sort((a, b) => counts.get(b).n - counts.get(a).n || a.localeCompare(b, this._lang)).slice(0, BRAND_TILES);
-    const shownBrands = f.allBrands || brands.length <= BRAND_TILES + 2 ? brands : brands.filter((b) => topBrands.includes(b));
-    const toggleBrands = brands.length > BRAND_TILES + 2
-      ? `<div style="grid-column:1/-1"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="allBrands">${esc(f.allBrands ? t.pkFewerBrands : `${t.pkMoreBrands} (${brands.length})`)}</button></div>` : "";
-    const tile = (name, label, c, on) => `<div class="tile ${on ? "on" : ""}" title="${esc(label)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
+    // how many tiles are shown depends on the screen: `_fitTiles` hides the rest after rendering
+    const rank = new Map([...brands].sort((x, y) => counts.get(y).n - counts.get(x).n || x.localeCompare(y, this._lang)).map((b, i) => [b, i]));
+    const toggleBrands = brands.length
+      ? `<div class="moretiles" hidden style="grid-column:1/-1"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="allBrands" data-n="${brands.length}">${esc(f.allBrands ? t.pkFewerBrands : `${t.pkMoreBrands} (${brands.length})`)}</button></div>` : "";
+    const tile = (name, label, c) => `<div class="tile" title="${esc(label)}" data-rank="${rank.get(name)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
       <div class="n">${esc(label)}</div><div class="c">${c.n} (${c.own} ${esc(t.pkOnShelf)})</div></div>`;
-    const total = brandBase.reduce((a, x) => ({ n: a.n + 1, own: a.own + (x.owned ? 1 : 0) }), { n: 0, own: 0 });
     const tiles = f.brand
       ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand)}</strong></div>`
-      : `<div class="tiles">${tile("", t.pkAllBrands, total, false)}${shownBrands.map((b) => tile(b, b, counts.get(b), false)).join("")}${toggleBrands}</div>`;
+      : `<div class="tiles" data-all="${f.allBrands ? 1 : 0}">${brands.map((b) => tile(b, b, counts.get(b))).join("")}${toggleBrands}</div>`;
     const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
     const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));
@@ -668,10 +686,10 @@ class HookahMixerPanel extends HTMLElement {
         <label>${esc(t.pkCat)}${sel("cat", fams.map((x) => [x, t["fam_" + x] || x]), f.cat)}</label>
         <label>${esc(t.pkBase)}${sel("base", ["virginia", "dark", "honey", "other"].map((x) => [x, t["base_" + x]]), f.base)}</label>
         <label>${esc(t.pkNote)}${sel("note", noteOpts, f.note)}</label>
-        <label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="sort">
+        ${fit ? "" : `<label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="sort">
           <option value="name" ${f.sort === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
           <option value="brand" ${f.sort === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
-          <option value="rating" ${f.sort === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>
+          <option value="rating" ${f.sort === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>`}
         <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-a="pf" data-c="${ctx}" data-k="shelfOnly" ${f.shelfOnly ? "checked" : ""}> ${esc(t.pkShelfOnly)}</label>
       </div>` : "";
     const controls = `<div class="row">
@@ -758,7 +776,7 @@ class HookahMixerPanel extends HTMLElement {
 
   _renderMix() {
     const s = this._s, t = this._t;
-    const sel = s.selected.map((id) => `<span class="sel" data-a="remove" data-id="${esc(id)}" title="${esc(t.remove)}">${esc(this._label(id))} ✕</span>`).join("");
+    const sel = s.selected.map((id) => `<span class="sel" data-a="remove" data-id="${esc(id)}" title="${esc(t.remove)}">${esc(this._label(id))}<ha-icon icon="mdi:close"></ha-icon></span>`).join("");
     const shelfCount = s.data.tobaccos.filter((x) => x.owned).length;
 
     let list = "";
@@ -767,11 +785,15 @@ class HookahMixerPanel extends HTMLElement {
       const pk = this._picker("mix", s.data.tobaccos.filter((x) => !s.onlyShelf || x.owned));
       list = `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`)).join("")}${pk.more}`;
     } else if (s.sugg.length) {
-      list = s.sugg.map((g) => {
-        const x = this._by[g.id];
+      // search and filters stay available: they narrow down what fits the selection (best fit first)
+      const byId = new Map(s.sugg.map((g, i) => [g.id, { g, i }]));
+      const fit = new Map(s.sugg.map((g, i) => [g.id, i]));
+      const pk = this._picker("mix", s.sugg.map((g) => this._by[g.id]).filter(Boolean), fit);
+      list = pk.controls + (pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : "") + pk.items.map((x) => {
+        const g = byId.get(x.id).g;
         const why = g.reasons.slice(0, 2).map((r) => this._reasonText(r)).join(" · ");
         return this._tobaccoRow(x, `<span class="score ${this._scoreCls(g.score)}">${g.score.toFixed(1)}</span><button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`, why);
-      }).join("");
+      }).join("") + pk.more;
     } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
 
     const L = s.data.larder;
@@ -932,7 +954,8 @@ class HookahMixerPanel extends HTMLElement {
     const active = this.shadowRoot.activeElement;
     const keep = focusId || (active && active.id && /^(pq-mix|pq-shelf|iq|ebrand|ename)$/.test(active.id) ? active.id : null);
     const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
-    const top = this.scrollTop;
+    // keep the page height while the content is replaced so the scroll position stays
+    if (this.isConnected && this.offsetHeight) this.style.minHeight = `${this.offsetHeight}px`;
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
@@ -942,7 +965,8 @@ class HookahMixerPanel extends HTMLElement {
       ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">${body}</div>
       <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}</nav>`;
-    this.scrollTop = top;
+    this._fitTiles();
+    if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
     if (keep) {
       const el = this.shadowRoot.getElementById(keep);
       if (el) { el.focus(); if (caret != null) el.setSelectionRange(caret, caret); }

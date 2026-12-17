@@ -30,3 +30,15 @@ def test_brand_tiles_have_no_own_scroll_area() -> None:
     source = PANEL.read_text(encoding="utf-8")
     tiles = re.search(r"\.tiles \{[^}]*\}", source)
     assert tiles and "max-height" not in tiles.group(0) and "overflow" not in tiles.group(0)
+
+
+def test_brand_tiles_have_no_all_tile_and_fit_the_screen() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    assert "pkAllBrands" not in source  # the "All brands" tile did nothing without a filter
+    assert "_fitTiles()" in source and "PHONE_BRAND_TILES = 12" in source
+
+
+def test_search_and_filters_stay_with_a_selection() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    assert 'this._picker("mix", s.sugg.map(' in source  # suggestions use the picker too
+    assert "limit: 50" in source
