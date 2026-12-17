@@ -132,3 +132,9 @@ def test_documented_example_files_are_readable() -> None:
     assert csv[0]["aromas"] == ["Peach", "Ice"] and csv[1]["aromas"] == ["Blackberry", "Mint"]
     assert csv[1]["base"] == "dark" and csv[1]["strength"] == "strong" and csv[1]["on_stock"] == "no"
     assert "<tobacco" in (docs / "tobaccos.xml").read_text()
+
+
+def test_mix_name_and_note_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    assert 'id="mname"' in source and 'id="mnote"' in source and 'id="mq"' in source
+    assert source.count("mxName:") == 2 and source.count("mxNote:") == 2 and source.count("mxSearch:") == 2

@@ -472,3 +472,25 @@ async def test_used_up_reports_a_failing_larder(hass, hass_ws_client, ready) -> 
     smash = next(t for t in state["tobaccos"] if t["owned"])
     answer = await call(client, "used_up", tobacco_id=smash["id"])
     assert not answer["success"] and seen == ["Aino Smash", "Smash"]  # tried brand+name, then the name alone
+
+
+async def test_mix_name_and_note(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    ids = [t["id"] for t in state["tobaccos"]][:2]
+    await call(client, "set_owned", ids=ids, owned=True)
+    assert (await call(client, "state"))["result"]["mixes"] == []
+    saved = await call(client, "mix_save", ids=ids, name="  Summer   evening ", note=" less mint next time ")
+    assert (
+        saved["result"]["mix"]["name"] == "Summer evening" and saved["result"]["mix"]["note"] == "less mint next time"
+    )
+    mixes = (await call(client, "state"))["result"]["mixes"]
+    assert len(mixes) == 1 and mixes[0]["name"] == "Summer evening"  # naming keeps the mix
+    # rating later does not touch name and note; an empty text clears it
+    await call(client, "mix_save", ids=list(reversed(ids)), rating=4)
+    again = (await call(client, "state"))["result"]["mixes"][0]
+    assert (again["name"], again["note"], again["rating"]) == ("Summer evening", "less mint next time", 4)
+    await call(client, "mix_save", ids=ids, note="")
+    assert (await call(client, "state"))["result"]["mixes"][0]["note"] == ""
+    too_long = await call(client, "mix_save", ids=ids, name="x" * 61)
+    assert not too_long["success"]

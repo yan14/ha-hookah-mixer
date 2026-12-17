@@ -28,7 +28,9 @@ from .larder_source import LarderSnapshot
 STORAGE_VERSION = 1
 STORAGE_KEY = "hookah_mixer"
 MAX_RECENT = 20
-MAX_MIXES = 100  # saved mixes; unrated ones that are not favourites drop out first
+MAX_MIXES = 100  # saved mixes; unrated ones that are not favourites (and have no name or note) drop out first
+MAX_NAME = 60
+MAX_NOTE = 300
 
 
 def mix_key(ids: list[str]) -> str:
@@ -46,6 +48,8 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "ts": "",
         "count": 0,
         "saved": True,
+        "name": "",
+        "note": "",
     }
 
 
@@ -89,9 +93,11 @@ class HookahStore:
                 "favorite": bool(entry.get("favorite")),
                 "ts": str(entry.get("ts") or ""),
                 "count": int(entry.get("count") or 0),
+                "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
+                "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
             }
             # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
-            if kept["rating"] or kept["favorite"] or entry.get("saved"):
+            if kept["rating"] or kept["favorite"] or kept["name"] or kept["note"] or entry.get("saved"):
                 self.mixes[mix_key(kept["ids"])] = {**kept, "saved": True}
             else:
                 legacy.append(kept)
@@ -360,8 +366,10 @@ class HookahStore:
         rating: int | None = None,
         favorite: bool | None = None,
         mixed: bool = False,
+        name: str | None = None,
+        note: str | None = None,
     ) -> dict[str, Any]:
-        """Save a mix (or update it): when it was mixed, rated or marked as a favourite."""
+        """Save a mix (or update it): when it was mixed, rated, marked as a favourite, named or annotated."""
         key = mix_key(ids)
         entry = self.mixes.get(key)
         if entry is None:
@@ -377,6 +385,10 @@ class HookahStore:
             entry["rating"] = max(0, min(5, int(rating)))
         if favorite is not None:
             entry["favorite"] = bool(favorite)
+        if name is not None:
+            entry["name"] = " ".join(str(name).split())[:MAX_NAME]
+        if note is not None:
+            entry["note"] = str(note).strip()[:MAX_NOTE]
         self._prune_mixes()
         self._save()
         return entry
@@ -393,7 +405,11 @@ class HookahStore:
         extra = len(self.mixes) - MAX_MIXES
         if extra <= 0:
             return
-        droppable = [m for m in reversed(self.history()) if not m["favorite"] and not m["rating"]]
+        droppable = [
+            m
+            for m in reversed(self.history())
+            if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note")
+        ]
         for entry in droppable[:extra]:
             self.mixes.pop(mix_key(entry["ids"]), None)
 

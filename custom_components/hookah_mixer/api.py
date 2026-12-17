@@ -34,7 +34,7 @@ from .engine import (
     summarize,
 )
 from .larder_source import async_refresh
-from .store import HookahStore, mix_key
+from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
 
 MAX_SELECTION = 6
 
@@ -481,6 +481,8 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional("rating"): vol.All(int, vol.Range(min=0, max=5)),
         vol.Optional("favorite"): bool,
         vol.Optional("mixed"): bool,
+        vol.Optional("name"): vol.All(str, vol.Length(max=MAX_NAME)),
+        vol.Optional("note"): vol.All(str, vol.Length(max=MAX_NOTE)),
     }
 )
 @websocket_api.require_admin
@@ -498,6 +500,8 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         rating=msg.get("rating"),
         favorite=msg.get("favorite"),
         mixed=msg.get("mixed", False),
+        name=msg.get("name"),
+        note=msg.get("note"),
     )
     connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}})
 

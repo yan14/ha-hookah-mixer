@@ -3,6 +3,7 @@
 const TEXT = {
   de: {
     title: "Mixmaker", menu: "Menü", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
+    mxName: "Name (optional)", mxNote: "Notiz, z. B. nächstes Mal weniger Minze", mxSearch: "Mixe durchsuchen …",
     mxRate: "Bewertung", mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine gespeicherten Mixe. Drücke bei einem Mix auf „Gemixt“ oder bewerte ihn.",
     mxHint: "Gute Bewertungen machen die Tabake und Paare eines Mixes etwas wahrscheinlicher, schlechte etwas unwahrscheinlicher. Mix and Match und die Vorschläge berücksichtigen das.",
     mxUsed: "mal gemixt", mxMixed: "Gemixt", mxMixedDone: "Gemixt ✓", mxMixedHint: "Speichert den Mix unter „Meine Mixe“. Ohne Speichern bleibt er nicht erhalten.", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
@@ -75,6 +76,7 @@ const TEXT = {
   },
   en: {
     title: "Mixmaker", menu: "Menu", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
+    mxName: "Name (optional)", mxNote: "Note, e.g. less mint next time", mxSearch: "Search mixes …",
     mxRate: "Rating", mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No saved mixes yet. Press “Mixed” on a mix or rate it.",
     mxHint: "Good ratings make the tobaccos and pairs of a mix a bit more likely, bad ratings a bit less likely. Mix and match and the suggestions take this into account.",
     mxUsed: "times mixed", mxMixed: "Mixed", mxMixedDone: "Mixed ✓", mxMixedHint: "Saves the mix under “My mixes”. Without saving it is not kept.", mxGone: "no longer available", pkByRating: "Rating",
@@ -585,6 +587,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (id === "ebrand") s.editing.brand = e.target.value;
     else if (id === "ename") s.editing.name = e.target.value;
     else if (id === "eorigin") s.editing.origin = e.target.value;
+    else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); }
     else if (id === "iq") { s.imp.q = e.target.value; s.imp.limit = 150; this._render("iq"); }
   }
 
@@ -594,6 +597,12 @@ class HookahMixerPanel extends HTMLElement {
     else if (t.id === "size") { s.size = Number(t.value); }
     else if (t.id === "tpl") { s.template = t.value; this._render(); }
     else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._render(); }
+    else if (t.id === "mname" || t.id === "mnote") {
+      const m = this._mixEntry(s.selected);
+      if ((m?.[t.id === "mname" ? "name" : "note"] || "") !== t.value.trim() && s.selected.length >= 2) {
+        this._saveMix(s.selected, { [t.id === "mname" ? "name" : "note"]: t.value }, s.shares, s.total);
+      }
+    }
     else if (t.id === "only") { s.onlyShelf = t.checked; this._refresh(); }
     else if (t.dataset.a === "share") {
       const v = Math.max(0, Math.min(100, Number(t.value) || 0));
@@ -888,6 +897,13 @@ class HookahMixerPanel extends HTMLElement {
       <button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(m?.count ? `${t.mxMixedDone} (${m.count})` : t.mxMixed)}</button></div>`;
   }
 
+  // optional name and note of the mix; saved when the field loses focus
+  _nameBar(ids) {
+    const t = this._t, m = this._mixEntry(ids);
+    return `<div class="row" style="margin:6px 0"><input type="text" id="mname" maxlength="60" placeholder="${esc(t.mxName)}" value="${esc(m?.name || "")}" style="flex:1;min-width:140px">
+      <input type="text" id="mnote" maxlength="300" placeholder="${esc(t.mxNote)}" value="${esc(m?.note || "")}" style="flex:2;min-width:200px"></div>`;
+  }
+
   async _saveMix(ids, patch, shares, total) {
     const s = this._s;
     const extra = {};
@@ -906,16 +922,20 @@ class HookahMixerPanel extends HTMLElement {
 
   _renderMixes() {
     const s = this._s, t = this._t;
-    const list = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id]) && (!s.onlyFav || m.favorite));
+    const words = (s.mixQ || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hay = (m) => `${m.name || ""} ${m.note || ""} ${m.ids.map((id) => this._label(id)).join(" ")}`.toLowerCase();
+    const list = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id]) && (!s.onlyFav || m.favorite) && words.every((w) => hay(m).includes(w)));
     const rows = list.map((m) => `<div class="item"><div class="main">
-        <div class="t">${m.ids.map((id) => esc(this._label(id))).join(" + ")}</div>
+        <div class="t">${m.name ? `${esc(m.name)} <small class="muted">· ` : ""}${m.ids.map((id) => esc(this._label(id))).join(" + ")}${m.name ? "</small>" : ""}</div>
+        ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}
         <div class="b">${m.total_g ? esc(m.total_g.toFixed(1)) + " " + esc(t.g) + " · " : ""}${m.count} ${esc(t.mxUsed)}</div>
         <div class="row">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}
           <span class="heart ${m.favorite ? "on" : ""}" data-a="fav" data-k="${esc(m.key)}" title="${esc(t.mxFav)}">♥</span></div></div>
         <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button>
         <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`).join("");
     return `<div class="card"><p class="muted">${esc(t.mxHint)}</p>
-      <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label>
+      <div class="row"><input type="text" class="full" style="flex:1;min-width:160px" id="mq" placeholder="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
+        <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label></div>
       ${rows || `<p class="muted">${esc(t.mxEmpty)}</p>`}</div>`;
   }
 
@@ -972,6 +992,7 @@ class HookahMixerPanel extends HTMLElement {
       right = `<div class="card hero">
         <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` <small>· ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}</small>` : ""}</h2><span class="score big ${this._scoreCls(s.mix.score)}" title="${esc(t.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
+        ${this._nameBar(s.selected)}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
         <div class="row" style="margin:10px 0 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
           <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.resetShares)}</button></div>
@@ -1107,7 +1128,7 @@ class HookahMixerPanel extends HTMLElement {
   _render(focusId) {
     const s = this._s, t = this._t;
     const active = this.shadowRoot.activeElement;
-    const keep = focusId || (active && active.id && /^(pq-mix|pq-shelf|iq|ebrand|ename|eorigin)$/.test(active.id) ? active.id : null);
+    const keep = focusId || (active && active.id && /^(pq-mix|pq-shelf|iq|mq|mname|mnote|ebrand|ename|eorigin)$/.test(active.id) ? active.id : null);
     const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
     // keep the page height while the content is replaced so the scroll position stays
     if (this.isConnected && this.offsetHeight) this.style.minHeight = `${this.offsetHeight}px`;
