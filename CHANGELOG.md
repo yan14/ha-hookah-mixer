@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0 - 2026-12-17
+
+- Strength (light/medium/strong) and country of origin are optional fields per tobacco: editor, import, filters and sorting in the picker, shown in the tobacco lines. Information only, no effect on the score (#9).
+- Shelf: "Used up" button. With Larder as the source it takes one pack out of Larder through the public action `larder.take` (after a confirmation); without Larder it takes the tobacco off your shelf. The shopping list stays Larder's business (per product setting) (#18).
+- Import reads CSV and XML next to JSON (semicolon, comma or tab separated CSV with English or German column names). New optional column `on_stock` puts tobaccos on your own shelf (ignored while Larder is the source), and `strength` and `origin` are part of the preview and the per-tobacco decision. Formats with examples are documented in `docs/import.md` (#19).
+- The import preview refreshes the Larder stock first.
+
 ## 0.10.2 - 2026-12-17
 
 - Fix: in the Mixer the filter panel no longer has a second "My shelf only" checkbox; the one at the top of the card is the only one (the Shelf tab keeps its filter checkbox) (#16).
