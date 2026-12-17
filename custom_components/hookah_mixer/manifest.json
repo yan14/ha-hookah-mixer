@@ -17,5 +17,5 @@
   "issue_tracker": "https://github.com/yan14/ha-hookah-mixer/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.10.0"
+  "version": "0.10.1"
 }

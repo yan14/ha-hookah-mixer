@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 - 2026-12-17
+
+- Fix: when you change one share in the mix card, the other shares now move by the same total in proportion to their current shares, so the sum is always exactly 100 % (steps of 0.1, grams follow) (#15).
+
 ## 0.10.0 - 2026-12-17
 
 - Selection card: selected tobaccos are now outlined cards with a close icon, the active place chip is tinted instead of filled, and only real actions (Mix and match, ...) use the filled primary colour, so they can be told apart (#12).
