@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 - 2026-12-17
+
+- "My mixes" now only holds mixes you keep: press "Mixed" on a mix (it counts how often you mixed it), rate it or mark it as a favourite. A mix from mix and match that you throw away no longer shows up there. Generated mixes are still remembered in the background so the next draw differs, but they are never listed.
+- Mixes that older versions stored automatically move to that background list; rated and favourite ones stay in "My mixes".
+- Fix: the "My mixes" tab is reloaded each time you open it, so a new mix shows up without leaving the panel.
+
 ## 0.7.0 - 2026-12-17
 
 - Repeated flavours: when two or more tobaccos of a mix bring the same flavour (for example peach in two of three), the mix loses a point per repeated flavour (at most two), the mix card says which flavour is doubled, mix and match draws such candidates much less often, and a tobacco that repeats a flavour gets a slightly smaller share. Cooling flavours (ice, mint), vanilla and cream may repeat without penalty.
