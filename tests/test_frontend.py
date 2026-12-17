@@ -74,3 +74,61 @@ def test_mixer_filters_have_no_second_shelf_checkbox() -> None:
     source = PANEL.read_text(encoding="utf-8")
     assert 'ctx === "mix" ? "" : `<label' in source  # the top checkbox is the only one in the mixer
     assert 'f.shelfOnly && ctx !== "mix"' in source  # an old stored value cannot hide tobaccos
+
+
+def _run_parsers(script: str):
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = PANEL.read_text(encoding="utf-8")
+    code = source[source.index("// ---- import files") : source.index("const PHONE_BRAND_TILES")]
+    out = subprocess.run([node, "-e", code + script], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def test_import_reads_csv_with_semicolon_quotes_and_aliases() -> None:
+    csv = (
+        "\ufeffMarke;Sorte;Aromen;Tabakblatt;Stärke;Herkunft;Bestand\n"
+        'Zeta;Cloud;"Minze, Traube";Dark Blend;mittel;Türkei;ja\n'
+        'Zeta;"Rain; Drop";Pfirsich|Eis;;;;nein\n'
+    )
+    got = _run_parsers(f"console.log(JSON.stringify(parseImport({csv!r}, 'a.csv')));")
+    assert got[0] == {
+        "brand": "Zeta",
+        "name": "Cloud",
+        "aromas": ["Minze", "Traube"],
+        "base": "dark",
+        "strength": "mittel",
+        "origin": "Türkei",
+        "on_stock": "ja",
+    }
+    assert got[1]["name"] == "Rain; Drop" and got[1]["aromas"] == ["Pfirsich", "Eis"] and got[1]["on_stock"] == "nein"
+
+
+def test_import_reads_csv_with_comma_and_json() -> None:
+    got = _run_parsers(
+        "console.log(JSON.stringify(parseImport('brand,name,aromas,on_stock\\nA,B,\"x, y\",1\\n', 'b.csv')));"
+    )
+    assert got == [
+        {"brand": "A", "name": "B", "aromas": ["x", "y"], "base": "", "strength": "", "origin": "", "on_stock": "1"}
+    ]
+    js = _run_parsers(
+        'console.log(JSON.stringify(parseImport(\'{"tobaccos":[{"brand":"A","name":"B","notes":["mint"],"on_stock":true,"strength":"strong"}]}\', "c.json")));'
+    )
+    assert js[0]["aromas"] == ["mint"] and js[0]["on_stock"] is True and js[0]["strength"] == "strong"
+
+
+def test_documented_example_files_are_readable() -> None:
+    docs = PANEL.parent.parent.parent.parent / "docs" / "examples"
+    csv = _run_parsers(f"console.log(JSON.stringify(parseImport({(docs / 'tobaccos.csv').read_text()!r}, 'x.csv')));")
+    js = _run_parsers(f"console.log(JSON.stringify(parseImport({(docs / 'tobaccos.json').read_text()!r}, 'x.json')));")
+    assert [x["name"] for x in csv] == [x["name"] for x in js] == ["Peach Ice", "Dark Berry"]
+    assert csv[0]["aromas"] == ["Peach", "Ice"] and csv[1]["aromas"] == ["Blackberry", "Mint"]
+    assert csv[1]["base"] == "dark" and csv[1]["strength"] == "strong" and csv[1]["on_stock"] == "no"
+    assert "<tobacco" in (docs / "tobaccos.xml").read_text()

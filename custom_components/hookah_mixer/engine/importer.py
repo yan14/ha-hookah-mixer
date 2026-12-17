@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from .catalog import BASES, clean_notes, tobacco_id
+from .catalog import BASES, clean_notes, clean_origin, clean_strength, parse_flag, tobacco_id
 from .model import Tobacco
 from .taxonomy import normalize_note, notes_from_name
 
@@ -19,8 +19,17 @@ CHANGED = "changed"
 SAME = "same"
 
 
-def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobacco]) -> list[dict[str, Any]]:
-    """Describe what importing ``items`` would do, entry by entry."""
+def plan_import(
+    items: Iterable[Mapping[str, Any]],
+    existing: Mapping[str, Tobacco],
+    *,
+    stock_from_larder: bool = False,
+) -> list[dict[str, Any]]:
+    """Describe what importing ``items`` would do, entry by entry.
+
+    ``on_stock`` (optional yes/no per entry) puts the tobacco on the own shelf. When the stock comes
+    from Larder the column is ignored (``on_stock_ignored``): Larder stays the source of the stock.
+    """
     plan: list[dict[str, Any]] = []
     seen: set[str] = set()
     # Match by brand and name, so a tobacco keeps its id even if its brand was renamed later.
@@ -52,7 +61,12 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
             "notes": notes,
             "unknown": unknown,
             "base": base,
+            "strength": clean_strength(item.get("strength")),
+            "origin": clean_origin(item.get("origin")),
         }
+        on_stock = parse_flag(item.get("on_stock"))
+        entry["on_stock"] = None if stock_from_larder else on_stock
+        entry["on_stock_ignored"] = stock_from_larder and on_stock is not None
 
         current = by_name.get(key) or existing.get(key)
         if current is not None:
@@ -63,6 +77,9 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
             added = [n for n in notes if n not in current.notes]
             removed = [n for n in current.notes if n not in notes] if notes else []
             base_change = bool(base) and base != current.base
+            strength_change = bool(entry["strength"]) and entry["strength"] != current.strength_level
+            origin_change = bool(entry["origin"]) and entry["origin"] != current.origin
+            stock_change = entry["on_stock"] is True and current.stock_g == 0
             entry.update(
                 {
                     "added": added,
@@ -70,7 +87,14 @@ def plan_import(items: Iterable[Mapping[str, Any]], existing: Mapping[str, Tobac
                     "old_notes": list(current.notes),
                     "old_base": current.base,
                     "base_changed": base_change,
-                    "status": CHANGED if added or removed or base_change else SAME,
+                    "old_strength": current.strength_level,
+                    "old_origin": current.origin,
+                    "strength_changed": strength_change,
+                    "origin_changed": origin_change,
+                    "stock_changed": stock_change,
+                    "status": CHANGED
+                    if added or removed or base_change or strength_change or origin_change or stock_change
+                    else SAME,
                 }
             )
         plan.append(entry)

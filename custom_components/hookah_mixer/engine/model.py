@@ -25,6 +25,8 @@ class Tobacco:
     stock_g: float | None = None
     allrounder: bool | None = None
     base: str = ""  # leaf base: virginia, dark, honey or other ("" = unknown)
+    strength_level: str = ""  # light, medium or strong ("" = unknown); information only, no effect on the score
+    origin: str = ""  # country of origin, free text ("" = unknown); information only
 
     @classmethod
     def from_name(cls, id: str, name: str, brand: str = "", **kwargs) -> Tobacco:

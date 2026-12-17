@@ -1,0 +1,18 @@
+<tobaccos>
+  <tobacco brand="Example Brand" name="Peach Ice" base="virginia" strength="light" origin="Germany" on_stock="yes">
+    <aroma>Peach</aroma>
+    <aroma>Ice</aroma>
+  </tobacco>
+  <tobacco>
+    <brand>Example Brand</brand>
+    <name>Dark Berry</name>
+    <base>dark</base>
+    <strength>strong</strength>
+    <origin>Turkey</origin>
+    <on_stock>no</on_stock>
+    <aromas>
+      <aroma>Blackberry</aroma>
+      <aroma>Mint</aroma>
+    </aromas>
+  </tobacco>
+</tobaccos>

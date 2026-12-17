@@ -1,6 +1,16 @@
 """Mixing core: pure Python, no Home Assistant imports."""
 
-from .catalog import BASES, clean_notes, entry_to_tobacco, load_catalog, tobacco_id
+from .catalog import (
+    BASES,
+    STRENGTHS,
+    clean_notes,
+    clean_origin,
+    clean_strength,
+    entry_to_tobacco,
+    load_catalog,
+    parse_flag,
+    tobacco_id,
+)
 from .grams import default_shares, split_grams, stock_shortages
 from .importer import plan_import, summarize
 from .larder import LarderItem, match_items, parse_stock, place_key, unmatched_tobacco
@@ -25,6 +35,7 @@ __all__ = [
     "taste_factor",
     "place_key",
     "BASES",
+    "STRENGTHS",
     "FAMILIES",
     "NOTES",
     "Mix",
@@ -37,6 +48,9 @@ __all__ = [
     "balance",
     "build_mix",
     "clean_notes",
+    "clean_origin",
+    "clean_strength",
+    "parse_flag",
     "default_shares",
     "entry_to_tobacco",
     "family_of",

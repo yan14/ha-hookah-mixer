@@ -112,7 +112,7 @@ async def test_import_preview_and_apply(hass, hass_ws_client, ready) -> None:
     assert not any(t["id"].startswith("zeta-") for t in state["tobaccos"])
 
     chosen = [{"brand": "Zeta", "name": "Cloud", "notes": by_key["zeta-cloud"]["notes"], "base": "dark"}]
-    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 1, "updated": 0}
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 1, "updated": 0, "stocked": 0}
     state = (await call(client, "state"))["result"]
     cloud = next(t for t in state["tobaccos"] if t["id"] == "zeta-cloud")
     assert cloud["custom"] and not cloud["owned"] and cloud["notes"] == ["grape"] and cloud["base"] == "dark"
@@ -126,7 +126,7 @@ async def test_import_preview_and_apply(hass, hass_ws_client, ready) -> None:
 async def test_import_updates_dataset_tobacco(hass, hass_ws_client, ready) -> None:
     client = await hass_ws_client(hass)
     chosen = [{"brand": "Nameless", "name": "Black Nana", "notes": ["mint", "grape", "honey"], "base": "dark"}]
-    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1, "stocked": 0}
     state = (await call(client, "state"))["result"]
     nana = next(t for t in state["tobaccos"] if t["id"] == "nameless-black-nana")
     assert set(nana["notes"]) == {"mint", "grape", "honey"} and nana["base"] == "dark"
@@ -135,7 +135,7 @@ async def test_import_updates_dataset_tobacco(hass, hass_ws_client, ready) -> No
 async def test_import_matches_renamed_brand_and_keeps_id(hass, hass_ws_client, ready) -> None:
     client = await hass_ws_client(hass)
     chosen = [{"brand": "Kismet Noir", "name": "Black Violett", "notes": ["rose"], "base": ""}]
-    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1}
+    assert (await call(client, "import_apply", items=chosen))["result"] == {"added": 0, "updated": 1, "stocked": 0}
     state = (await call(client, "state"))["result"]
     violet = next(t for t in state["tobaccos"] if t["id"] == "kismet-black-violet")
     assert set(violet["notes"]) == {"rose"} and violet["base"] == "honey"
@@ -368,3 +368,107 @@ async def test_old_history_is_split_into_saved_and_recent(hass, hass_admin_user,
     store = hass.data[DOMAIN]
     assert {tuple(m["ids"]) for m in store.history()} == {("a", "b"), ("e", "f")}
     assert store.recent == [["c", "d"]]
+
+
+async def test_strength_and_origin_are_saved_and_shown(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    assert state["strengths"] == ["light", "medium", "strong"]
+    assert all(t["strength"] == "" and t["origin"] == "" for t in state["tobaccos"])
+    one = state["tobaccos"][0]["id"]
+    await call(
+        client, "save", tobacco_id=one, brand="x", name="y", notes=["mint"], strength="stark", origin=" Germany "
+    )
+    mine = await call(client, "save", brand="Zeta", name="Cloud", notes=["mint"], strength="light", origin="Turkey")
+    state = (await call(client, "state"))["result"]
+    by_id = {t["id"]: t for t in state["tobaccos"]}
+    assert (by_id[one]["strength"], by_id[one]["origin"]) == ("strong", "Germany")
+    assert (by_id[mine["result"]["id"]]["strength"], by_id[mine["result"]["id"]]["origin"]) == ("light", "Turkey")
+
+
+async def test_import_with_strength_origin_and_on_stock(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    items = [
+        {
+            "brand": "Zeta",
+            "name": "Cloud",
+            "aromas": ["Minze"],
+            "strength": "mittel",
+            "origin": "Turkey",
+            "on_stock": "ja",
+        },
+        {"brand": "Zeta", "name": "Rain", "aromas": ["Mint"], "on_stock": "nein"},
+    ]
+    plan = (await call(client, "import_preview", items=items))["result"]["items"]
+    cloud, rain = plan
+    assert (cloud["strength"], cloud["origin"], cloud["on_stock"]) == ("medium", "Turkey", True)
+    assert rain["on_stock"] is False and not cloud["on_stock_ignored"]
+    chosen = [{k: cloud[k] for k in ("brand", "name", "notes", "base", "strength", "origin", "on_stock")}]
+    result = (await call(client, "import_apply", items=chosen))["result"]
+    assert result == {"added": 1, "updated": 0, "stocked": 1}
+    state = (await call(client, "state"))["result"]
+    mine = next(t for t in state["tobaccos"] if t["name"] == "Cloud")
+    assert mine["owned"] and (mine["strength"], mine["origin"]) == ("medium", "Turkey")
+    # a second preview: same data, already on the shelf -> nothing to do
+    again = (await call(client, "import_preview", items=items[:1]))["result"]["items"][0]
+    assert again["status"] == "same"
+
+
+async def test_import_ignores_on_stock_while_larder_is_the_source(hass, hass_ws_client, ready) -> None:
+    _mock_larder(hass, [_line("Aino", "Smash", cellar=50.0)])
+    client = await hass_ws_client(hass)
+    items = [{"brand": "Aino", "name": "Smash", "on_stock": True}, {"brand": "Aino", "name": "Zzz", "on_stock": True}]
+    plan = (await call(client, "import_preview", items=items))["result"]["items"]
+    assert all(p["on_stock"] is None and p["on_stock_ignored"] for p in plan)
+    await call(client, "state")
+    chosen = [{k: plan[1][k] for k in ("brand", "name", "notes")} | {"on_stock": True}]
+    assert (await call(client, "import_apply", items=chosen))["result"]["stocked"] == 0
+
+
+async def test_used_up_takes_one_pack_from_larder(hass, hass_ws_client, ready) -> None:
+    from homeassistant.core import ServiceCall
+
+    _mock_larder(hass, [_line("Aino", "Smash", cellar=50.0)])
+    taken: list = []
+
+    async def take(call: ServiceCall) -> None:
+        taken.append(dict(call.data))
+
+    hass.services.async_register("larder", "take", take)
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    smash = next(t for t in state["tobaccos"] if t["owned"])
+    result = (await call(client, "used_up", tobacco_id=smash["id"]))["result"]
+    assert result["source"] == "larder"
+    assert taken == [{"product": "Aino Smash", "amount": 1, "outcome": "eaten"}]
+    bad = await call(client, "used_up", tobacco_id="nope")
+    assert not bad["success"]
+
+
+async def test_used_up_without_larder_unticks_the_shelf(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    one = state["tobaccos"][0]["id"]
+    await call(client, "set_owned", ids=[one], owned=True)
+    assert (await call(client, "used_up", tobacco_id=one))["result"] == {"source": "own"}
+    state = (await call(client, "state"))["result"]
+    assert not next(t for t in state["tobaccos"] if t["id"] == one)["owned"]
+
+
+async def test_used_up_reports_a_failing_larder(hass, hass_ws_client, ready) -> None:
+    from homeassistant.core import ServiceCall
+    from homeassistant.exceptions import HomeAssistantError
+
+    _mock_larder(hass, [_line("Aino", "Smash", cellar=50.0)])
+    seen: list = []
+
+    async def take(call: ServiceCall) -> None:
+        seen.append(call.data["product"])
+        raise HomeAssistantError("no such product")
+
+    hass.services.async_register("larder", "take", take)
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    smash = next(t for t in state["tobaccos"] if t["owned"])
+    answer = await call(client, "used_up", tobacco_id=smash["id"])
+    assert not answer["success"] and seen == ["Aino Smash", "Smash"]  # tried brand+name, then the name alone

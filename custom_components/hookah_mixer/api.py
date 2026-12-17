@@ -8,12 +8,14 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .engine import (
     BASES,
     FAMILIES,
     NOTES,
+    STRENGTHS,
     TEMPLATES,
     Mix,
     Tobacco,
@@ -56,6 +58,8 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
         "name": tobacco.name,
         "notes": list(tobacco.notes),
         "base": tobacco.base,
+        "strength": tobacco.strength_level,
+        "origin": tobacco.origin,
         "owned": tobacco.available,
         "stock_g": tobacco.stock_g if store.larder_active() else None,
         "from_larder": store.is_placeholder(tobacco.id),
@@ -135,6 +139,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_grams,
         ws_import_preview,
         ws_import_apply,
+        ws_used_up,
         ws_set_source,
         ws_mix_save,
         ws_mix_delete,
@@ -163,6 +168,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "families": list(FAMILIES),
             "templates": _templates_json(),
             "bases": list(BASES),
+            "strengths": list(STRENGTHS),
         },
     )
 
@@ -186,13 +192,23 @@ def ws_set_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
         vol.Required("notes"): [str],
         vol.Optional("base", default=""): str,
+        vol.Optional("strength", default=""): str,
+        vol.Optional("origin", default=""): vol.All(str, vol.Length(max=40)),
     }
 )
 @websocket_api.require_admin
 @callback
 def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Add a tobacco or change the notes of one."""
-    entry_id = _store(hass).save_entry(msg["brand"], msg["name"], msg["notes"], msg["base"], msg.get("tobacco_id"))
+    entry_id = _store(hass).save_entry(
+        msg["brand"],
+        msg["name"],
+        msg["notes"],
+        msg["base"],
+        msg.get("tobacco_id"),
+        msg["strength"],
+        msg["origin"],
+    )
     connection.send_result(msg["id"], {"id": entry_id})
 
 
@@ -347,6 +363,9 @@ _IMPORT_ITEM = vol.Schema(
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
         vol.Optional("aromas", default=list): vol.All([vol.All(str, vol.Length(max=80))], vol.Length(max=30)),
         vol.Optional("base", default=""): str,
+        vol.Optional("strength", default=""): vol.Any(str, int, None),
+        vol.Optional("origin", default=""): vol.All(vol.Any(str, None), vol.Length(max=80)),
+        vol.Optional("on_stock"): vol.Any(bool, str, int, float, None),
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -359,11 +378,14 @@ _IMPORT_ITEM = vol.Schema(
     }
 )
 @websocket_api.require_admin
-@callback
-def ws_import_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_import_preview(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
     """Compare the import file with what we have; changes nothing."""
     store = _store(hass)
-    plan = plan_import(msg["items"], {t.id: t for t in store.tobaccos()})
+    await async_refresh(hass, store)
+    plan = plan_import(msg["items"], {t.id: t for t in store.tobaccos()}, stock_from_larder=store.larder_active())
     connection.send_result(msg["id"], {"items": plan, "counts": summarize(plan)})
 
 
@@ -377,6 +399,9 @@ def ws_import_preview(hass: HomeAssistant, connection: websocket_api.ActiveConne
                     vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
                     vol.Required("notes"): [str],
                     vol.Optional("base", default=""): str,
+                    vol.Optional("strength", default=""): str,
+                    vol.Optional("origin", default=""): vol.All(str, vol.Length(max=40)),
+                    vol.Optional("on_stock"): vol.Any(bool, None),
                 }
             ],
             vol.Length(max=MAX_IMPORT),
@@ -388,6 +413,46 @@ def ws_import_preview(hass: HomeAssistant, connection: websocket_api.ActiveConne
 def ws_import_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Apply the entries the user ticked."""
     connection.send_result(msg["id"], _store(hass).import_entries(msg["items"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/used_up", vol.Required("tobacco_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A tin is empty: take one pack out of Larder (public action ``larder.take``) or tick the tobacco off.
+
+    Only on an explicit click in the panel. Larder decides about its shopping list itself (per product).
+    """
+    store = _store(hass)
+    await async_refresh(hass, store)
+    tobacco_id = msg["tobacco_id"]
+    if tobacco_id not in {t.id for t in store.tobaccos()}:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
+        return
+    if not store.larder_active():
+        store.set_owned([tobacco_id], False)
+        connection.send_result(msg["id"], {"source": "own"})
+        return
+    line = store.larder_line(tobacco_id)
+    if line is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "not in stock in Larder")
+        return
+    names = [f"{line.brand} {line.product}".strip(), line.product] if line.brand else [line.product]
+    error: Exception | None = None
+    for name in names:
+        try:
+            await hass.services.async_call(
+                "larder", "take", {"product": name, "amount": 1, "outcome": "eaten"}, blocking=True
+            )
+            error = None
+            break
+        except HomeAssistantError as err:
+            error = err
+    if error is not None:
+        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(error))
+        return
+    await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {"source": "larder", "product": line.product})
 
 
 @websocket_api.websocket_command(

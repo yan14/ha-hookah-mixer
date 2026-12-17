@@ -1,0 +1,4 @@
+[
+  {"brand": "Example Brand", "name": "Peach Ice", "aromas": ["Peach", "Ice"], "base": "virginia", "strength": "light", "origin": "Germany", "on_stock": true},
+  {"brand": "Example Brand", "name": "Dark Berry", "aromas": ["Blackberry", "Mint"], "base": "dark", "strength": "strong", "origin": "Turkey", "on_stock": false}
+]

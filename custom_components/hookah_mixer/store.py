@@ -13,6 +13,8 @@ from .engine import (
     BASES,
     Tobacco,
     clean_notes,
+    clean_origin,
+    clean_strength,
     entry_to_tobacco,
     load_catalog,
     match_items,
@@ -20,6 +22,7 @@ from .engine import (
     tobacco_id,
     unmatched_tobacco,
 )
+from .engine.larder import LarderItem
 from .larder_source import LarderSnapshot
 
 STORAGE_VERSION = 1
@@ -62,6 +65,7 @@ class HookahStore:
         self.larder: LarderSnapshot | None = None  # last answer, not saved
         self._placeholders: set[str] = set()
         self._estimates: set[str] = set()  # stock is an upper bound (place = compartment)
+        self._lines: dict[str, list[LarderItem]] = {}  # Larder lines per tobacco id, for "used up"
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Read the dataset (off the event loop) and the saved user data."""
@@ -127,6 +131,8 @@ class HookahStore:
                     items[entry_id],
                     notes=clean_notes(change.get("notes", items[entry_id].notes)),
                     base=base if base in BASES else "",
+                    strength_level=clean_strength(change.get("strength", items[entry_id].strength_level)),
+                    origin=clean_origin(change.get("origin", items[entry_id].origin)),
                 )
         return items
 
@@ -173,6 +179,7 @@ class HookahStore:
             placeholder = unmatched_tobacco(item)
             items.setdefault(placeholder.id, placeholder)
             lines.setdefault(placeholder.id, []).append(item)
+        self._lines = lines
         self._placeholders = {i for i in lines if i not in self._catalog and i not in self.custom}
         known = self.known_places()
         selected = {a for a in self.areas if a in known}
@@ -193,6 +200,14 @@ class HookahStore:
                 stock = None if packs > 0 else 0.0
             result.append(replace(tobacco, stock_g=stock))
         return sorted(result, key=lambda t: t.sort_key)
+
+    def larder_line(self, tobacco_id_: str) -> LarderItem | None:
+        """The Larder product (name and brand as Larder knows it) to take a pack from, if any is in stock."""
+        selected = {a for a in self.areas if a in self.known_places()}
+        for line in self._lines.get(tobacco_id_, ()):
+            if line.amount(selected)[0] > 0:
+                return line
+        return None
 
     def is_placeholder(self, tobacco_id_: str) -> bool:
         """True for a Larder product we have no notes for yet (not saved anywhere)."""
@@ -218,18 +233,34 @@ class HookahStore:
                 (self.owned.add if owned else self.owned.discard)(item)
         self._save()
 
-    def save_entry(self, brand: str, name: str, notes: list[str], base: str, entry_id: str | None = None) -> str:
-        """Add a tobacco or change the notes and base of an existing one; returns its id."""
+    def save_entry(
+        self,
+        brand: str,
+        name: str,
+        notes: list[str],
+        base: str,
+        entry_id: str | None = None,
+        strength: str = "",
+        origin: str = "",
+    ) -> str:
+        """Add a tobacco or change the notes, base, strength and origin of one; returns its id."""
         notes_clean = list(clean_notes(notes))
         base = base if base in BASES else ""
+        extra = {"strength": clean_strength(strength), "origin": clean_origin(origin)}
         if entry_id and entry_id in self._catalog:
-            self.overrides[entry_id] = {"notes": notes_clean, "base": base}
+            self.overrides[entry_id] = {"notes": notes_clean, "base": base, **extra}
             self._save()
             return entry_id
         entry_id = entry_id if entry_id in self.custom else tobacco_id(brand, name)
         if entry_id in self._catalog:
             entry_id = f"custom-{entry_id}"
-        self.custom[entry_id] = {"brand": brand.strip(), "name": name.strip(), "notes": notes_clean, "base": base}
+        self.custom[entry_id] = {
+            "brand": brand.strip(),
+            "name": name.strip(),
+            "notes": notes_clean,
+            "base": base,
+            **extra,
+        }
         self.owned.add(entry_id)
         self._save()
         return entry_id
@@ -238,11 +269,13 @@ class HookahStore:
         """Apply chosen import entries; no tobacco is ever deleted.
 
         New tobaccos become own tobaccos (not put on the shelf). For known ones the notes
-        are replaced by the imported ones (kept when the file has none) and the leaf base
-        is set when given.
+        are replaced by the imported ones (kept when the file has none); leaf base, strength
+        and origin are set when given. ``on_stock`` ticks the tobacco on the own shelf (ignored
+        while the stock comes from Larder).
         """
         by_name = {tobacco_id(t.brand, t.name): t.id for t in self.tobaccos()}
         added = updated = 0
+        stock_on: list[str] = []
         for entry in entries:
             brand, name = str(entry["brand"]).strip(), str(entry["name"]).strip()
             if not name:
@@ -250,26 +283,47 @@ class HookahStore:
             entry_id = by_name.get(tobacco_id(brand, name)) or tobacco_id(brand, name)
             notes = list(clean_notes(entry.get("notes", ())))
             base = entry.get("base") if entry.get("base") in BASES else ""
+            strength, origin = clean_strength(entry.get("strength")), clean_origin(entry.get("origin"))
+            if entry.get("on_stock") is True:
+                stock_on.append(entry_id)
             if entry_id in self._catalog or entry_id in self.custom:
                 if entry_id in self.custom:
                     current = self.custom[entry_id]
                     old_notes, old_base = list(current.get("notes", [])), current.get("base", "")
+                    old_strength, old_origin = current.get("strength", ""), current.get("origin", "")
                 else:
                     current = self.overrides.get(entry_id, {})
                     old_notes = list(current.get("notes", self._catalog[entry_id].notes))
                     old_base = current.get("base", self._catalog[entry_id].base)
-                result = {"notes": notes or old_notes, "base": base or old_base}
+                    old_strength = current.get("strength", self._catalog[entry_id].strength_level)
+                    old_origin = current.get("origin", self._catalog[entry_id].origin)
+                result = {
+                    "notes": notes or old_notes,
+                    "base": base or old_base,
+                    "strength": strength or old_strength,
+                    "origin": origin or old_origin,
+                }
                 if entry_id in self.custom:
                     self.custom[entry_id] = {**self.custom[entry_id], **result}
                 else:
                     self.overrides[entry_id] = result
                 updated += 1
             else:
-                self.custom[entry_id] = {"brand": brand, "name": name, "notes": notes, "base": base}
+                self.custom[entry_id] = {
+                    "brand": brand,
+                    "name": name,
+                    "notes": notes,
+                    "base": base,
+                    "strength": strength,
+                    "origin": origin,
+                }
                 added += 1
-        if added or updated:
+        if stock_on and not self.larder_active():
+            self.owned.update(stock_on)
+        if added or updated or stock_on:
             self._save()
-        return {"added": added, "updated": updated}
+        stocked = len(stock_on) if not self.larder_active() else 0
+        return {"added": added, "updated": updated, "stocked": stocked}
 
     def delete_entry(self, entry_id: str) -> bool:
         """Remove an own tobacco, or undo the changes made to a dataset tobacco."""
