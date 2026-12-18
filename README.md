@@ -4,7 +4,7 @@
 
 A Home Assistant integration that helps you mix hookah tobacco: pick a flavour and see what goes well with it, let it put together a surprise mix, and get the grams for your bowl. It is an add-on for [Home Assistant Larder](https://github.com/yan14/ha-larder), which keeps your stock and shopping list.
 
-> **Status: early release (0.12.0).** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
+> **Status: early release (0.13.0).** The mixing core and a first dashboard (sidebar panel "Mixmaker", admins only) are in place. Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
 
 ## What it will do
 
@@ -13,6 +13,7 @@ A Home Assistant integration that helps you mix hookah tobacco: pick a flavour a
 - **Repeated flavours:** if two tobaccos of a mix bring the same flavour (peach twice, say), the mix card says so, the fit score drops, mix and match avoids it and the shares are a bit smaller for the repeat. Cooling flavours, vanilla and cream may repeat.
 - **Recipe templates:** fixed mix patterns like cocktail specs: Sour, Dessert, Long drink and Berry bowl. A template names roles (base, partner, accent, fresh finish) and a taste direction; mix and match fills it from your shelf. Pick one on the Mixer tab or let the mixer choose.
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.
+- **Heads and pods:** save profiles with the grams per piece (a bowl, or a pod of about 12 g) and how many pieces you usually use. Two identical pods give a 24 g mix: pick the profile and the count and the grams are filled in. One profile can be the default. Further rounds (a second head, guests) add up, and the amounts per tobacco cover the whole session.
 - **My mixes:** press "Mixed" on a mix you made, rate it with stars or mark it as a favourite, and open it again later. Mixes you throw away are not listed. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
 - **Dashboard:** follows your Home Assistant theme (light and dark), works from phone to desktop widths and shows its own menu button on phones to open the sidebar.
 - **Picker:** brand tiles, one search field (name, brand, flavour in German or English) and filters (category, leaf, flavour, only my shelf) on the Shelf tab and when you choose a tobacco in the mixer. The filters are remembered in your browser.

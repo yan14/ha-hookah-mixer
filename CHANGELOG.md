@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 - 2026-12-18
+
+- Head and pod profiles: name, grams per piece and a usual count (two identical pods of 12 g give a 24 g mix). Profiles are managed on the mix card ("Heads and pods"), one can be the default and is used on start. Choosing a profile and a count fills in the grams; typing grams by hand still works (#24).
+- Guest mode: "Another round" adds further rounds (profile and count each, up to 8). The amounts per tobacco cover all rounds together; the total is shown under the rounds. Saved mixes keep the amount of the first round (#25).
+- New admin commands `hookah_mixer/head_save` and `hookah_mixer/head_delete`; `state` returns the profiles in `heads`.
+
 ## 0.12.0 - 2026-12-17
 
 - Saved mixes can have an optional name (up to 60 characters) and a note (up to 300): fields under the rating in the mixer, shown in "My mixes", searchable there with a new search field. A named or annotated mix is never dropped when the history is trimmed (#17).
