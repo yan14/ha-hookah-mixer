@@ -138,3 +138,32 @@ def test_mix_name_and_note_in_the_panel() -> None:
     source = PANEL.read_text(encoding="utf-8")
     assert 'id="mname"' in source and 'id="mnote"' in source and 'id="mq"' in source
     assert source.count("mxName:") == 2 and source.count("mxNote:") == 2 and source.count("mxSearch:") == 2
+
+
+def test_round_and_session_grams() -> None:
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = PANEL.read_text(encoding="utf-8")
+    func = source[source.index("function roundGrams") : source.index("// ---- import files")]
+    script = (
+        func
+        + "const pod={grams:12};const bowl={grams:18.5};"
+        + "console.log(JSON.stringify([roundGrams(pod,2),roundGrams(pod,1),roundGrams(bowl,3),roundGrams(null,2),roundGrams(pod,0),"
+        + "roundGrams(pod,99),sessionGrams([{g:24},{g:12}]),sessionGrams([{g:300},{g:300}]),sessionGrams([{g:0}]),sessionGrams([{g:'x'},{g:18.5}])]));"
+    )
+    out = json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert out == [24, 12, 55.5, 0, 12, 120, 36, 500, 1, 18.5]
+
+
+def test_head_profiles_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in ('"head_save"', '"head_delete"', 'data-a="addRound"', "headsToggle", "sessionGrams(s.rounds)"):
+        assert needle in source
+    assert 'id="total"' not in source  # replaced by the round rows

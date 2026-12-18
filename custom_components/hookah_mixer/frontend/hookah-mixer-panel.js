@@ -26,6 +26,12 @@ const TEXT = {
     onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
     score: "Passung", mix: "Dein Mix", grams: "Gramm gesamt", perTobacco: "Menge je Tabak",
     share: "Anteil %", resetShares: "Anteile zurücksetzen", g: "g",
+    headCustom: "Eigene Menge", headCount: "Anzahl", headManage: "Köpfe und Pods", headsTitle: "Köpfe und Pods",
+    headsHint: "Gramm pro Stück und wie viele du meist nutzt. Zwei gleiche Pods ergeben zum Beispiel einen Mix in doppelter Menge.",
+    headsNone: "Noch kein Profil. Lege zum Beispiel einen Pod mit 12 g an.", headNew: "Neues Profil", headName: "Name",
+    headGrams: "Gramm pro Stück", headDefault: "Standard", headDefaultSet: "Standardprofil",
+    roundN: "Runde", roundAdd: "Weitere Runde", roundDel: "Runde entfernen", roundsTotal: "Gesamt", roundsWord: "Runden",
+    roundGrams: "Gramm", sessionHint: "Die Mengen je Tabak gelten für alle Runden zusammen.",
     emptyShelf: "Dein Regal ist leer. Markiere im Reiter „Regal“, was du zuhause hast.",
     shelfHint: "Hier pflegst du, was du hast und welche Noten ein Tabak hat.",
     have: "Habe ich", markAll: "Alle markieren", markNone: "Keine markieren", newTobacco: "Neuer Tabak",
@@ -99,6 +105,12 @@ const TEXT = {
     onlyShelf: "My shelf only", add: "Add", remove: "Remove",
     score: "Match", mix: "Your mix", grams: "Total grams", perTobacco: "Amount per tobacco",
     share: "Share %", resetShares: "Reset shares", g: "g",
+    headCustom: "Own amount", headCount: "Count", headManage: "Heads and pods", headsTitle: "Heads and pods",
+    headsHint: "Grams per piece and how many you usually use. Two identical pods give a mix of double the amount, for example.",
+    headsNone: "No profile yet. Add a pod with 12 g, for example.", headNew: "New profile", headName: "Name",
+    headGrams: "Grams per piece", headDefault: "Default", headDefaultSet: "Default profile",
+    roundN: "Round", roundAdd: "Another round", roundDel: "Remove round", roundsTotal: "Total", roundsWord: "rounds",
+    roundGrams: "Grams", sessionHint: "The amounts per tobacco cover all rounds together.",
     emptyShelf: "Your shelf is empty. Tick what you own in the Shelf tab.",
     shelfHint: "Manage what you own and which notes a tobacco has.",
     have: "Own it", markAll: "Tick all", markNone: "Untick all", newTobacco: "New tobacco",
@@ -172,6 +184,19 @@ function rebalanceShares(shares, index, value) {
   const order = raw.map((_, i) => i).filter((i) => i !== index).sort((a, b) => (raw[b] - out[b]) - (raw[a] - out[a]) || a - b);
   for (let k = 0; diff > 0; k = (k + 1) % order.length) { out[order[k]] += 1; diff -= 1; }
   return out.map((x) => x / 10);
+}
+
+// Grams of one round: grams per piece of a head profile times the number of pieces (two identical pods = 24 g).
+function roundGrams(head, count) {
+  if (!head) return 0;
+  const n = Math.max(1, Math.min(10, Math.round(Number(count) || 1)));
+  return Math.round(Number(head.grams) * n * 10) / 10;
+}
+
+// All rounds of a session added up, within what the server accepts (1 to 500 g).
+function sessionGrams(rounds) {
+  const sum = rounds.reduce((a, r) => a + (Number(r.g) || 0), 0);
+  return Math.max(1, Math.min(500, Math.round(sum * 10) / 10));
 }
 
 // ---- import files: JSON, CSV and XML are turned into the same list of plain entries ----
@@ -386,7 +411,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._narrow = false;
     this._s = {
-      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, shares: null, grams: null,
+      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, shares: null, grams: null,
       onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
@@ -464,6 +489,7 @@ class HookahMixerPanel extends HTMLElement {
       this._by = Object.fromEntries(d.tobaccos.map((t) => [t.id, t]));
       this._note = Object.fromEntries(d.notes.map((n) => [n.key, n]));
       this._s.selected = this._s.selected.filter((id) => this._by[id]);
+      this._initHeads();
     } catch (err) {
       this._s.error = true;
     }
@@ -484,7 +510,7 @@ class HookahMixerPanel extends HTMLElement {
     if (s.selected.length >= 2) {
       try {
         const g = await this._ws("grams", {
-          ids: s.selected, total_g: Number(s.total) || 20,
+          ids: s.selected, total_g: sessionGrams(s.rounds),
           ...(s.shares && s.shares.length === s.selected.length ? { shares: s.shares } : {}),
         });
         s.grams = g.grams;
@@ -535,6 +561,14 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "edit") { s.editing = this._editState(this._by[id]); this._render(); }
     else if (a === "new") { s.editing = { id: null, brand: "", name: "", notes: [], base: "virginia", strength: "", origin: "", own: true }; this._render(); }
     else if (a === "cancel") { s.editing = null; this._render(); }
+    else if (a === "addRound") { if (s.rounds.length < 8) { const h = this._head(s.rounds[0].headId); s.rounds.push({ headId: h ? h.id : null, count: s.rounds[0].count, g: s.rounds[0].g }); this._refresh(); } }
+    else if (a === "delRound") { s.rounds.splice(Number(el.dataset.i), 1); this._syncTotal(); this._refresh(); }
+    else if (a === "headsToggle") { s.headsEdit = !s.headsEdit; s.headDraft = null; s.headMsg = ""; this._render(); }
+    else if (a === "headNew") { s.headDraft = { id: null, name: "", grams: 12, count: 1, default: !(s.data.heads || []).length }; this._render(); }
+    else if (a === "headEdit") { const h = this._head(id); if (h) { s.headDraft = { ...h }; this._render(); } }
+    else if (a === "headCancel") { s.headDraft = null; this._render(); }
+    else if (a === "headSave") this._headSave();
+    else if (a === "headDel") this._headDelete(id);
     else if (a === "usedUp") this._usedUp(id);
     else if (a === "note") {
       const k = el.dataset.k, n = s.editing.notes;
@@ -549,7 +583,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "mixed") this._saveMix(s.selected, { mixed: true }, s.shares, s.total);
     else if (a === "openMix") {
       const m = (s.data.mixes || []).find((x) => x.key === el.dataset.k);
-      if (m) { s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; if (m.total_g) s.total = m.total_g; s.tab = "mix"; s.matchMsg = ""; this._refresh(); }
+      if (m) { s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; if (m.total_g) this._setTotal(m.total_g); s.tab = "mix"; s.matchMsg = ""; this._refresh(); }
     }
     else if (a === "delMix") this._ws("mix_delete", { key: el.dataset.k }).then(() => this._reloadMixes());
     else if (a === "impPick") this.shadowRoot.getElementById("impfile")?.click();
@@ -562,6 +596,132 @@ class HookahMixerPanel extends HTMLElement {
   _keyIds(key) {
     const m = (this._s.data.mixes || []).find((x) => x.key === key);
     return m ? m.ids : key === this._mixKey(this._s.selected) ? this._s.selected : [];
+  }
+
+  // ---- head and pod profiles, rounds of a session ----
+  _head(id) { return (this._s.data.heads || []).find((h) => h.id === id) || null; }
+
+  // the amount of the first round is what a single mix uses (and what gets saved with a mix)
+  _syncTotal() {
+    const s = this._s;
+    if (!s.rounds.length) s.rounds = [{ headId: null, count: 1, g: 20 }];
+    s.total = s.rounds[0].g;
+  }
+
+  _setTotal(g) {
+    this._s.rounds = [{ headId: null, count: 1, g: Math.max(1, Math.min(500, Number(g) || 20)) }];
+    this._syncTotal();
+  }
+
+  // first start: the default profile is used; later changes of the list keep the rounds consistent
+  _initHeads() {
+    const s = this._s;
+    if (!this._headsInit) {
+      this._headsInit = true;
+      const d = (s.data.heads || []).find((h) => h.default);
+      if (d) s.rounds = [{ headId: d.id, count: d.count, g: roundGrams(d, d.count) }];
+    }
+    this._fixRounds();
+  }
+
+  _fixRounds() {
+    const s = this._s;
+    for (const r of s.rounds) {
+      if (!r.headId) continue;
+      const h = this._head(r.headId);
+      if (h) r.g = roundGrams(h, r.count);
+      else r.headId = null; // the profile is gone: the amount stays as a own amount
+    }
+    this._syncTotal();
+  }
+
+  _roundChange(t) {
+    const s = this._s, r = s.rounds[Number(t.dataset.i)];
+    if (!r) return;
+    if (t.dataset.a === "rhead") {
+      const h = this._head(t.value);
+      r.headId = h ? h.id : null;
+      if (h) { r.count = h.count; r.g = roundGrams(h, r.count); }
+    } else if (t.dataset.a === "rcount") {
+      r.count = Math.max(1, Math.min(10, Math.round(Number(t.value) || 1)));
+      const h = this._head(r.headId);
+      if (h) r.g = roundGrams(h, r.count);
+    } else {
+      r.g = Math.max(1, Math.min(500, Number(t.value) || 20));
+      r.headId = null; // typed by hand: an own amount
+    }
+    this._syncTotal();
+    this._refresh();
+  }
+
+  _draftChange(t) {
+    const d = this._s.headDraft;
+    if (!d) return;
+    if (t.dataset.f === "grams") d.grams = Math.max(0.5, Math.min(200, Number(t.value) || 12));
+    else if (t.dataset.f === "count") d.count = Math.max(1, Math.min(10, Math.round(Number(t.value) || 1)));
+    else if (t.dataset.f === "default") d.default = t.checked;
+    this._render();
+  }
+
+  async _headSave() {
+    const s = this._s, d = s.headDraft;
+    if (!d || !String(d.name || "").trim()) return;
+    try {
+      const r = await this._ws("head_save", {
+        ...(d.id ? { head_id: d.id } : {}), name: d.name, grams: d.grams, count: d.count, default: !!d.default,
+      });
+      s.data.heads = r.heads;
+      s.headDraft = null;
+      this._fixRounds();
+      this._refresh();
+    } catch (err) { s.headMsg = this._t.error || "Error"; this._render(); }
+  }
+
+  async _headDelete(id) {
+    const s = this._s;
+    try {
+      const r = await this._ws("head_delete", { head_id: id });
+      s.data.heads = r.heads;
+      s.headDraft = null;
+      this._fixRounds();
+      this._refresh();
+    } catch (err) { s.headMsg = this._t.error || "Error"; this._render(); }
+  }
+
+  // one line per round: profile, count, grams
+  _roundRows() {
+    const s = this._s, t = this._t, heads = s.data.heads || [], many = s.rounds.length > 1;
+    const rows = s.rounds.map((r, i) => {
+      const opts = [`<option value="">${esc(t.headCustom)}</option>`, ...heads.map((h) => `<option value="${esc(h.id)}" ${h.id === r.headId ? "selected" : ""}>${esc(h.name)} · ${esc(h.grams)} ${esc(t.g)}</option>`)].join("");
+      return `<div class="row" style="margin:8px 0 0">
+        ${many ? `<span class="muted">${esc(t.roundN)} ${i + 1}</span>` : ""}
+        ${i > 0 ? `<button class="btn sec" data-a="delRound" data-i="${i}" title="${esc(t.roundDel)}" aria-label="${esc(t.roundDel)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}
+        ${heads.length ? `<select data-a="rhead" data-i="${i}" aria-label="${esc(t.headsTitle)}">${opts}</select>` : ""}
+        ${r.headId ? `<label class="muted">${esc(t.headCount)} <input type="number" min="1" max="10" step="1" data-a="rcount" data-i="${i}" value="${esc(r.count)}"></label>` : ""}
+        <label>${esc(many ? t.roundGrams : t.grams)} <input type="number" min="1" max="500" step="1" data-a="rg" data-i="${i}" value="${esc(r.g)}"></label>
+      </div>`;
+    }).join("");
+    const total = many ? `<p class="muted" style="margin:8px 0 0"><b>${esc(t.roundsTotal)}: ${esc(sessionGrams(s.rounds))} ${esc(t.g)}</b> · ${s.rounds.length} ${esc(t.roundsWord)}. ${esc(t.sessionHint)}</p>` : "";
+    return rows + total;
+  }
+
+  _headsEditor() {
+    const s = this._s, t = this._t, heads = s.data.heads || [], d = s.headDraft;
+    const list = heads.length ? heads.map((h) => `<div class="item"><div class="main"><div class="t">${esc(h.name)}${h.default ? ` <span class="chip">${esc(t.headDefaultSet)}</span>` : ""}</div>
+        <div class="b">${esc(h.grams)} ${esc(t.g)} × ${esc(h.count)}</div></div>
+        <div class="act"><button class="btn sec" data-a="headEdit" data-id="${esc(h.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
+        <button class="btn danger" data-a="headDel" data-id="${esc(h.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div></div>`).join("")
+      : `<p class="muted">${esc(t.headsNone)}</p>`;
+    const form = d ? `<div style="margin-top:10px"><div class="row">
+        <label class="muted">${esc(t.headName)} <input type="text" data-a="hdraft" data-f="name" maxlength="40" value="${esc(d.name)}"></label>
+        <label class="muted">${esc(t.headGrams)} <input type="number" min="0.5" max="200" step="0.5" data-a="hdraft" data-f="grams" value="${esc(d.grams)}"></label>
+        <label class="muted">${esc(t.headCount)} <input type="number" min="1" max="10" step="1" data-a="hdraft" data-f="count" value="${esc(d.count)}"></label>
+        <label class="muted"><input type="checkbox" data-a="hdraft" data-f="default" ${d.default ? "checked" : ""}> ${esc(t.headDefault)}</label></div>
+        <div class="row" style="margin-top:8px"><button class="btn" data-a="headSave"><ha-icon icon="mdi:check"></ha-icon>${esc(t.save)}</button>
+        <button class="btn sec" data-a="headCancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button></div></div>`
+      : `<div class="row" style="margin-top:8px"><button class="btn" data-a="headNew"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.headNew)}</button></div>`;
+    return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--mx-line)"><h3 style="margin:0 0 4px">${esc(t.headsTitle)}</h3>
+      <p class="muted" style="margin:0 0 6px">${esc(t.headsHint)}</p>${s.headMsg ? `<div class="warn">${esc(s.headMsg)}</div>` : ""}${list}${form}</div>`;
   }
 
   _rateClick(el) {
@@ -584,6 +744,7 @@ class HookahMixerPanel extends HTMLElement {
     if (id === "pq-mix" || id === "pq-shelf") {
       const f = s.f[id.slice(3)]; f.q = e.target.value; f.limit = 60; this._render(id);
     }
+    else if (e.target.dataset.a === "hdraft" && e.target.dataset.f === "name") { if (s.headDraft) s.headDraft.name = e.target.value; }
     else if (id === "ebrand") s.editing.brand = e.target.value;
     else if (id === "ename") s.editing.name = e.target.value;
     else if (id === "eorigin") s.editing.origin = e.target.value;
@@ -593,7 +754,8 @@ class HookahMixerPanel extends HTMLElement {
 
   _onChange(e) {
     const t = e.target, s = this._s;
-    if (t.id === "total") { s.total = Math.max(1, Math.min(500, Number(t.value) || 20)); this._refresh(); }
+    if (t.dataset.a === "rhead" || t.dataset.a === "rcount" || t.dataset.a === "rg") this._roundChange(t);
+    else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.id === "size") { s.size = Number(t.value); }
     else if (t.id === "tpl") { s.template = t.value; this._render(); }
     else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._render(); }
@@ -994,8 +1156,12 @@ class HookahMixerPanel extends HTMLElement {
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${this._nameBar(s.selected)}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
-        <div class="row" style="margin:10px 0 0"><label>${esc(t.grams)} <input type="number" id="total" min="1" max="500" step="1" value="${esc(s.total)}"></label>
-          <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.resetShares)}</button></div>
+        ${this._roundRows()}
+        <div class="row" style="margin:10px 0 0">
+          <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.resetShares)}</button>
+          ${s.rounds.length < 8 ? `<button class="btn sec" data-a="addRound"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.roundAdd)}</button>` : ""}
+          <button class="btn sec" data-a="headsToggle" aria-expanded="${s.headsEdit ? "true" : "false"}"><ha-icon icon="mdi:cog-outline"></ha-icon>${esc(t.headManage)}</button></div>
+        ${s.headsEdit ? this._headsEditor() : ""}
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}
         <div class="head"><span>${esc(t.perTobacco)}</span><span>${esc(t.share)}</span><span></span></div>${rows}
         <div style="margin-top:10px">${pairs}</div>

@@ -494,3 +494,39 @@ async def test_mix_name_and_note(hass, hass_ws_client, ready) -> None:
     assert (await call(client, "state"))["result"]["mixes"][0]["note"] == ""
     too_long = await call(client, "mix_save", ids=ids, name="x" * 61)
     assert not too_long["success"]
+
+
+async def test_head_profiles(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    assert (await call(client, "state"))["result"]["heads"] == []
+
+    first = (await call(client, "head_save", name="  Example   pod ", grams=12, count=2))["result"]["head"]
+    assert first["name"] == "Example pod" and first["grams"] == 12 and first["count"] == 2
+    assert first["default"] is True  # the first profile becomes the default
+
+    bowl = (await call(client, "head_save", name="Bowl", grams=18.46, default=True))["result"]
+    assert bowl["head"]["grams"] == 18.5 and bowl["head"]["count"] == 1
+    defaults = [h["id"] for h in bowl["heads"] if h["default"]]
+    assert defaults == [bowl["head"]["id"]]
+
+    changed = (await call(client, "head_save", head_id=first["id"], name="Example pod", grams=11.5, count=3))["result"]
+    assert len(changed["heads"]) == 2 and changed["head"]["grams"] == 11.5
+
+    # the profiles are part of the state
+    state = (await call(client, "state"))["result"]
+    assert [h["name"] for h in state["heads"]] == ["Example pod", "Bowl"]
+
+    left = (await call(client, "head_delete", head_id=bowl["head"]["id"]))["result"]["heads"]
+    assert [h["default"] for h in left] == [True]  # a default is always kept
+    assert (await call(client, "head_delete", head_id="nope"))["success"] is False
+
+
+async def test_head_profile_limits(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    assert (await call(client, "head_save", name="X", grams=0))["success"] is False
+    assert (await call(client, "head_save", name="X", grams=500))["success"] is False
+    assert (await call(client, "head_save", name="X", grams=10, count=11))["success"] is False
+    assert (await call(client, "head_save", name="   ", grams=10))["success"] is False
+    for i in range(12):
+        assert (await call(client, "head_save", name=f"Head {i}", grams=10))["success"]
+    assert (await call(client, "head_save", name="One too many", grams=10))["success"] is False

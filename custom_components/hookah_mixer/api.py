@@ -143,6 +143,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_set_source,
         ws_mix_save,
         ws_mix_delete,
+        ws_head_save,
+        ws_head_delete,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -165,6 +167,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
             ],
             "mixes": _mixes_json(store),
+            "heads": store.heads,
             "families": list(FAMILIES),
             "templates": _templates_json(),
             "bases": list(BASES),
@@ -515,3 +518,40 @@ def ws_mix_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
         return
     connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/head_save",
+        vol.Optional("head_id"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Required("grams"): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=200)),
+        vol.Optional("count", default=1): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
+        vol.Optional("default", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_head_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add or change a bowl / pod profile (grams per piece and how many pieces are usually used)."""
+    store = _store(hass)
+    if not msg["name"].strip():
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Name is empty")
+        return
+    head = store.save_head(msg.get("head_id"), msg["name"], msg["grams"], msg["count"], msg["default"])
+    if head is None:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Too many head profiles")
+        return
+    connection.send_result(msg["id"], {"head": head, "heads": store.heads})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/head_delete", vol.Required("head_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_head_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove a bowl / pod profile."""
+    store = _store(hass)
+    if not store.delete_head(msg["head_id"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
+        return
+    connection.send_result(msg["id"], {"heads": store.heads})

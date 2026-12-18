@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import Any
+import uuid
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -31,6 +32,9 @@ MAX_RECENT = 20
 MAX_MIXES = 100  # saved mixes; unrated ones that are not favourites (and have no name or note) drop out first
 MAX_NAME = 60
 MAX_NOTE = 300
+MAX_HEADS = 12
+MAX_HEAD_NAME = 40
+MAX_HEAD_COUNT = 10
 
 
 def mix_key(ids: list[str]) -> str:
@@ -63,6 +67,7 @@ class HookahStore:
         self.custom: dict[str, dict[str, Any]] = {}
         self.overrides: dict[str, dict[str, Any]] = {}
         self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
+        self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
         self.recent: list[list[str]] = []  # generated mixes, newest first; only to avoid repeats, never shown
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
@@ -104,6 +109,7 @@ class HookahStore:
         for kept in sorted(legacy, key=lambda m: m["ts"]):
             self.recent.insert(0, kept["ids"])
         del self.recent[MAX_RECENT:]
+        self.heads = self._clean_heads(data.get("heads", []))
         settings = data.get("settings", {})
         self.use_larder = bool(settings.get("use_larder", True))
         self.areas = [str(a) for a in settings.get("areas", [])]
@@ -116,6 +122,7 @@ class HookahStore:
                 "overrides": self.overrides,
                 "mixes": list(self.mixes.values()),
                 "recent": self.recent,
+                "heads": self.heads,
                 "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
             1,
@@ -392,6 +399,75 @@ class HookahStore:
         self._prune_mixes()
         self._save()
         return entry
+
+    @staticmethod
+    def _clean_heads(raw: Any) -> list[dict[str, Any]]:
+        """Read the saved head profiles; drop what is unusable and keep exactly one default."""
+        heads: list[dict[str, Any]] = []
+        for item in raw if isinstance(raw, list) else []:
+            if not isinstance(item, dict):
+                continue
+            try:
+                grams = round(float(item.get("grams")), 1)
+                count = int(item.get("count") or 1)
+            except (TypeError, ValueError):
+                continue
+            name = " ".join(str(item.get("name") or "").split())[:MAX_HEAD_NAME]
+            if not name or not 0 < grams <= 200:
+                continue
+            heads.append(
+                {
+                    "id": str(item.get("id") or uuid.uuid4().hex[:8]),
+                    "name": name,
+                    "grams": grams,
+                    "count": max(1, min(MAX_HEAD_COUNT, count)),
+                    "default": bool(item.get("default")),
+                }
+            )
+        heads = heads[:MAX_HEADS]
+        if heads and not any(h["default"] for h in heads):
+            heads[0]["default"] = True
+        seen = False
+        for h in heads:  # more than one default: the first one wins
+            if h["default"] and seen:
+                h["default"] = False
+            seen = seen or h["default"]
+        return heads
+
+    def save_head(
+        self, head_id: str | None, name: str, grams: float, count: int, default: bool
+    ) -> dict[str, Any] | None:
+        """Add or change a head profile; None when the list is full."""
+        entry = {
+            "id": head_id or uuid.uuid4().hex[:8],
+            "name": " ".join(name.split())[:MAX_HEAD_NAME],
+            "grams": round(float(grams), 1),
+            "count": max(1, min(MAX_HEAD_COUNT, int(count))),
+            "default": default,
+        }
+        for i, h in enumerate(self.heads):
+            if h["id"] == entry["id"]:
+                self.heads[i] = entry
+                break
+        else:
+            if len(self.heads) >= MAX_HEADS:
+                return None
+            self.heads.append(entry)
+        if default:
+            for h in self.heads:
+                h["default"] = h["id"] == entry["id"]
+        self.heads = self._clean_heads(self.heads)
+        self._save()
+        return next(h for h in self.heads if h["id"] == entry["id"])
+
+    def delete_head(self, head_id: str) -> bool:
+        """Remove a head profile."""
+        kept = [h for h in self.heads if h["id"] != head_id]
+        if len(kept) == len(self.heads):
+            return False
+        self.heads = self._clean_heads(kept)
+        self._save()
+        return True
 
     def delete_mix(self, key: str) -> bool:
         """Remove a mix from the history."""
