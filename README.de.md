@@ -4,7 +4,7 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Version (0.13.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Stand: frühe Version (0.14.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
 ## Was sie können wird
 
@@ -23,6 +23,8 @@ Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und
 - **Import:** Im Reiter Regal kannst du eine JSON-, CSV- oder XML-Datei einlesen mit `brand`, `name`, `aromas` (deutsch oder englisch) und optional `base`, `strength` (light/medium/strong), `origin` und `on_stock` (kommt ins eigene Regal). Vor jeder Änderung siehst du eine Vorschau: was neu ist, was von deinen Daten abweicht (neue Noten grün, wegfallende rot; ein Tabak wird nie gelöscht) und was gleich ist (dann passiert nichts). Pro Tabak entscheidest du mit einem Haken. Importierte Tabake liegen nur in deinem Home Assistant und verlassen ihn nicht. Die Formate mit Beispielen stehen in [docs/import.md](docs/import.md) (englisch).
 - **Stärke und Herkunft:** zwei optionale Felder pro Tabak (Editor, Import), mit Filtern und Sortierung in der Auswahl. Sie sind nur Information und ändern die Bewertung nicht.
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
+- **Dein Geschmack und Ersatz:** „Meine Mixe“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
+- **Profile:** Der Eintrag „Mehr“ in der unteren Leiste öffnet die Profile-Seite für deine Köpfe und Pods.
 
 ## Screenshots
 

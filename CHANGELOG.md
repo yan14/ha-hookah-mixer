@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 - 2026-12-19
+
+- Taste profile: "My mixes" starts with a card "Your taste" that shows which flavour notes you like and like less, as bars, from your rated mixes (three stars are neutral, a favourite without stars counts as five). A note seen in many good mixes ranks above one seen once (#27).
+- Stand-ins: a saved mix with a tobacco that is not on your shelf shows "Find a stand-in". It offers up to three tobaccos from your shelf that are similar (notes, families, leaf base) and still fit the rest of the mix; "Swap" opens the mix in the mixer with the stand-in at the same place, shares and grams unchanged (#28).
+- New "More" entry in the bottom bar with a menu; its first entry "Profiles" is a screen to add, change and delete the head and pod profiles and to set the default. The editor on the mix card stays as a shortcut (#33).
+- New admin command `hookah_mixer/substitutes`; `state`, `mix_save` and `mix_delete` return the taste profile in `taste`.
+
 ## 0.13.0 - 2026-12-18
 
 - Head and pod profiles: name, grams per piece and a usual count (two identical pods of 12 g give a 24 g mix). Profiles are managed on the mix card ("Heads and pods"), one can be the default and is used on start. Choosing a profile and a count fills in the grams; typing grams by hand still works (#24).
