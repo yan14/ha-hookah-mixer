@@ -30,8 +30,10 @@ from .engine import (
     plan_import,
     split_grams,
     stock_shortages,
+    substitutes,
     suggest,
     summarize,
+    taste_profile,
 )
 from .larder_source import async_refresh
 from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
@@ -85,6 +87,18 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
 
 def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
     return [{"key": mix_key(m["ids"]), **m} for m in store.history()]
+
+
+def _taste_json(store: HookahStore) -> dict[str, Any]:
+    """Liked and disliked flavour notes from the rated mixes."""
+    ratings = store.ratings()
+    notes_of = {t.id: t.notes for t in store.tobaccos()}
+    liked, disliked = taste_profile(ratings, notes_of)
+    return {
+        "rated": len(ratings),
+        "liked": [{"note": t.note, "score": t.score, "mixes": t.mixes} for t in liked],
+        "disliked": [{"note": t.note, "score": t.score, "mixes": t.mixes} for t in disliked],
+    }
 
 
 def _reasons_json(reasons: Any) -> list[dict[str, Any]]:
@@ -145,6 +159,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_delete,
         ws_head_save,
         ws_head_delete,
+        ws_substitutes,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -168,6 +183,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             ],
             "mixes": _mixes_json(store),
             "heads": store.heads,
+            "taste": _taste_json(store),
             "families": list(FAMILIES),
             "templates": _templates_json(),
             "bases": list(BASES),
@@ -506,7 +522,7 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         name=msg.get("name"),
         note=msg.get("note"),
     )
-    connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}})
+    connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}, "taste": _taste_json(store)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mix_delete", vol.Required("key"): str})
@@ -514,10 +530,11 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
 @callback
 def ws_mix_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Remove a mix from the history."""
-    if not _store(hass).delete_mix(msg["key"]):
+    store = _store(hass)
+    if not store.delete_mix(msg["key"]):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
         return
-    connection.send_result(msg["id"], {})
+    connection.send_result(msg["id"], {"taste": _taste_json(store)})
 
 
 @websocket_api.websocket_command(
@@ -555,3 +572,40 @@ def ws_head_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
         return
     connection.send_result(msg["id"], {"heads": store.heads})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/substitutes",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("missing"): str,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Stand-ins from the shelf for one tobacco of a mix that is missing."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["ids"])
+    if chosen is None or msg["missing"] not in msg["ids"]:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    missing = next(t for t in chosen if t.id == msg["missing"])
+    others = [t for t in chosen if t.id != missing.id]
+    found = substitutes(missing, others, store.tobaccos(), ratings=store.ratings())
+    connection.send_result(
+        msg["id"],
+        {
+            "missing": missing.id,
+            "substitutes": [
+                {
+                    "id": s.tobacco.id,
+                    "score": s.score,
+                    "similarity": s.similarity,
+                    "reasons": _reasons_json(s.reasons),
+                }
+                for s in found
+            ],
+        },
+    )

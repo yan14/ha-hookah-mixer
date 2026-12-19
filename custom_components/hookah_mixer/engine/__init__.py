@@ -19,8 +19,9 @@ from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
 from .structure import assign_roles, balance, role_shares
+from .substitute import Substitute, similarity, substitutes
 from .suggest import Suggestion, suggest
-from .taste import Ratings, taste_bonus, taste_factor
+from .taste import Ratings, TasteNote, taste_bonus, taste_factor, taste_profile
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name, repeated_notes
 from .templates import TEMPLATES, Template, fill_template, mix_from_template
 
@@ -69,6 +70,11 @@ __all__ = [
     "split_grams",
     "stock_shortages",
     "suggest",
+    "Substitute",
+    "similarity",
+    "substitutes",
+    "TasteNote",
+    "taste_profile",
     "summarize",
     "unmatched_tobacco",
     "tobacco_id",

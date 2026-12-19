@@ -26,6 +26,13 @@ const TEXT = {
     onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
     score: "Passung", mix: "Dein Mix", grams: "Gramm gesamt", perTobacco: "Menge je Tabak",
     share: "Anteil %", resetShares: "Anteile zurücksetzen", g: "g",
+    tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
+    profilesIntro: "Köpfe und Pods mit Gramm pro Stück und üblicher Anzahl. Im Mixer wählst du ein Profil und die Gramm werden eingetragen.",
+    tasteTitle: "Dein Geschmack", tasteLiked: "Magst du", tasteDisliked: "Magst du weniger",
+    tasteHint: "Aus deinen bewerteten Mixen: drei Sterne sind neutral, ein Favorit ohne Sterne zählt wie fünf.",
+    tasteFew: "Bewerte ein paar Mixe, dann zeigt sich hier dein Geschmack.", tasteRated: "bewertete Mixe",
+    subMissing: "fehlt im Regal", subFind: "Ersatz suchen", subNone: "Kein passender Ersatz im Regal.", subSwap: "Tauschen",
+    subFit: "Passung", subSim: "Ähnlichkeit", subOpened: "Mit Ersatz geöffnet. Speichere ihn als neuen Mix, wenn er dir gefällt.",
     headCustom: "Eigene Menge", headCount: "Anzahl", headManage: "Köpfe und Pods", headsTitle: "Köpfe und Pods",
     headsHint: "Gramm pro Stück und wie viele du meist nutzt. Zwei gleiche Pods ergeben zum Beispiel einen Mix in doppelter Menge.",
     headsNone: "Noch kein Profil. Lege zum Beispiel einen Pod mit 12 g an.", headNew: "Neues Profil", headName: "Name",
@@ -105,6 +112,13 @@ const TEXT = {
     onlyShelf: "My shelf only", add: "Add", remove: "Remove",
     score: "Match", mix: "Your mix", grams: "Total grams", perTobacco: "Amount per tobacco",
     share: "Share %", resetShares: "Reset shares", g: "g",
+    tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
+    profilesIntro: "Heads and pods with grams per piece and the usual count. In the mixer you pick a profile and the grams are filled in.",
+    tasteTitle: "Your taste", tasteLiked: "You like", tasteDisliked: "You like less",
+    tasteHint: "From your rated mixes: three stars are neutral, a favourite without stars counts as five.",
+    tasteFew: "Rate a few mixes and your taste shows up here.", tasteRated: "rated mixes",
+    subMissing: "not on your shelf", subFind: "Find a stand-in", subNone: "No fitting stand-in on your shelf.", subSwap: "Swap",
+    subFit: "Fit", subSim: "Similarity", subOpened: "Opened with the stand-in. Save it as a new mix if you like it.",
     headCustom: "Own amount", headCount: "Count", headManage: "Heads and pods", headsTitle: "Heads and pods",
     headsHint: "Grams per piece and how many you usually use. Two identical pods give a mix of double the amount, for example.",
     headsNone: "No profile yet. Add a pod with 12 g, for example.", headNew: "New profile", headName: "Name",
@@ -297,7 +311,7 @@ function parseImport(text, fileName) {
 
 const PHONE_BRAND_TILES = 12; // brand tiles on narrow screens (3 columns or fewer); wider screens show two rows
 
-const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks" };
+const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks", more: "mdi:dots-horizontal", profiles: "mdi:account-cog-outline" };
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -325,6 +339,18 @@ h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
 .tab:hover { background:var(--mx-soft); }
 .tab.on { color:var(--primary-color); }
 .tab.on::before { content:""; position:absolute; top:0; left:25%; right:25%; height:3px; border-radius:0 0 3px 3px; background:var(--primary-color); }
+.more { position:sticky; bottom:60px; z-index:6; display:flex; justify-content:flex-end; pointer-events:none; height:0; }
+.moreitem { pointer-events:auto; position:absolute; right:8px; bottom:4px; display:flex; align-items:center; gap:10px; padding:12px 18px; border-radius:12px; border:1px solid var(--mx-line);
+  background:var(--card-background-color); color:var(--primary-text-color); font-size:15px; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.2); }
+.moreitem.on { color:var(--primary-color); }
+.moreitem:hover { background:var(--mx-soft); }
+.tbar { display:flex; align-items:center; gap:10px; margin:4px 0; }
+.tbar .tn { flex:none; width:150px; }
+.tbar .tt { flex:1; height:10px; border-radius:6px; background:var(--mx-soft); overflow:hidden; }
+.tbar .tf { display:block; height:100%; border-radius:6px; }
+.tbar .tf.up { background:var(--success-color,#2e7d32); }
+.tbar .tf.down { background:var(--error-color,#c62828); }
+.tbar .tm { flex:none; width:32px; text-align:right; font-size:12px; }
 .tab ha-icon { --mdc-icon-size:24px; width:24px; height:24px; }
 .btn ha-icon { --mdc-icon-size:18px; width:18px; height:18px; }
 .card { background:var(--card-background-color); border-radius:var(--mx-radius); padding:16px; margin-bottom:var(--mx-gap);
@@ -411,7 +437,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._narrow = false;
     this._s = {
-      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, shares: null, grams: null,
+      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, moreOpen: false, subs: {}, shares: null, grams: null,
       onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
@@ -545,13 +571,18 @@ class HookahMixerPanel extends HTMLElement {
 
   _onClick(e) {
     const el = e.target.closest("[data-a]");
+    if (this._s.moreOpen && !(el && (el.dataset.a === "more" || el.dataset.a === "moreItem"))) { this._s.moreOpen = false; this._render(); }
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
     if (a === "menu") this._toggleMenu();
     else if (a === "tab") {
-      s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; this._render();
+      s.tab = el.dataset.v; s.editing = null; s.impMsg = ""; s.moreOpen = false; this._render();
       if (s.tab === "mixes") this._reloadMixes(); // the list may have changed since the page was loaded
     }
+    else if (a === "more") { s.moreOpen = !s.moreOpen; this._render(); }
+    else if (a === "moreItem") { s.tab = el.dataset.v; s.moreOpen = false; s.editing = null; s.headDraft = null; this._render(); }
+    else if (a === "subFind") this._findSubs(el.dataset.k, id);
+    else if (a === "subSwap") this._swapIn(el.dataset.k, el.dataset.m, id);
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { s.selected = s.selected.filter((x) => x !== id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
@@ -705,7 +736,7 @@ class HookahMixerPanel extends HTMLElement {
     return rows + total;
   }
 
-  _headsEditor() {
+  _headsEditor(bare = false) {
     const s = this._s, t = this._t, heads = s.data.heads || [], d = s.headDraft;
     const list = heads.length ? heads.map((h) => `<div class="item"><div class="main"><div class="t">${esc(h.name)}${h.default ? ` <span class="chip">${esc(t.headDefaultSet)}</span>` : ""}</div>
         <div class="b">${esc(h.grams)} ${esc(t.g)} × ${esc(h.count)}</div></div>
@@ -720,7 +751,7 @@ class HookahMixerPanel extends HTMLElement {
         <div class="row" style="margin-top:8px"><button class="btn" data-a="headSave"><ha-icon icon="mdi:check"></ha-icon>${esc(t.save)}</button>
         <button class="btn sec" data-a="headCancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button></div></div>`
       : `<div class="row" style="margin-top:8px"><button class="btn" data-a="headNew"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.headNew)}</button></div>`;
-    return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--mx-line)"><h3 style="margin:0 0 4px">${esc(t.headsTitle)}</h3>
+    return `<div ${bare ? "" : 'style="margin-top:12px;padding-top:10px;border-top:1px solid var(--mx-line)"'}>${bare ? "" : `<h3 style="margin:0 0 4px">${esc(t.headsTitle)}</h3>`}
       <p class="muted" style="margin:0 0 6px">${esc(t.headsHint)}</p>${s.headMsg ? `<div class="warn">${esc(s.headMsg)}</div>` : ""}${list}${form}</div>`;
   }
 
@@ -736,7 +767,32 @@ class HookahMixerPanel extends HTMLElement {
   async _reloadMixes() {
     const d = await this._ws("state");
     this._s.data.mixes = d.mixes;
+    this._s.data.taste = d.taste;
     this._render();
+  }
+
+  // ---- stand-ins for a tobacco of a saved mix that is missing ----
+  async _findSubs(key, missing) {
+    const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key);
+    if (!m) return;
+    s.subs[`${key}:${missing}`] = "loading";
+    this._render();
+    try {
+      const r = await this._ws("substitutes", { ids: m.ids, missing });
+      s.subs[`${key}:${missing}`] = r.substitutes;
+    } catch (err) { s.subs[`${key}:${missing}`] = []; }
+    this._render();
+  }
+
+  // open the mix in the mixer with the stand-in at the place of the missing tobacco; shares and grams stay
+  _swapIn(key, missing, sub) {
+    const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key);
+    if (!m || !m.ids.includes(missing) || !this._by[sub] || m.ids.includes(sub)) return;
+    s.selected = m.ids.map((x) => (x === missing ? sub : x));
+    s.shares = m.shares ? [...m.shares] : null;
+    if (m.total_g) this._setTotal(m.total_g);
+    s.tab = "mix"; s.matchMsg = this._t.subOpened; s.usedTemplate = "";
+    this._refresh();
   }
 
   _onInput(e) {
@@ -1074,12 +1130,48 @@ class HookahMixerPanel extends HTMLElement {
     await this._ws("mix_save", { ids, ...extra, ...patch });
     const d = await this._ws("state");
     s.data.mixes = d.mixes;
+    s.data.taste = d.taste;
+    s.subs = {};
     this._render();
   }
 
   _tobaccoRating(id) {
     const r = (this._s.data.mixes || []).filter((m) => m.rating && m.ids.includes(id)).map((m) => m.rating);
     return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0;
+  }
+
+  _renderProfiles() {
+    const t = this._t;
+    return `<div class="card"><h2>${esc(t.profilesTitle)}</h2><p class="muted" style="margin:4px 0 8px">${esc(t.profilesIntro)}</p>${this._headsEditor(true)}</div>`;
+  }
+
+  // your taste: bars for the notes of well rated and badly rated mixes
+  _tasteCard() {
+    const t = this._t, p = this._s.data.taste;
+    if (!p || !p.rated) return "";
+    const bars = (list, cls) => list.map((x) => `<div class="tbar"><span class="tn">${this._chip(x.note)}</span>
+      <span class="tt"><span class="tf ${cls}" style="width:${Math.max(6, Math.round(Math.abs(x.score) * 100))}%"></span></span><span class="tm muted">${x.mixes}×</span></div>`).join("");
+    const body = p.liked.length || p.disliked.length
+      ? `${p.liked.length ? `<h3 style="margin:8px 0 2px">${esc(t.tasteLiked)}</h3>${bars(p.liked, "up")}` : ""}${p.disliked.length ? `<h3 style="margin:10px 0 2px">${esc(t.tasteDisliked)}</h3>${bars(p.disliked, "down")}` : ""}`
+      : `<p class="muted">${esc(t.tasteFew)}</p>`;
+    return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${p.rated} ${esc(t.tasteRated)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
+  }
+
+  // a line per missing tobacco of a saved mix, with stand-ins on request
+  _subsHtml(m) {
+    const s = this._s, t = this._t;
+    return m.ids.filter((id) => this._by[id] && !this._by[id].owned).map((id) => {
+      const k = `${m.key}:${id}`, r = s.subs[k];
+      let body;
+      if (r === "loading") body = `<span class="muted">…</span>`;
+      else if (Array.isArray(r)) {
+        body = r.length ? r.map((x) => `<div class="row" style="margin:4px 0 0"><span class="t" style="font-size:14px">${esc(this._label(x.id))}</span>
+          <span class="muted">${esc(t.subFit)} ${esc(x.score.toFixed(1))} · ${esc(t.subSim)} ${Math.round(x.similarity * 100)} %</span>
+          <button class="btn sec" data-a="subSwap" data-k="${esc(m.key)}" data-m="${esc(id)}" data-id="${esc(x.id)}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.subSwap)}</button></div>`).join("")
+          : `<span class="muted">${esc(t.subNone)}</span>`;
+      } else body = `<button class="btn sec" data-a="subFind" data-k="${esc(m.key)}" data-id="${esc(id)}"><ha-icon icon="mdi:swap-horizontal-bold"></ha-icon>${esc(t.subFind)}</button>`;
+      return `<div class="why" style="margin-top:6px"><b>${esc(this._label(id))}</b> <span class="muted">${esc(t.subMissing)}</span><div>${body}</div></div>`;
+    }).join("");
   }
 
   _renderMixes() {
@@ -1089,13 +1181,13 @@ class HookahMixerPanel extends HTMLElement {
     const list = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id]) && (!s.onlyFav || m.favorite) && words.every((w) => hay(m).includes(w)));
     const rows = list.map((m) => `<div class="item"><div class="main">
         <div class="t">${m.name ? `${esc(m.name)} <small class="muted">· ` : ""}${m.ids.map((id) => esc(this._label(id))).join(" + ")}${m.name ? "</small>" : ""}</div>
-        ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}
+        ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}
         <div class="b">${m.total_g ? esc(m.total_g.toFixed(1)) + " " + esc(t.g) + " · " : ""}${m.count} ${esc(t.mxUsed)}</div>
         <div class="row">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}
           <span class="heart ${m.favorite ? "on" : ""}" data-a="fav" data-k="${esc(m.key)}" title="${esc(t.mxFav)}">♥</span></div></div>
         <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button>
         <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`).join("");
-    return `<div class="card"><p class="muted">${esc(t.mxHint)}</p>
+    return `${this._tasteCard()}<div class="card"><p class="muted">${esc(t.mxHint)}</p>
       <div class="row"><input type="text" class="full" style="flex:1;min-width:160px" id="mq" placeholder="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
         <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label></div>
       ${rows || `<p class="muted">${esc(t.mxEmpty)}</p>`}</div>`;
@@ -1301,12 +1393,15 @@ class HookahMixerPanel extends HTMLElement {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : this._renderShelf();
+    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : this._renderShelf();
     const tab = (id, label) => `<button class="tab ${s.tab === id ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
+    const moreOn = s.moreOpen || s.tab === "profiles";
+    const moreTab = `<button class="tab ${moreOn ? "on" : ""}" data-a="more" aria-haspopup="true" aria-expanded="${s.moreOpen ? "true" : "false"}"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
+    const moreMenu = s.moreOpen ? `<div class="more" role="menu"><button class="moreitem ${s.tab === "profiles" ? "on" : ""}" role="menuitem" data-a="moreItem" data-v="profiles"><ha-icon icon="${ICON.profiles}"></ha-icon>${esc(t.moreProfiles)}</button></div>` : "";
     const menu = this._narrow
       ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">${body}</div>
-      <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}</nav>`;
+      <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}${moreTab}</nav>${moreMenu}`;
     this._fitTiles();
     if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
     if (keep) {

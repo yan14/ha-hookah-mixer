@@ -530,3 +530,30 @@ async def test_head_profile_limits(hass, hass_ws_client, ready) -> None:
     for i in range(12):
         assert (await call(client, "head_save", name=f"Head {i}", grams=10))["success"]
     assert (await call(client, "head_save", name="One too many", grams=10))["success"] is False
+
+
+async def test_taste_and_substitutes(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    state = (await call(client, "state"))["result"]
+    assert state["taste"] == {"rated": 0, "liked": [], "disliked": []}
+    ids = [t["id"] for t in state["tobaccos"]][:12]
+    assert (await call(client, "set_owned", ids=ids, owned=True))["success"]
+
+    saved = await call(client, "mix_save", ids=ids[:2], rating=5)
+    taste = saved["result"]["taste"]
+    assert taste["rated"] == 1 and taste["liked"]
+    assert all(set(n) == {"note", "score", "mixes"} for n in taste["liked"])
+    assert (await call(client, "state"))["result"]["taste"]["rated"] == 1
+
+    found = (await call(client, "substitutes", ids=ids[:2], missing=ids[0]))["result"]
+    assert found["missing"] == ids[0]
+    for sub in found["substitutes"]:
+        assert sub["id"] not in ids[:2] and 0 < sub["similarity"] <= 1 and sub["score"] >= 5
+    assert len(found["substitutes"]) <= 3
+
+    # the missing tobacco must be part of the mix; unknown ids are refused
+    assert (await call(client, "substitutes", ids=ids[:2], missing=ids[3]))["success"] is False
+    assert (await call(client, "substitutes", ids=[ids[0], "nope"], missing=ids[0]))["success"] is False
+
+    gone = await call(client, "mix_delete", key="|".join(sorted(ids[:2])))
+    assert gone["result"]["taste"]["rated"] == 0

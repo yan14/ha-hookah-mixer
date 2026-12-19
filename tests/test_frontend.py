@@ -167,3 +167,19 @@ def test_head_profiles_are_in_the_panel() -> None:
     for needle in ('"head_save"', '"head_delete"', 'data-a="addRound"', "headsToggle", "sessionGrams(s.rounds)"):
         assert needle in source
     assert 'id="total"' not in source  # replaced by the round rows
+
+
+def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in (
+        'data-a="more"',
+        'data-a="moreItem" data-v="profiles"',
+        "_renderProfiles()",
+        "_headsEditor(true)",
+        "_tasteCard()",
+        '"substitutes"',
+        'data-a="subSwap"',
+    ):
+        assert needle in source
+    # the bar keeps one entry per screen plus the menu
+    assert source.count('data-a="tab" data-v="') == 1  # built by one helper
