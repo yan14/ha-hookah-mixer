@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0 - 2026-12-21
+
+Block B6 "Home Assistant connection". Everything still works without Larder and with older Larder versions; the new Larder features need Larder 7.15.1.
+
+- Sensors (#26): "Last mix", "Mix of the day" (from your shelf, the same all day unless one of its tobaccos leaves the shelf) and "Tobaccos almost empty" (with Larder; the threshold is set on the *Shelf* tab, default 20 g). Tobaccos, shares and grams are attributes. Mixmaker now reads the Larder stock every 15 minutes for them.
+- Actions (#26): `hookah_mixer.generate_mix` and `hookah_mixer.save_mix` for automations and scripts, both with a response. People have to be administrators, automations may use them.
+- "Opened" on the shelf (#32): marks the closed pack that runs out first as opened in Larder; without Larder (or with one older than 7.13) Mixmaker keeps the date itself. The button is hidden while a pack is open.
+- Deduct the grams of a mix in Larder (#6): "Deduct in Larder" on the mix card asks first and lists the grams, then says per tobacco what was really taken and what was missing. Never automatic; deducting the same mix twice asks again.
+- Packs in the tobacco editor (#39): place, empty weight, content, total weight, what is left, fill level, best-before date and price. The shelf shows how long the open pack has been open and how full it is.
+- Opened date, price and pack size come from Larder (#42), of the opened pack first. Your own values stay as the fallback, field by field; an own opened date does not count while Larder says that all packs are closed.
+- Costs are shown in the currency of Home Assistant.
+- Fix: "Used up" takes the exact pack instead of searching by name, so two brands with a flavour of the same name are no longer mixed up (Larder 7.13). It also clears your own opened date.
+- Fix: Larder answering with an empty stock while it starts no longer fills the history with "gone from the stock".
+
 ## 0.17.0 - 2026-12-21
 
 Block B5 "Diary and More page".
