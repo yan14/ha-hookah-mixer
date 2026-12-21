@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 - 2026-12-21
+
+Block B5 "Diary and More page".
+
+- Session diary rebuilt (#40): the setup (heat device: HMD, chimney, aluminium foil or e-HMD; bowl: phunnel, vortex, multi-hole, Xkah or other; free-text bowl description such as "Xkah pro"), the heat-up and the smoking phase each with coals (count and size, e.g. 2x 27, 1x 26), layout (e.g. Mickey Mouse) and duration. For an e-HMD both phases take steps of minutes and degrees (e.g. 5 min 310, 5 min 285). Coals, layouts and bowl descriptions you entered before are offered as suggestions; a new entry starts with the setup of your latest one. Entries of 0.16 are kept as one free text. `hookah_mixer/diary_add` changed accordingly; `state` returns `diary_hints`.
+- "More" is its own page like in Larder instead of a pop-up menu: grouped entries (Statistics, Profiles) and a back button on the pages behind it (#41).
+- Mix and match saves every mix at once; "Mixed" is replaced by "Discard mix", which deletes the saved mix and keeps only the base tobacco in the selection. A new match replaces the previous untouched one (no rating, favourite, name, note or diary). A mix you put together by hand still has the "Mixed" button (#43).
+
 ## 0.16.0 - 2026-12-21
 
 Block B4 "Diary and Larder data".
