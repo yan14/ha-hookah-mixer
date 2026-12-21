@@ -13,7 +13,15 @@ from .catalog import (
 )
 from .grams import default_shares, split_grams, stock_shortages
 from .importer import plan_import, summarize
-from .larder import LarderItem, match_items, parse_stock, place_key, unmatched_tobacco
+from .larder import (
+    LarderContainer,
+    LarderItem,
+    match_items,
+    parse_stock,
+    place_key,
+    stock_features,
+    unmatched_tobacco,
+)
 from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
@@ -62,7 +70,9 @@ __all__ = [
     "normalize_note",
     "notes_from_name",
     "pair_score",
+    "LarderContainer",
     "LarderItem",
+    "stock_features",
     "match_items",
     "parse_stock",
     "plan_import",

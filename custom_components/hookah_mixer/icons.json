@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "sensor": {
+      "last_mix": {
+        "default": "mdi:history"
+      },
+      "mix_of_the_day": {
+        "default": "mdi:calendar-star"
+      },
+      "almost_empty": {
+        "default": "mdi:package-variant"
+      }
+    }
+  },
+  "services": {
+    "generate_mix": {
+      "service": "mdi:shuffle-variant"
+    },
+    "save_mix": {
+      "service": "mdi:content-save-outline"
+    }
+  }
+}

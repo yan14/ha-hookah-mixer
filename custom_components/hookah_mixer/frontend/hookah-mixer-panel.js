@@ -38,6 +38,10 @@ const TEXT = {
     extraTitle: "Packung", exOpened: "Geöffnet am", exPrice: "Preis je Packung", exPack: "Gramm je Packung", exPerG: "je Gramm", exOpenDays: "seit {n} Tagen offen", exDry: "{n} ist schon {d} Tage offen und könnte trocken werden.", costLine: "Kosten etwa", costHint: "aus Preis und Packungsgröße der Tabake",
     dev_hmd: "HMD", dev_chimney: "Kamin", dev_foil: "Alufolie", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Mehrloch", head_xkah: "Xkah", head_other: "Andere",
     dSetup: "Setup", dDevice: "Aufbau", dHead: "Kopf", dHeadDesc: "Beschreibung des Kopfs (z. B. Xkah pro)", dStart: "Anrauchen", dSmoke: "Rauchen", dCoalsF: "Kohlen (z. B. 2x 27, 1x 26)", dLayout: "Anordnung (z. B. Micky Maus)", dMinF: "Minuten", dDeg: "°C", dStepAdd: "Stufe hinzufügen", dStepDel: "Stufe entfernen",
+    opBtn: "Angebrochen", opToday: "heute geöffnet", opHint: "Heute geöffnet: merkt das Datum (in Larder, sonst hier).", opAskLarder: "Eine Packung von „{n}“ in Larder als heute geöffnet markieren?", opAskOwn: "„{n}“ als heute geöffnet merken?", opDone: "als geöffnet vermerkt", opAlready: "Es ist schon eine Packung offen, nichts geändert.", opOwn: "Datum hier in Mixmaker gemerkt.",
+    hist_opened: "Geöffnet", hist_taken: "Gramm aus Larder abgebucht", low: "fast leer", lowSet: "Fast leer unter", leftG: "noch {g} g übrig", fillL: "Füllstand",
+    pkTitle: "Packungen in Larder", pkTare: "leer", pkNet: "Inhalt", pkGross: "gesamt", pkOpen: "offen seit {d}", pkOpenNo: "offen", pkBest: "haltbar bis", fromLarder: "aus Larder", src_receipt: "Kassenbon", src_own: "eigener Preis", src_openprices: "Open Prices",
+    tkBtn: "Aus Larder abbuchen", tkHint: "Zieht die Gramm dieses Mixes vom Bestand in Larder ab. Passiert nie automatisch.", tkAsk: "Diese Mengen aus Larder abbuchen?", tkAgain: "Dieser Mix wurde gerade schon abgebucht. Wirklich noch einmal?", tkNoUndo: "Das lässt sich hier nicht rückgängig machen.", tkDone: "Aus Larder abgebucht", tkShort: "fehlten", tkOld: "Zum Abbuchen braucht es Larder 7.15.1 oder neuer.",
     moreBack: "Mehr", moreGroupEval: "Auswertung", moreGroupSetup: "Einrichtung", moreIntro: "Weitere Bereiche von Mixmaker.",
     tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
     profilesIntro: "Köpfe und Pods mit Gramm pro Stück und üblicher Anzahl. Im Mixer wählst du ein Profil und die Gramm werden eingetragen.",
@@ -137,6 +141,10 @@ const TEXT = {
     extraTitle: "Pack", exOpened: "Opened on", exPrice: "Price per pack", exPack: "Grams per pack", exPerG: "per gram", exOpenDays: "open for {n} days", exDry: "{n} has been open for {d} days and may be getting dry.", costLine: "Cost about", costHint: "from price and pack size of the tobaccos",
     dev_hmd: "HMD", dev_chimney: "Chimney", dev_foil: "Aluminium foil", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Multi-hole", head_xkah: "Xkah", head_other: "Other",
     dSetup: "Setup", dDevice: "Heat setup", dHead: "Bowl", dHeadDesc: "Bowl description (e.g. Xkah pro)", dStart: "Heat-up", dSmoke: "Smoking", dCoalsF: "Coals (e.g. 2x 27, 1x 26)", dLayout: "Layout (e.g. Mickey Mouse)", dMinF: "Minutes", dDeg: "°C", dStepAdd: "Add step", dStepDel: "Remove step",
+    opBtn: "Opened", opToday: "opened today", opHint: "Opened today: notes the date (in Larder, else here).", opAskLarder: "Mark one pack of “{n}” as opened today in Larder?", opAskOwn: "Note “{n}” as opened today?", opDone: "noted as opened", opAlready: "A pack is already open, nothing changed.", opOwn: "Date noted here in Mixmaker.",
+    hist_opened: "Opened", hist_taken: "Grams deducted in Larder", low: "almost empty", lowSet: "Almost empty below", leftG: "{g} g left", fillL: "Fill level",
+    pkTitle: "Packs in Larder", pkTare: "empty", pkNet: "content", pkGross: "total", pkOpen: "open since {d}", pkOpenNo: "open", pkBest: "best before", fromLarder: "from Larder", src_receipt: "receipt", src_own: "own price", src_openprices: "Open Prices",
+    tkBtn: "Deduct in Larder", tkHint: "Deducts the grams of this mix from the stock in Larder. Never happens on its own.", tkAsk: "Deduct these amounts in Larder?", tkAgain: "This mix was deducted just now. Really deduct it again?", tkNoUndo: "This cannot be undone here.", tkDone: "Deducted in Larder", tkShort: "missing", tkOld: "Deducting needs Larder 7.15.1 or newer.",
     moreBack: "More", moreGroupEval: "Evaluation", moreGroupSetup: "Setup", moreIntro: "More areas of Mixmaker.",
     tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
     profilesIntro: "Heads and pods with grams per piece and the usual count. In the mixer you pick a profile and the grams are filled in.",
@@ -375,6 +383,8 @@ h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
 .mrow .go { margin-left:auto; color:var(--secondary-text-color); }
 .back { margin-bottom:8px; }
 .why > b { display:block; margin-top:8px; }
+.lowchip { background:#fff3e0; color:#b45309; }
+.pack { margin:4px 0; }
 .tbar { display:flex; align-items:center; gap:10px; margin:4px 0; }
 .tbar .tn { flex:none; width:150px; }
 .tbar .tt { flex:1; height:10px; border-radius:6px; background:var(--mx-soft); overflow:hidden; }
@@ -462,7 +472,7 @@ input[type=number] { width:76px; }
 .chip.unk { opacity:.6; font-style:italic; }
 .tablewrap { overflow-x:auto; }
 @media (max-width:480px) {
-  .item { align-items:flex-start; flex-wrap:wrap; } .item .act { margin-left:auto; }
+  .item { align-items:flex-start; flex-wrap:wrap; } .item .act { margin-left:auto; flex:0 1 auto; flex-wrap:wrap; justify-content:flex-end; } .item .main { min-width:190px; }
   .hero .ing .g { font-size:19px; }
 }
 `;
@@ -655,6 +665,8 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "headSave") this._headSave();
     else if (a === "headDel") this._headDelete(id);
     else if (a === "usedUp") this._usedUp(id);
+    else if (a === "opened") this._opened(id);
+    else if (a === "takeGrams") this._takeGrams();
     else if (a === "note") {
       const k = el.dataset.k, n = s.editing.notes;
       s.editing.notes = n.includes(k) ? n.filter((x) => x !== k) : [...n, k];
@@ -871,6 +883,10 @@ class HookahMixerPanel extends HTMLElement {
     if (t.dataset.a === "rhead" || t.dataset.a === "rcount" || t.dataset.a === "rg") this._roundChange(t);
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.id === "size") { s.size = Number(t.value); }
+    else if (t.id === "lowg") {
+      const v = Math.max(1, Math.min(1000, Number(t.value) || 20));
+      this._ws("set_source", { low_g: v }).then(() => this._load());
+    }
     else if (t.id === "tpl") { s.template = t.value; this._render(); }
     else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._render(); }
     else if (t.id === "mname" || t.id === "mnote") {
@@ -1010,7 +1026,8 @@ class HookahMixerPanel extends HTMLElement {
     const fresh = L.new ? `<div class="muted" style="margin-top:6px">${L.new} ${esc(t.srcNew)}. ${esc(t.srcNewHint)}</div>` : "";
     return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
         <label class="muted"><input type="checkbox" id="usel" ${L.enabled ? "checked" : ""}> ${esc(t.srcLarder)}</label></div>
-      <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}</div>`;
+      <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}
+      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label>` : ""}</div>`;
   }
 
   async _setOwned(ids, owned) {
@@ -1168,6 +1185,51 @@ class HookahMixerPanel extends HTMLElement {
       await this._ws("used_up", { tobacco_id: id });
       s.impMsg = `${this._label(id)}: ${t.usedUpDone}`;
     } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
+    await this._load();
+  }
+
+  async _opened(id) {
+    const s = this._s, t = this._t;
+    const larder = (s.data.larder.features || []).includes("open");
+    if (!window.confirm((larder ? t.opAskLarder : t.opAskOwn).replace("{n}", this._label(id)))) return;
+    try {
+      const r = await this._ws("opened", { tobacco_id: id });
+      s.impMsg = `${this._label(id)}: ${r.already_open ? t.opAlready : r.source === "larder" ? `${t.opDone}${r.area ? ` (${r.area})` : ""}` : t.opOwn}`;
+    } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
+    await this._load();
+  }
+
+  // ---- deduct the grams of the mix in Larder: only on a confirmed click ----
+  _takeItems() {
+    const s = this._s;
+    return s.grams ? s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0) : [];
+  }
+  _takeKey() { return JSON.stringify(this._takeItems()); }
+
+  _takeBar() {
+    const s = this._s, t = this._t, L = s.data.larder;
+    if (L.status !== "ok" || !this._takeItems().length) return "";
+    if (!(L.features || []).includes("grams")) return `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>`;
+    const done = s.took && s.took.key === this._takeKey() ? s.took.lines : null;
+    return `<div class="row" style="margin:10px 0 0"><button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button></div>
+      ${done ? `<div class="why" id="took"><b>${esc(t.tkDone)}</b>${done.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join("")}</div>` : ""}`;
+  }
+
+  async _takeGrams() {
+    const s = this._s, t = this._t, items = this._takeItems(), key = this._takeKey();
+    if (s.taking || !items.length) return;
+    const again = s.took && s.took.key === key ? `${t.tkAgain}\n\n` : "";
+    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${x.grams.toFixed(1)} ${t.g}`).join("\n");
+    if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${t.tkNoUndo}`)) return;
+    s.taking = true; this._render();
+    try {
+      const r = await this._ws("take_grams", { items });
+      s.took = { key, lines: r.results.map((x) => ({
+        bad: !!x.error || x.short > 0,
+        text: `${this._label(x.id)}: ${x.taken.toFixed(1)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${x.short.toFixed(1)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`,
+      })) };
+    } catch (err) { s.took = { key, lines: [{ bad: true, text: `${t.usedUpErr}: ${err?.message || ""}` }] }; }
+    s.taking = false;
     await this._load();
   }
 
@@ -1501,7 +1563,7 @@ class HookahMixerPanel extends HTMLElement {
           <button class="btn sec" data-a="headsToggle" aria-expanded="${s.headsEdit ? "true" : "false"}"><ha-icon icon="mdi:cog-outline"></ha-icon>${esc(t.headManage)}</button></div>
         ${s.headsEdit ? this._headsEditor() : ""}
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${x.missing_g.toFixed(1)} ${esc(t.g)})</div>`).join("")}
-        <div class="head"><span>${esc(t.perTobacco)}</span><span>${esc(t.share)}</span><span></span></div>${rows}
+        <div class="head"><span>${esc(t.perTobacco)}</span><span>${esc(t.share)}</span><span></span></div>${rows}${this._takeBar()}
         <div style="margin-top:10px">${pairs}</div>
       </div>`;
     } else if (s.selected.length === 1) {
@@ -1541,7 +1603,38 @@ class HookahMixerPanel extends HTMLElement {
   }
 
   // ---- pack data: opened date, price, pack size ----
-  _extra(id) { return (this._s.data.extras || {})[id] || {}; }
+  // Larder's values first, else the own ones (worked out by the integration)
+  _extra(id) { return (this._s.data.pack_data || {})[id] || {}; }
+  _money(v, digits = 2) {
+    const cur = this._hass?.config?.currency;
+    try { return new Intl.NumberFormat(this._lang === "de" ? "de-DE" : undefined, { ...(cur ? { style: "currency", currency: cur } : {}), minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v); }
+    catch (err) { return v.toFixed(digits); }
+  }
+  _isLow(x) { const L = this._s.data.larder; return L.status === "ok" && x.owned && x.stock_g !== null && x.stock_g < L.low_g; }
+
+  // opened since, what is left and the fill level of the opened pack, in one line
+  _packLine(id) {
+    const t = this._t, d = this._daysOpen(id);
+    const open = ((this._s.data.packs || {})[id] || []).find((p) => p.opened);
+    const bits = [d != null ? this._openText(d) : "", open?.left_g != null ? t.leftG.replace("{g}", open.left_g) : "", open?.fill != null ? `${t.fillL} ${open.fill} %` : ""].filter(Boolean);
+    return bits.length ? `<div class="muted" style="font-size:12px">${esc(bits.join(" · "))}</div>` : "";
+  }
+
+  _openText(days) { return days === 0 ? this._t.opToday : this._t.exOpenDays.replace("{n}", days); }
+  _hasOpen(id) { return this._daysOpen(id) != null || ((this._s.data.packs || {})[id] || []).some((p) => p.opened); }
+
+  _packsHtml(id) {
+    const t = this._t, packs = (this._s.data.packs || {})[id] || [];
+    if (!packs.length) return "";
+    const w = (label, v) => (v == null ? "" : `${label} ${v} ${t.g}`);
+    return `<h2 style="margin-top:14px">${esc(t.pkTitle)}</h2>${packs.map((p) => {
+      const place = [p.area, p.compartment].filter(Boolean).join(" · ");
+      const weights = [w(t.pkTare, p.tare_g), w(t.pkNet, p.net_g), w(t.pkGross, p.gross_g)].filter(Boolean).join(" · ");
+      const state = [p.opened ? (p.opened_on ? t.pkOpen.replace("{d}", this._date(p.opened_on)) : t.pkOpenNo) : "", p.left_g != null && p.opened ? t.leftG.replace("{g}", p.left_g) : "", p.fill != null ? `${t.fillL} ${p.fill} %` : "", p.best_before ? `${t.pkBest} ${this._date(p.best_before)}` : ""].filter(Boolean).join(" · ");
+      const price = p.price ? [this._money(p.price), p.store, t["src_" + p.price_source] || p.price_source].filter(Boolean).join(" · ") : "";
+      return `<div class="why pack"><b>${esc(p.packs > 1 ? `${p.packs}× ${place}` : place)}</b>${[weights, state, price].filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join("")}</div>`;
+    }).join("")}`;
+  }
   _daysOpen(id) {
     const o = this._extra(id).opened;
     if (!o) return null;
@@ -1558,7 +1651,7 @@ class HookahMixerPanel extends HTMLElement {
   }
   _costLine(ids, grams) {
     const c = this._mixCost(ids, grams);
-    return c == null ? "" : `<div class="muted" title="${esc(this._t.costHint)}">${esc(this._t.costLine)} ${esc(c.toFixed(2))}</div>`;
+    return c == null ? "" : `<div class="muted" title="${esc(this._t.costHint)}">${esc(this._t.costLine)} ${esc(this._money(c))}</div>`;
   }
   _dryWarn(ids) {
     return ids.map((id) => [id, this._daysOpen(id)]).filter(([, d]) => d != null && d >= FRESH_DAYS)
@@ -1569,11 +1662,13 @@ class HookahMixerPanel extends HTMLElement {
     const ed = this._s.editing, t = this._t;
     if (!ed || !ed.id) return "";
     const e = this._extra(ed.id), days = this._daysOpen(ed.id), pg = this._perGram(ed.id);
-    const info = [days != null ? t.exOpenDays.replace("{n}", days) : "", pg != null ? `${pg.toFixed(3)} ${t.exPerG}` : ""].filter(Boolean).join(" · ");
-    return `<h2 style="margin-top:14px">${esc(t.extraTitle)}</h2><div class="row">
-      <label class="muted">${esc(t.exOpened)} <input type="date" data-a="extra" data-f="opened" value="${esc(e.opened || "")}"></label>
-      <label class="muted">${esc(t.exPrice)} <input type="number" min="0" step="0.01" style="width:90px" data-a="extra" data-f="price" value="${esc(e.price ?? "")}"></label>
-      <label class="muted">${esc(t.exPack)} <input type="number" min="0" step="1" style="width:90px" data-a="extra" data-f="pack_g" value="${esc(e.pack_g ?? "")}"></label></div>
+    const info = [days != null ? this._openText(days) : "", pg != null ? `${this._money(pg, 3)} ${t.exPerG}` : ""].filter(Boolean).join(" · ");
+    const fromL = (f) => (e.larder || []).includes(f);
+    const field = (f, label, type, attrs, value) => `<label class="muted">${esc(label)}${fromL(f) ? ` (${esc(t.fromLarder)})` : ""} <input type="${type}" ${attrs} data-a="extra" data-f="${f}" value="${esc(value ?? "")}" ${fromL(f) ? "disabled" : ""}></label>`;
+    return `${this._packsHtml(ed.id)}<h2 style="margin-top:14px">${esc(t.extraTitle)}</h2><div class="row">
+      ${field("opened", t.exOpened, "date", "", e.opened)}
+      ${field("price", t.exPrice, "number", 'min="0" step="0.01" style="width:90px"', e.price)}
+      ${field("pack_g", t.exPack, "number", 'min="0" step="1" style="width:90px"', e.pack_g)}</div>
       ${info ? `<p class="muted" style="margin:4px 0 0">${esc(info)}</p>` : ""}`;
   }
 
@@ -1583,7 +1678,7 @@ class HookahMixerPanel extends HTMLElement {
     const f = el.dataset.f, v = el.value.trim();
     try {
       const r = await this._ws("extra_save", { tobacco_id: id, [f]: f === "opened" ? v : v === "" ? "" : Number(v) });
-      s.data.extras = r.extras;
+      s.data.extras = r.extras; s.data.pack_data = r.pack_data;
     } catch (err) { /* out of range: keep the old value */ }
     this._render();
   }
@@ -1692,9 +1787,9 @@ class HookahMixerPanel extends HTMLElement {
     const stock = (x) => (!fromLarder || !x.owned ? "" : ` <span class="chip">${x.stock_g === null ? esc(t.srcUnknown) : (x.stock_estimate ? esc(t.srcUpTo) + " " : "") + esc(x.stock_g.toFixed(1)) + " " + esc(t.g)}</span>`);
     const rows = items.map((x) => `<div class="item">
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
-        <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>
-        ${this._brandLine(x)}${this._chips(x.notes)}</div>
-        <div class="act">${this._jump(x.id)}${x.owned ? `<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}<button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div></div>`).join("");
+        <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}${this._isLow(x) ? ` <span class="chip lowchip">${esc(t.low)}</span>` : ""}</div>
+        ${this._brandLine(x)}${x.owned ? this._packLine(x.id) : ""}${this._chips(x.notes)}</div>
+        <div class="act">${this._jump(x.id)}${x.owned ? `<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}` : ""}<button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div></div>`).join("");
     return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
       <div class="row" style="justify-content:flex-end">
         <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll"><ha-icon icon="mdi:check-all"></ha-icon>${esc(t.markAll)}</button>

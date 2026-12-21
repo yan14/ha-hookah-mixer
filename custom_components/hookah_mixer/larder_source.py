@@ -1,7 +1,8 @@
 """Read the stock from Larder through its public action ``larder.get_stock``.
 
 Nothing of Larder is imported. If Larder is missing or the action fails, the Mixmaker simply
-falls back to its own shelf. Reading only, nothing is ever taken out of Larder.
+falls back to its own shelf. Reading happens on its own; packs are only opened or taken out (public
+actions ``larder.mark_opened`` and ``larder.take``) when the user asks for it.
 """
 
 from __future__ import annotations
@@ -9,11 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import logging
 import time
+from typing import Any
 
-from homeassistant.core import HomeAssistant
+import voluptuous as vol
+
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .engine import LarderItem, parse_stock
+from .engine import LarderItem, parse_stock, stock_features
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +33,7 @@ class LarderSnapshot:
     ok: bool = False
     items: list[LarderItem] = field(default_factory=list)
     fetched: float = 0.0
+    features: frozenset[str] = frozenset()  # see engine.larder.stock_features
 
 
 async def async_read_larder(hass: HomeAssistant) -> LarderSnapshot:
@@ -40,7 +45,9 @@ async def async_read_larder(hass: HomeAssistant) -> LarderSnapshot:
     except HomeAssistantError as err:
         _LOGGER.debug("Larder stock not available: %s", err)
         return LarderSnapshot(fetched=time.monotonic())
-    return LarderSnapshot(ok=True, items=parse_stock(response), fetched=time.monotonic())
+    return LarderSnapshot(
+        ok=True, items=parse_stock(response), fetched=time.monotonic(), features=stock_features(response)
+    )
 
 
 async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> None:
@@ -48,7 +55,73 @@ async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> N
     if not store.use_larder:
         store.larder = None
         return
-    if not force and store.larder is not None and time.monotonic() - store.larder.fetched < CACHE_SECONDS:
+    if (
+        not force
+        and store.larder is not None
+        and store.larder.ok
+        and time.monotonic() - store.larder.fetched < CACHE_SECONDS
+    ):
         return
     store.larder = await async_read_larder(hass)
     store.track_stock()
+    store.notify()
+
+
+class LarderActionError(HomeAssistantError):
+    """Larder refused; the text is what Larder said."""
+
+
+async def _call(hass: HomeAssistant, service: str, data: dict[str, Any], context: Context | None, answer: bool) -> Any:
+    try:
+        return await hass.services.async_call(
+            LARDER_DOMAIN, service, data, blocking=True, context=context, return_response=answer
+        )
+    except (HomeAssistantError, vol.Invalid) as err:  # Invalid: an older Larder does not know a field
+        raise LarderActionError(str(err)) from err
+
+
+def _names(line: LarderItem) -> list[str]:
+    return [f"{line.brand} {line.product}".strip(), line.product] if line.brand else [line.product]
+
+
+async def _take(
+    hass: HomeAssistant, store, line: LarderItem, amount: dict[str, Any], context: Context | None, answer: bool
+) -> Any:
+    """Take from the pack Larder told us about (the opened one first); older versions: by name.
+
+    The pack is exact, a name is not: two brands may have a flavour of the same name.
+    """
+    device = next((c.device_id for _, c in line.containers(store.selected_places()) if c.device_id), None)
+    if device:
+        return await _call(hass, "take", {"device_id": device, **amount, "outcome": "eaten"}, context, answer)
+    error: LarderActionError | None = None
+    for name in _names(line):
+        try:
+            return await _call(hass, "take", {"product": name, **amount, "outcome": "eaten"}, context, answer)
+        except LarderActionError as err:
+            error = err
+    raise error or LarderActionError("not in stock")
+
+
+async def async_take_pack(hass: HomeAssistant, store, line: LarderItem, context: Context | None = None) -> None:
+    """One pack is used up."""
+    await _take(hass, store, line, {"amount": 1}, context, False)
+
+
+async def async_take_grams(
+    hass: HomeAssistant, store, line: LarderItem, grams: float, context: Context | None = None
+) -> dict[str, float]:
+    """Deduct grams (Larder 7.15); returns what was really taken and what was short."""
+    answer = await _take(hass, store, line, {"grams": grams}, context, True)
+    answer = answer if isinstance(answer, dict) else {}
+    return {"taken": float(answer.get("grams") or 0), "short": float(answer.get("short") or 0)}
+
+
+async def async_open_pack(
+    hass: HomeAssistant, store, line: LarderItem, context: Context | None = None
+) -> dict[str, Any]:
+    """Mark the closed pack that runs out first as opened; ``already_open`` if one is open."""
+    devices = [c.device_id for _, c in line.containers(store.selected_places()) if c.device_id]
+    data: dict[str, Any] = {"product": line.product, **({"device_id": devices} if devices else {})}
+    answer = await _call(hass, "mark_opened", data, context, True)
+    return answer if isinstance(answer, dict) else {}

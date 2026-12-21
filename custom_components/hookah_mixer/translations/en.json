@@ -9,5 +9,109 @@
     "abort": {
       "single_instance_allowed": "Hookah Mixer is already set up."
     }
+  },
+  "entity": {
+    "sensor": {
+      "last_mix": {
+        "name": "Last mix"
+      },
+      "mix_of_the_day": {
+        "name": "Mix of the day"
+      },
+      "almost_empty": {
+        "name": "Tobaccos almost empty",
+        "unit_of_measurement": "tobaccos"
+      }
+    }
+  },
+  "services": {
+    "generate_mix": {
+      "name": "Generate a mix",
+      "description": "Puts together a mix from your shelf and returns tobaccos, shares and grams.",
+      "fields": {
+        "tobacco": {
+          "name": "Tobacco",
+          "description": "Start with this tobacco (brand and name). Without it a random one from the shelf is used."
+        },
+        "size": {
+          "name": "Number of tobaccos",
+          "description": "How many tobaccos the mix has. Ignored with a template."
+        },
+        "template": {
+          "name": "Template",
+          "description": "Follow a recipe template."
+        },
+        "grams": {
+          "name": "Grams",
+          "description": "Total amount. Default: your default head profile, else 20 g."
+        },
+        "save": {
+          "name": "Save",
+          "description": "Also save the mix in \"My mixes\"."
+        }
+      }
+    },
+    "save_mix": {
+      "name": "Save a mix",
+      "description": "Saves a mix in \"My mixes\" or updates it.",
+      "fields": {
+        "tobaccos": {
+          "name": "Tobaccos",
+          "description": "Two to six tobaccos (brand and name)."
+        },
+        "shares": {
+          "name": "Shares",
+          "description": "Percent per tobacco in the same order, 100 in total."
+        },
+        "grams": {
+          "name": "Grams",
+          "description": "Total amount."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the mix."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note."
+        },
+        "rating": {
+          "name": "Rating",
+          "description": "Stars from 0 (none) to 5."
+        },
+        "favorite": {
+          "name": "Favourite",
+          "description": "Mark as a favourite."
+        }
+      }
+    }
+  },
+  "selector": {
+    "template": {
+      "options": {
+        "auto": "Choose for me",
+        "sour": "Sour",
+        "dessert": "Dessert",
+        "long_drink": "Long drink",
+        "berry_bowl": "Berry bowl"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_tobacco": {
+      "message": "The tobacco \"{tobacco}\" is not known."
+    },
+    "ambiguous_tobacco": {
+      "message": "Several brands have \"{tobacco}\". Please add the brand."
+    },
+    "same_tobacco_twice": {
+      "message": "A tobacco is listed twice."
+    },
+    "wrong_shares": {
+      "message": "Give one share per tobacco, 100 percent in total."
+    },
+    "not_loaded": {
+      "message": "Mixmaker is not loaded."
+    }
   }
 }

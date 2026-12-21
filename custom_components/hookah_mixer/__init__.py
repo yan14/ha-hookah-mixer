@@ -2,8 +2,8 @@
 
 The mixing logic lives in the pure-Python ``engine`` package (no Home Assistant
 imports), so it can be tested on its own. The dashboard is a sidebar panel
-(``frontend/``) that talks to ``api.py`` over the WebSocket. Linking to the Larder
-stock follows in a later release.
+(``frontend/``) that talks to ``api.py`` over the WebSocket; sensors and actions open
+the Mixmaker for automations.
 """
 
 from __future__ import annotations
@@ -13,14 +13,27 @@ from pathlib import Path
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
 from . import api
+from .actions import async_setup_actions
 from .const import DOMAIN, PANEL_URL_PATH, STATIC_URL
+from .coordinator import MixmakerCoordinator
 from .store import HookahStore
 
 _FLAG_STATIC = f"{DOMAIN}_static"
 _FLAG_API = f"{DOMAIN}_api"
+PLATFORMS = [Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions."""
+    async_setup_actions(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -47,11 +60,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         sidebar_icon="mdi:smoke",
         require_admin=True,
     )
+
+    coordinator = MixmakerCoordinator(hass, entry, store)
+    entry.runtime_data = coordinator
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    coordinator.async_start(entry)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel and forget the loaded data."""
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
     hass.data.pop(DOMAIN, None)
     return True

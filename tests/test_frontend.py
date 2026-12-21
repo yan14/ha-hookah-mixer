@@ -241,3 +241,13 @@ def test_more_page_discard_and_new_diary_are_in_the_panel() -> None:
     ):
         assert needle in source
     assert "moreOpen" not in source  # the pop-up menu is gone
+
+
+def test_larder_actions_ask_first() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in ('data-a="takeGrams"', 'data-a="opened"', '"take_grams"', "_packsHtml(", "_packLine(", 'id="lowg"'):
+        assert needle in source
+    # nothing is written to Larder without a question
+    for method, command in (("_takeGrams", "take_grams"), ("_opened", "opened"), ("_usedUp", "used_up")):
+        body = source.split(f"  async {method}(", 1)[1]
+        assert body.index("window.confirm") < body.index(f'this._ws("{command}"')

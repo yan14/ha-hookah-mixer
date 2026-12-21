@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 import re
 from typing import Any
@@ -46,7 +47,8 @@ MAX_STEPS = 6  # temperature steps per phase of an e-HMD
 DIARY_DEVICES = ("hmd", "chimney", "foil", "ehmd")
 DIARY_HEADS = ("phunnel", "vortex", "multi", "xkah", "other")
 MAX_DIARY_RESULT = 200
-EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out")
+EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out", "opened", "taken")
+DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
 
 
 def mix_key(ids: list[str]) -> str:
@@ -62,6 +64,7 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "rating": 0,
         "favorite": False,
         "ts": "",
+        "mixed_ts": "",
         "count": 0,
         "saved": True,
         "name": "",
@@ -87,7 +90,10 @@ class HookahStore:
         self.recent: list[list[str]] = []  # generated mixes, newest first; only to avoid repeats, never shown
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
+        self.low_g = DEFAULT_LOW_G
+        self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
         self.larder: LarderSnapshot | None = None  # last answer, not saved
+        self._listeners: list[Callable[[], None]] = []
         self._placeholders: set[str] = set()
         self._estimates: set[str] = set()  # stock is an upper bound (place = compartment)
         self._lines: dict[str, list[LarderItem]] = {}  # Larder lines per tobacco id, for "used up"
@@ -113,6 +119,7 @@ class HookahStore:
                 "rating": max(0, min(5, int(entry.get("rating") or 0))),
                 "favorite": bool(entry.get("favorite")),
                 "ts": str(entry.get("ts") or ""),
+                "mixed_ts": str(entry.get("mixed_ts") or (entry.get("ts") if entry.get("count") else "") or ""),
                 "count": int(entry.get("count") or 0),
                 "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
                 "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
@@ -141,8 +148,24 @@ class HookahStore:
         settings = data.get("settings", {})
         self.use_larder = bool(settings.get("use_larder", True))
         self.areas = [str(a) for a in settings.get("areas", [])]
+        low = settings.get("low_g")
+        self.low_g = float(low) if isinstance(low, int | float) and 0 < low <= 1000 else DEFAULT_LOW_G
+        daily = data.get("daily")
+        self.daily = daily if isinstance(daily, dict) and isinstance(daily.get("ids"), list) else {}
 
-    def _save(self) -> None:
+    def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call ``listener`` whenever something changed; returns the function that removes it."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    def notify(self) -> None:
+        """Tell the listeners (the sensors) that something changed."""
+        for listener in list(self._listeners):
+            listener()
+
+    def _save(self, *, notify: bool = True) -> None:
+        if notify:
+            self.notify()
         self._store.async_delay_save(
             lambda: {
                 "owned": sorted(self.owned),
@@ -154,7 +177,8 @@ class HookahStore:
                 "events": self.events,
                 "extras": self.extras,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
-                "settings": {"use_larder": self.use_larder, "areas": self.areas},
+                "daily": self.daily,
+                "settings": {"use_larder": self.use_larder, "areas": self.areas, "low_g": self.low_g},
             },
             1,
         )
@@ -162,6 +186,10 @@ class HookahStore:
     def larder_active(self) -> bool:
         """True while the shelf comes from Larder (switched on and Larder answered)."""
         return self.use_larder and self.larder is not None and self.larder.ok
+
+    def larder_can(self, feature: str) -> bool:
+        """True when the connected Larder offers ``open`` or ``grams`` (see ``engine.larder.stock_features``)."""
+        return self.larder_active() and self.larder is not None and feature in self.larder.features
 
     def _base_items(self) -> dict[str, Tobacco]:
         """The dataset with own tobaccos and note changes applied (no stock yet)."""
@@ -245,9 +273,70 @@ class HookahStore:
             result.append(replace(tobacco, stock_g=stock))
         return sorted(result, key=lambda t: t.sort_key)
 
+    def selected_places(self) -> set[str]:
+        """The chosen places that exist right now (empty = everything counts)."""
+        known = self.known_places()
+        return {a for a in self.areas if a in known}
+
+    def packs(self) -> dict[str, list[dict[str, Any]]]:
+        """The packs per tobacco as Larder lists them (7.13), for the dashboard. Call after ``tobaccos``."""
+        if not self.larder_active():
+            return {}
+        selected = self.selected_places()
+        out: dict[str, list[dict[str, Any]]] = {}
+        for tid, lines in self._lines.items():
+            found = [x for line in lines for x in line.containers(selected)]
+            if found:
+                out[tid] = [
+                    {
+                        "area": area.name,
+                        "compartment": c.compartment,
+                        "packs": c.packs,
+                        "best_before": c.best_before,
+                        "opened": c.opened,
+                        "opened_on": c.opened_on,
+                        "price": c.price,
+                        "price_source": c.price_source,
+                        "store": c.store,
+                        "tare_g": c.tare_g,
+                        "net_g": c.net_g,
+                        "gross_g": c.gross_g,
+                        "left_g": c.left_g,
+                        "fill": c.fill,
+                    }
+                    for area, c in found
+                ]
+        return out
+
+    def pack_data(self) -> dict[str, dict[str, Any]]:
+        """Opened date, price and pack size that count: Larder's values first, else the own ones.
+
+        ``larder`` names the fields that came from Larder, so the dashboard can show them read-only.
+        """
+        out: dict[str, dict[str, Any]] = {tid: dict(e) for tid, e in self.extras.items()}
+        for tid, packs in self.packs().items():
+            found: dict[str, Any] = {}
+            days = sorted(p["opened_on"] for p in packs if p["opened_on"])
+            if days:
+                found["opened"] = days[0]
+            elif self.larder_can("grams") and not any(p["opened"] for p in packs):
+                found["opened"] = ""  # Larder knows that all packs are closed: an old own date does not count
+            priced = next((p for p in packs if p["price"]), None)
+            if priced:
+                found["price"] = priced["price"]
+            sized = priced if priced and priced["net_g"] else next((p for p in packs if p["net_g"]), None)
+            if sized:
+                found["pack_g"] = sized["net_g"]
+            if found:
+                entry = {**out.get(tid, {}), **found, "larder": sorted(found)}
+                if priced:
+                    entry.update({k: priced[k] for k in ("price_source", "store") if priced[k]})
+                out[tid] = entry
+        return out
+
     def larder_line(self, tobacco_id_: str) -> LarderItem | None:
         """The Larder product (name and brand as Larder knows it) to take a pack from, if any is in stock."""
-        selected = {a for a in self.areas if a in self.known_places()}
+        selected = self.selected_places()
         for line in self._lines.get(tobacco_id_, ()):
             if line.amount(selected)[0] > 0:
                 return line
@@ -256,6 +345,16 @@ class HookahStore:
     def is_placeholder(self, tobacco_id_: str) -> bool:
         """True for a Larder product we have no notes for yet (not saved anywhere)."""
         return tobacco_id_ in self._placeholders
+
+    def set_low(self, grams: float) -> None:
+        """From which amount on a tobacco counts as almost empty."""
+        self.low_g = round(float(grams), 1)
+        self._save()
+
+    def set_daily(self, daily: dict[str, Any]) -> None:
+        """Remember the mix of the day (quietly: the sensors are just being worked out)."""
+        self.daily = daily
+        self._save(notify=False)
 
     def set_source(self, use_larder: bool | None = None, areas: list[str] | None = None) -> None:
         """Choose where the shelf comes from and which Larder areas count."""
@@ -326,6 +425,8 @@ class HookahStore:
             self.stock_seen = current
             self._save()
             return
+        if not current and len(self.stock_seen) > 1:
+            return  # everything gone at once: Larder is starting or reloading, not a real change
         labels = {t.id: f"{t.brand} {t.name}".strip() for t in tobaccos}
         came, went = sorted(current - self.stock_seen), sorted(self.stock_seen - current)
         self.stock_seen = current
@@ -490,6 +591,7 @@ class HookahStore:
             entry = self.mixes[key] = _new_entry(ids)
         if mixed:
             entry["count"] += 1
+            entry["mixed_ts"] = dt_util.utcnow().isoformat()
         entry["ts"] = dt_util.utcnow().isoformat()
         if shares is not None and len(shares) == len(ids):
             entry["ids"], entry["shares"] = list(ids), [round(float(s), 1) for s in shares]

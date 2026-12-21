@@ -1,0 +1,71 @@
+generate_mix:
+  fields:
+    tobacco:
+      example: Example Grape Mint
+      selector:
+        text:
+    size:
+      default: 3
+      selector:
+        number:
+          min: 2
+          max: 4
+          mode: box
+    template:
+      selector:
+        select:
+          translation_key: template
+          options:
+            - auto
+            - sour
+            - dessert
+            - long_drink
+            - berry_bowl
+    grams:
+      selector:
+        number:
+          min: 1
+          max: 500
+          step: 0.1
+          unit_of_measurement: g
+          mode: box
+    save:
+      default: false
+      selector:
+        boolean:
+save_mix:
+  fields:
+    tobaccos:
+      required: true
+      example: '["Example Grape Mint", "Example Lemon"]'
+      selector:
+        text:
+          multiple: true
+    shares:
+      example: "[60, 40]"
+      selector:
+        object:
+    grams:
+      selector:
+        number:
+          min: 1
+          max: 500
+          step: 0.1
+          unit_of_measurement: g
+          mode: box
+    name:
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    rating:
+      selector:
+        number:
+          min: 0
+          max: 5
+          mode: slider
+    favorite:
+      selector:
+        boolean:

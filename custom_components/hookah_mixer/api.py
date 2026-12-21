@@ -8,7 +8,6 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
@@ -25,8 +24,6 @@ from .engine import (
     default_shares,
     family_of,
     label_of,
-    mix_and_match,
-    mix_from_template,
     mix_score,
     plan_import,
     split_grams,
@@ -37,7 +34,8 @@ from .engine import (
     taste_profile,
     tobacco_id,
 )
-from .larder_source import async_refresh
+from .larder_source import LarderActionError, async_open_pack, async_refresh, async_take_grams, async_take_pack
+from .mixing import make_mix
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
 from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, HookahStore, mix_key
@@ -84,6 +82,8 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
         "status": "off" if not store.use_larder else ("ok" if active else "unavailable"),
         "areas": store.larder_areas(),
         "selected": [a for a in store.areas if a in known],
+        "low_g": store.low_g,
+        "features": sorted(store.larder.features) if active and store.larder else [],
         "new": sum(1 for t in tobaccos if t["from_larder"]),
         "no_grams": [t["id"] for t in tobaccos if active and t["owned"] and t["stock_g"] is None],
     }
@@ -158,6 +158,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_preview,
         ws_import_apply,
         ws_used_up,
+        ws_opened,
+        ws_take_grams,
         ws_set_source,
         ws_mix_save,
         ws_mix_delete,
@@ -196,6 +198,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "mixes": _mixes_json(store),
             "heads": store.heads,
             "extras": store.extras,
+            "packs": store.packs(),
+            "pack_data": store.pack_data(),
             "diary_hints": store.diary_hints(),
             "taste": _taste_json(store),
             "families": list(FAMILIES),
@@ -312,49 +316,17 @@ async def ws_mix_and_match(
     With ``template`` (a template id, or ``auto`` to let the mixer choose) the mix follows that recipe
     template and ``size`` is ignored; the answer then also names the template that was used.
     """
-    import random
-
     store = _store(hass)
     await async_refresh(hass, store)
-    shelf = [t for t in store.tobaccos() if t.available]
-    rng = random.Random()
-    template = msg.get("template")
-    if template is not None:
-        if template != "auto" and template not in {t.id for t in TEMPLATES}:
-            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown template")
-            return
-        start = None
-        if msg.get("start"):
-            picked = _pick(store, [msg["start"]])
-            if picked is None:
-                connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
-                return
-            start = picked[0]
-        made = mix_from_template(template, shelf, start=start, rng=rng, recent=store.recent, ratings=store.ratings())
-        if made is None:
-            connection.send_result(msg["id"], {"mix": None, "template": None})
-            return
-        used, mix = made
-        store.add_recent([t.id for t in mix.tobaccos])
-        connection.send_result(msg["id"], {"mix": _mix_result(mix), "template": used})
+    try:
+        mix, used = make_mix(store, start_id=msg.get("start"), size=msg["size"], template=msg.get("template"))
+    except LookupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
         return
-    if msg.get("start"):
-        picked = _pick(store, [msg["start"]])
-        if picked is None:
-            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
-            return
-        start = picked[0]
-    elif shelf:
-        start = rng.choice(shelf)
-    else:
-        connection.send_result(msg["id"], {"mix": None})
-        return
-    mix = mix_and_match(start, shelf, size=msg["size"], rng=rng, recent=store.recent, ratings=store.ratings())
-    if mix is None:
-        connection.send_result(msg["id"], {"mix": None})
-        return
-    store.add_recent([t.id for t in mix.tobaccos])
-    connection.send_result(msg["id"], {"mix": _mix_result(mix)})
+    result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
+    if msg.get("template") is not None:
+        result["template"] = used
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(
@@ -464,29 +436,113 @@ async def ws_used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         return
     if not store.larder_active():
         store.set_owned([tobacco_id], False, reason="used_up")
+        store.set_extra(tobacco_id, opened=None)
         connection.send_result(msg["id"], {"source": "own"})
         return
     line = store.larder_line(tobacco_id)
     if line is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "not in stock in Larder")
         return
-    names = [f"{line.brand} {line.product}".strip(), line.product] if line.brand else [line.product]
-    error: Exception | None = None
-    for name in names:
-        try:
-            await hass.services.async_call(
-                "larder", "take", {"product": name, "amount": 1, "outcome": "eaten"}, blocking=True
-            )
-            error = None
-            break
-        except HomeAssistantError as err:
-            error = err
-    if error is not None:
-        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(error))
+    try:
+        await async_take_pack(hass, store, line, connection.context(msg))
+    except LarderActionError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(err))
         return
+    store.set_extra(tobacco_id, opened=None)  # the next pack is a closed one
     store.log_event("used_up", [tobacco_id])
     await async_refresh(hass, store, force=True)
     connection.send_result(msg["id"], {"source": "larder", "product": line.product})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/opened", vol.Required("tobacco_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A pack was opened today: noted in Larder (7.13), or as an own date without it or with an older one."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    wanted = msg["tobacco_id"]
+    if wanted not in {t.id for t in store.tobaccos()}:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
+        return
+    today = dt_util.now().date().isoformat()
+    if not store.larder_can("open"):
+        store.set_extra(wanted, opened=today)
+        store.log_event("opened", [wanted])
+        connection.send_result(msg["id"], {"source": "own", "already_open": False})
+        return
+    line = store.larder_line(wanted)
+    if line is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "not in stock in Larder")
+        return
+    try:
+        answer = await async_open_pack(hass, store, line, connection.context(msg))
+    except LarderActionError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(err))
+        return
+    already = bool(answer.get("already_open"))
+    if not already:
+        store.log_event("opened", [wanted])
+    await async_refresh(hass, store, force=True)
+    connection.send_result(
+        msg["id"],
+        {
+            "source": "larder",
+            "already_open": already,
+            "product": str(answer.get("product") or line.product),
+            "area": str(answer.get("area") or ""),
+            "best_before": str(answer.get("best_before") or "")[:10],
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/take_grams",
+        vol.Required("items"): vol.All(
+            [
+                {
+                    vol.Required("tobacco_id"): str,
+                    vol.Required("grams"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=500)),
+                }
+            ],
+            vol.Length(min=1, max=MAX_SELECTION),
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Deduct the grams of a mix in Larder (7.15). Only on an explicit, confirmed click in the panel.
+
+    The tobaccos are taken one after the other and cannot be undone, so the answer says for every one what
+    really happened instead of failing as a whole.
+    """
+    store = _store(hass)
+    await async_refresh(hass, store)
+    ids = [i["tobacco_id"] for i in msg["items"]]
+    if _pick(store, ids) is None or len(set(ids)) != len(ids):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
+        return
+    if not store.larder_can("grams"):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "Larder 7.15.1 or newer is needed")
+        return
+    results: list[dict[str, Any]] = []
+    for item in msg["items"]:
+        tid, grams = item["tobacco_id"], round(item["grams"], 1)
+        line = store.larder_line(tid)
+        if line is None:
+            results.append({"id": tid, "taken": 0, "short": grams, "error": "not in stock in Larder"})
+            continue
+        try:
+            done = await async_take_grams(hass, store, line, grams, connection.context(msg))
+        except LarderActionError as err:
+            results.append({"id": tid, "taken": 0, "short": grams, "error": str(err)})
+            continue
+        results.append({"id": tid, **done})
+    store.log_event("taken", [r["id"] for r in results if r["taken"] > 0])
+    await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {"results": results})
 
 
 @websocket_api.websocket_command(
@@ -494,6 +550,7 @@ async def ws_used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Required("type"): f"{DOMAIN}/set_source",
         vol.Optional("use_larder"): bool,
         vol.Optional("areas"): vol.All([str], vol.Length(max=200)),
+        vol.Optional("low_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=1000)),
     }
 )
 @websocket_api.require_admin
@@ -501,7 +558,10 @@ async def ws_used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Switch reading from Larder on or off and choose the Larder areas that count."""
     store = _store(hass)
-    store.set_source(msg.get("use_larder"), msg.get("areas"))
+    if "use_larder" in msg or "areas" in msg:
+        store.set_source(msg.get("use_larder"), msg.get("areas"))
+    if "low_g" in msg:
+        store.set_low(msg["low_g"])
     await async_refresh(hass, store, force=True)
     connection.send_result(msg["id"], {})
 
@@ -764,7 +824,10 @@ def ws_extra_save(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
     fields = {k: msg[k] for k in ("opened", "price", "pack_g") if k in msg}
-    connection.send_result(msg["id"], {"extra": store.set_extra(msg["tobacco_id"], **fields), "extras": store.extras})
+    connection.send_result(
+        msg["id"],
+        {"extra": store.set_extra(msg["tobacco_id"], **fields), "extras": store.extras, "pack_data": store.pack_data()},
+    )
 
 
 _MINUTES = vol.Any(None, vol.All(int, vol.Range(min=0, max=600)))

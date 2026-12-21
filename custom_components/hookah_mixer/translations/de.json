@@ -9,5 +9,109 @@
     "abort": {
       "single_instance_allowed": "Hookah Mixer ist bereits eingerichtet."
     }
+  },
+  "entity": {
+    "sensor": {
+      "last_mix": {
+        "name": "Letzter Mix"
+      },
+      "mix_of_the_day": {
+        "name": "Mix des Tages"
+      },
+      "almost_empty": {
+        "name": "Tabake fast leer",
+        "unit_of_measurement": "Tabake"
+      }
+    }
+  },
+  "services": {
+    "generate_mix": {
+      "name": "Mix erzeugen",
+      "description": "Stellt einen Mix aus deinem Regal zusammen und gibt Tabake, Anteile und Gramm zurück.",
+      "fields": {
+        "tobacco": {
+          "name": "Tabak",
+          "description": "Mit diesem Tabak beginnen (Marke und Name). Ohne Angabe ein zufälliger aus dem Regal."
+        },
+        "size": {
+          "name": "Anzahl Tabake",
+          "description": "Wie viele Tabake der Mix hat. Mit einer Vorlage ohne Wirkung."
+        },
+        "template": {
+          "name": "Vorlage",
+          "description": "Einer Rezeptvorlage folgen."
+        },
+        "grams": {
+          "name": "Gramm",
+          "description": "Gesamtmenge. Standard: dein Standard-Kopfprofil, sonst 20 g."
+        },
+        "save": {
+          "name": "Speichern",
+          "description": "Den Mix auch in „Meine Mixe“ speichern."
+        }
+      }
+    },
+    "save_mix": {
+      "name": "Mix speichern",
+      "description": "Speichert einen Mix in „Meine Mixe“ oder aktualisiert ihn.",
+      "fields": {
+        "tobaccos": {
+          "name": "Tabake",
+          "description": "Zwei bis sechs Tabake (Marke und Name)."
+        },
+        "shares": {
+          "name": "Anteile",
+          "description": "Prozent je Tabak in derselben Reihenfolge, zusammen 100."
+        },
+        "grams": {
+          "name": "Gramm",
+          "description": "Gesamtmenge."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name des Mixes."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz."
+        },
+        "rating": {
+          "name": "Bewertung",
+          "description": "Sterne von 0 (keine) bis 5."
+        },
+        "favorite": {
+          "name": "Favorit",
+          "description": "Als Favorit markieren."
+        }
+      }
+    }
+  },
+  "selector": {
+    "template": {
+      "options": {
+        "auto": "Automatisch wählen",
+        "sour": "Sour",
+        "dessert": "Dessert",
+        "long_drink": "Long Drink",
+        "berry_bowl": "Beerenschale"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_tobacco": {
+      "message": "Der Tabak „{tobacco}“ ist nicht bekannt."
+    },
+    "ambiguous_tobacco": {
+      "message": "Mehrere Marken haben „{tobacco}“. Bitte die Marke dazuschreiben."
+    },
+    "same_tobacco_twice": {
+      "message": "Ein Tabak steht doppelt in der Liste."
+    },
+    "wrong_shares": {
+      "message": "Bitte je Tabak einen Anteil angeben, zusammen 100 Prozent."
+    },
+    "not_loaded": {
+      "message": "Mixmaker ist nicht geladen."
+    }
   }
 }

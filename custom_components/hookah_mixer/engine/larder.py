@@ -26,6 +26,26 @@ def norm(text: Any) -> str:
 
 
 @dataclass(frozen=True)
+class LarderContainer:
+    """One pack (or container) in an area; every value Larder does not know (or is too old for) is ``None``."""
+
+    device_id: str
+    compartment: str = ""
+    best_before: str = ""
+    opened: bool = False
+    opened_on: str = ""  # ISO date
+    packs: int = 1
+    price: float | None = None  # per pack
+    price_source: str = ""
+    store: str = ""
+    tare_g: float | None = None  # empty weight
+    net_g: float | None = None  # content of a full pack
+    gross_g: float | None = None  # content plus empty weight
+    left_g: float | None = None  # what is left in the opened pack
+    fill: int | None = None  # percent
+
+
+@dataclass(frozen=True)
 class LarderArea:
     """The amount of one product in one area."""
 
@@ -34,6 +54,7 @@ class LarderArea:
     packs: int
     grams: float | None
     compartments: tuple[str, ...] = ()
+    containers: tuple[LarderContainer, ...] = ()
 
 
 PLACE_SEP = "|"
@@ -72,6 +93,17 @@ class LarderItem:
                 grams = round((grams or 0.0) + area.grams, 1)
         return packs, grams, estimate
 
+    def containers(self, selected: Iterable[str] | None = None) -> list[tuple[LarderArea, LarderContainer]]:
+        """The packs in the selected places: the opened ones first, then what runs out first."""
+        chosen = set(selected or ())
+        found = [
+            (area, c)
+            for area in self.areas
+            for c in area.containers
+            if not chosen or area.area_id in chosen or place_key(area.area_id, c.compartment) in chosen
+        ]
+        return sorted(found, key=lambda x: (not x[1].opened, x[1].best_before or "9999", x[0].name.casefold()))
+
     def amount(self, selected: Iterable[str] | None = None) -> tuple[int, float | None]:
         """Packs and grams in the selected places (all areas when ``selected`` is empty)."""
         packs, grams, _ = self.amount_ex(selected)
@@ -80,6 +112,56 @@ class LarderItem:
 
 def _number(value: Any) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _iso_day(value: Any) -> str:
+    text = str(value or "")[:10]
+    return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else ""
+
+
+def _containers(raw: Any) -> tuple[LarderContainer, ...]:
+    """The packs of an area (Larder 7.13; weights since 7.15, day of opening and price since 7.15.1)."""
+    out = []
+    for c in raw if isinstance(raw, (list, tuple)) else ():
+        if not isinstance(c, Mapping):
+            continue
+        packs, fill, price = _number(c.get("packs")), _number(c.get("fill_level")), _number(c.get("price"))
+        out.append(
+            LarderContainer(
+                device_id=str(c.get("device_id") or ""),
+                compartment=str(c.get("compartment") or "").strip(),
+                best_before=_iso_day(c.get("best_before")),
+                opened=bool(c.get("opened")),
+                opened_on=_iso_day(c.get("opened_on")),
+                packs=int(packs) if packs is not None else 1,
+                price=price if price and price > 0 else None,
+                price_source=str(c.get("price_source") or ""),
+                store=str(c.get("store") or ""),
+                tare_g=_number(c.get("tare_grams")),
+                net_g=_number(c.get("net_grams")),
+                gross_g=_number(c.get("gross_grams")),
+                left_g=_number(c.get("left_grams")),
+                fill=int(fill) if fill is not None else None,
+            )
+        )
+    return tuple(out)
+
+
+def stock_features(response: Any) -> frozenset[str]:
+    """What this Larder can do, read from the shape of its answer.
+
+    ``open``: ``larder.mark_opened`` takes a product (7.13, packs are listed). ``grams``: ``larder.take``
+    takes grams (7.15; recognised by the day of opening, 7.15.1).
+    """
+    found: set[str] = set()
+    products = response.get("products") if isinstance(response, Mapping) else None
+    for line in products if isinstance(products, (list, tuple)) else ():
+        for area in (line.get("areas") or ()) if isinstance(line, Mapping) else ():
+            for c in (area.get("containers") or ()) if isinstance(area, Mapping) else ():
+                found.add("open")
+                if isinstance(c, Mapping) and "opened_on" in c:
+                    found.add("grams")
+    return frozenset(found)
 
 
 def parse_stock(response: Any) -> list[LarderItem]:
@@ -109,6 +191,7 @@ def parse_stock(response: Any) -> list[LarderItem]:
                             if str(c or "").strip()
                         )
                     ),
+                    containers=_containers(area.get("containers")),
                 )
             )
         items.append(LarderItem(str(line["product"]).strip(), str(line.get("brand") or "").strip(), tuple(areas)))
