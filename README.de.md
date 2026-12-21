@@ -4,7 +4,7 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Version (0.16.0).** Der Mix-Kern und das Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Stand: frühe Version (0.17.0).** Der Mix-Kern und das Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
 ## Mit und ohne Larder
 
@@ -37,15 +37,16 @@ Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack,
 - **Verlauf je Tabak:** Der Editor listet, wann ein Tabak ins Regal gelegt oder herausgenommen, verbraucht wurde oder im Larder-Bestand aufgetaucht oder verschwunden ist (die letzten zehn Einträge).
 - **Mix teilen:** Der Teilen-Knopf im Mixer und in „Meine Mixe“ gibt einen lesbaren Text (Tabake, Anteile, Gramm, Notiz) mit einem kompakten Code am Ende. Du kopierst ihn oder speicherst ihn als Datei. Der Code enthält nur Tabaknamen, Anteile und Gramm, nichts von deinem Bestand.
 - **Mix einlesen:** Füge in „Meine Mixe“ einen geteilten Text oder Code ein (oder wähle die Datei). Du siehst zuerst eine Vorschau; Tabake, die du nicht kennst, werden nur nach deiner Bestätigung angelegt, als eigene Tabake ohne Aromen und nicht in deinem Regal.
-- **Sitzungs-Tagebuch:** Zu jedem gespeicherten Mix notierst du Kohle (Sorte und Stück), Hitze-Management, Dauer und ein kurzes Ergebnis. Das Tagebuch ist in „Meine Mixe“ durchsuchbar.
+- **Sitzungs-Tagebuch:** Zu jedem gespeicherten Mix notierst du das Setup (HMD, Kamin, Alufolie oder E-HMD, Kopf-Art und Beschreibung), das Anrauchen und das Rauchen mit Kohlen, Anordnung und Dauer, beim E-HMD mit Minuten und Grad. Frühere Eingaben werden als Vorschläge angeboten. Das Tagebuch ist in „Meine Mixe“ durchsuchbar.
 - **Packungsdaten und Kosten:** Pro Tabak kannst du Öffnungsdatum, Preis je Packung und Gramm je Packung eintragen. Mixmaker zeigt, wie lange eine Packung offen ist (mit Hinweis nach 60 Tagen), den Preis je Gramm und die Kosten eines Mixes.
+- **Nichts geht verloren:** Jeder Mix aus Mix und Match wird sofort gespeichert; „Mix verwerfen“ entfernt ihn und lässt nur den Grundtabak stehen.
 - **Mixe je Tabak:** Jeder Tabak zeigt, in wie vielen gespeicherten Mixen er steckt, und springt dorthin; „Meine Mixe“ hat außerdem einen Tabak-Filter.
 - **Name und Notiz:** Gespeicherte Mixe können einen Namen und eine kurze Notiz bekommen (zum Beispiel „nächstes Mal weniger Minze“). Beides steht in „Meine Mixe“ und ist dort durchsuchbar.
 - **Import:** Im Reiter Regal kannst du eine JSON-, CSV- oder XML-Datei einlesen mit `brand`, `name`, `aromas` (deutsch oder englisch) und optional `base`, `strength` (light/medium/strong), `origin` und `on_stock` (kommt ins eigene Regal). Vor jeder Änderung siehst du eine Vorschau: was neu ist, was von deinen Daten abweicht (neue Noten grün, wegfallende rot; ein Tabak wird nie gelöscht) und was gleich ist (dann passiert nichts). Pro Tabak entscheidest du mit einem Haken. Importierte Tabake liegen nur in deinem Home Assistant und verlassen ihn nicht. Die Formate mit Beispielen stehen in [docs/import.md](docs/import.md) (englisch).
 - **Stärke und Herkunft:** zwei optionale Felder pro Tabak (Editor, Import), mit Filtern und Sortierung in der Auswahl. Sie sind nur Information und ändern die Bewertung nicht.
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
 - **Dein Geschmack und Ersatz:** „Meine Mixe“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
-- **Mehr-Menü:** Der Eintrag „Mehr“ in der unteren Leiste öffnet die Profile-Ansicht für deine Köpfe und Pods und die Statistik.
+- **Mehr-Seite:** Der Eintrag „Mehr“ in der unteren Leiste öffnet eine Seite mit den Profilen für deine Köpfe und Pods und der Statistik.
 
 ## Screenshots
 

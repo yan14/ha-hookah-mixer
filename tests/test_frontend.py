@@ -174,8 +174,8 @@ def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
     for needle in (
         'data-a="more"',
         'data-a="moreItem" data-v="${id}"',
-        'mItem("profiles")',
-        'mItem("stats")',
+        'row("profiles"',
+        'row("stats"',
         "_renderProfiles()",
         "_headsEditor(true)",
         "_tasteCard()",
@@ -222,3 +222,22 @@ def test_diary_pack_data_and_tobacco_filter_are_in_the_panel() -> None:
         "FRESH_DAYS",
     ):
         assert needle in source
+
+
+def test_more_page_discard_and_new_diary_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in (
+        "_renderMore()",
+        'class="mrow"',
+        'data-a="discard"',
+        "_discard()",
+        "_pristine(",
+        "_phaseForm(",
+        "_phasePayload(",
+        "diary_hints",
+        'data-a="stepAdd"',
+        'dl("dl-coals"',
+        "dev_ehmd",
+    ):
+        assert needle in source
+    assert "moreOpen" not in source  # the pop-up menu is gone

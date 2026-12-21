@@ -40,7 +40,7 @@ from .engine import (
 from .larder_source import async_refresh
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
-from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
+from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, HookahStore, mix_key
 
 MAX_SELECTION = 6
 
@@ -196,6 +196,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "mixes": _mixes_json(store),
             "heads": store.heads,
             "extras": store.extras,
+            "diary_hints": store.diary_hints(),
             "taste": _taste_json(store),
             "families": list(FAMILIES),
             "templates": _templates_json(),
@@ -766,30 +767,58 @@ def ws_extra_save(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     connection.send_result(msg["id"], {"extra": store.set_extra(msg["tobacco_id"], **fields), "extras": store.extras})
 
 
+_MINUTES = vol.Any(None, vol.All(int, vol.Range(min=0, max=600)))
+_PHASE = vol.Schema(
+    {
+        vol.Optional("coals"): vol.All(str, vol.Length(max=60)),
+        vol.Optional("layout"): vol.All(str, vol.Length(max=60)),
+        vol.Optional("minutes"): _MINUTES,
+        vol.Optional("steps"): vol.All(
+            [
+                vol.Schema(
+                    {
+                        vol.Optional("minutes"): _MINUTES,
+                        vol.Optional("deg"): vol.Any(None, vol.All(int, vol.Range(min=50, max=500))),
+                    }
+                )
+            ],
+            vol.Length(max=6),
+        ),
+    }
+)
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/diary_add",
         vol.Required("key"): str,
-        vol.Optional("coal", default=""): vol.All(str, vol.Length(max=60)),
-        vol.Optional("coals", default=0): vol.All(int, vol.Range(min=0, max=10)),
-        vol.Optional("heat", default=""): vol.All(str, vol.Length(max=60)),
-        vol.Optional("minutes"): vol.Any(None, vol.All(int, vol.Range(min=0, max=600))),
+        vol.Optional("setup"): vol.Schema(
+            {
+                vol.Optional("device"): vol.In(["", *DIARY_DEVICES]),
+                vol.Optional("head"): vol.In(["", *DIARY_HEADS]),
+                vol.Optional("head_desc"): vol.All(str, vol.Length(max=80)),
+            }
+        ),
+        vol.Optional("start"): _PHASE,
+        vol.Optional("smoke"): _PHASE,
         vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
     }
 )
 @websocket_api.require_admin
 @callback
 def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Note how a session with a saved mix went."""
-    fields = {k: msg[k] for k in ("coal", "coals", "heat", "minutes", "result") if k in msg}
-    if not any(v not in (None, 0, "") and str(v).strip() for v in fields.values()):
-        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Empty entry")
-        return
-    entry = _store(hass).add_diary(msg["key"], **fields)
-    if entry is None:
+    """Note how a session with a saved mix went: setup, heat-up, smoking (coals or e-HMD degrees) and a result."""
+    store = _store(hass)
+    if msg["key"] not in store.mixes:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
         return
-    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}})
+    entry = store.add_diary(
+        msg["key"], setup=msg.get("setup"), start=msg.get("start"), smoke=msg.get("smoke"), result=msg["result"]
+    )
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Empty entry")
+        return
+    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}, "hints": store.diary_hints()})
 
 
 @websocket_api.websocket_command(

@@ -634,18 +634,42 @@ async def test_diary_and_extras(hass, hass_ws_client, ready) -> None:
     assert (await call(client, "diary_add", key=key, coal="Coconut"))["success"] is False  # mix not saved yet
     await call(client, "mix_save", ids=ids, mixed=True)
     assert (await call(client, "diary_add", key=key))["success"] is False  # empty entry
-    assert (await call(client, "diary_add", key=key, coals=11))["success"] is False  # out of range
-    added = (
-        await call(
-            client, "diary_add", key=key, coal="Coconut", coals=3, heat="Foil, 2 holes", minutes=75, result="Good"
-        )
-    )["result"]["mix"]
-    assert added["diary"][0]["coals"] == 3 and added["diary"][0]["minutes"] == 75 and added["diary"][0]["ts"]
+    assert (await call(client, "diary_add", key=key, setup={"device": "laser"}))["success"] is False  # unknown device
+    assert (await call(client, "diary_add", key=key, start={"minutes": 9999}))["success"] is False  # out of range
+    hmd = {"device": "hmd", "head": "phunnel", "head_desc": "Large phunnel, 6 holes"}
+    first_entry = await call(
+        client,
+        "diary_add",
+        key=key,
+        setup=hmd,
+        start={"coals": "2x 27, 1x 26", "layout": "Mickey Mouse", "minutes": 5},
+        smoke={"coals": "2x 27", "layout": "side by side", "minutes": 90},
+        result="Good",
+    )
+    added = first_entry["result"]["mix"]
+    assert added["diary"][0]["setup"] == hmd and added["diary"][0]["ts"]
+    assert added["diary"][0]["start"]["coals"] == "2x 27, 1x 26" and added["diary"][0]["smoke"]["minutes"] == 90
+    assert first_entry["result"]["hints"]["head_desc"] == ["Large phunnel, 6 holes"]
+    assert (await call(client, "state"))["result"]["diary_hints"]["layout"]  # used for suggestions
     mixes = (await call(client, "state"))["result"]["mixes"]
-    assert mixes[0]["diary"][0]["coal"] == "Coconut"
-    await call(client, "diary_add", key=key, result="Second")
+    assert mixes[0]["diary"][0]["start"]["layout"] == "Mickey Mouse"
+
+    # an e-HMD measures the phases in degrees: steps of minutes and degrees
+    ehmd = await call(
+        client,
+        "diary_add",
+        key=key,
+        setup={"device": "ehmd", "head": "xkah", "head_desc": "Xkah pro"},
+        start={"steps": [{"minutes": 5, "deg": 310}, {"minutes": 5, "deg": 285}]},
+        smoke={"steps": [{"minutes": 60, "deg": 270}]},
+    )
+    entry = ehmd["result"]["mix"]["diary"][-1]
+    assert entry["start"]["steps"] == [{"minutes": 5, "deg": 310}, {"minutes": 5, "deg": 285}]
+    assert entry["smoke"]["steps"] == [{"minutes": 60, "deg": 270}] and entry["start"]["coals"] == ""
+    assert (await call(client, "diary_add", key=key, smoke={"steps": [{"deg": 900}]}))["success"] is False
+
     gone = (await call(client, "diary_delete", key=key, ts=added["diary"][0]["ts"]))["result"]["mix"]
-    assert [e["result"] for e in gone["diary"]] == ["Second"]
+    assert [e["setup"]["device"] for e in gone["diary"]] == ["ehmd"]
     assert (await call(client, "diary_delete", key="nope", ts="x"))["success"] is False
 
     first = ids[0]
@@ -659,3 +683,21 @@ async def test_diary_and_extras(hass, hass_ws_client, ready) -> None:
     assert (await call(client, "extra_save", tobacco_id="nope", price=1))["success"] is False
     await call(client, "extra_save", tobacco_id=first, opened="", pack_g="")
     assert first not in (await call(client, "state"))["result"]["extras"]
+
+
+def test_old_diary_entries_become_free_text() -> None:
+    from custom_components.hookah_mixer.store import HookahStore
+
+    old = [
+        {
+            "ts": "2026-12-20T20:00:00+00:00",
+            "coal": "Coconut",
+            "coals": 3,
+            "heat": "Foil",
+            "minutes": 75,
+            "result": "Fine",
+        }
+    ]
+    (entry,) = HookahStore._clean_diary(old)
+    assert entry["result"] == "Coconut x3 · Foil · 75 min · Fine"
+    assert entry["setup"] == {"device": "", "head": "", "head_desc": ""} and entry["smoke"]["steps"] == []

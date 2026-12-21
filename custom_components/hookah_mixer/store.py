@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 import re
 from typing import Any
@@ -40,6 +41,10 @@ MAX_EVENTS = 2000
 MAX_EVENTS_PER_TOBACCO = 40
 MAX_DIARY = 30  # diary entries per mix
 MAX_DIARY_TEXT = 60
+MAX_DIARY_DESC = 80
+MAX_STEPS = 6  # temperature steps per phase of an e-HMD
+DIARY_DEVICES = ("hmd", "chimney", "foil", "ehmd")
+DIARY_HEADS = ("phunnel", "vortex", "multi", "xkah", "other")
 MAX_DIARY_RESULT = 200
 EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out")
 
@@ -572,37 +577,106 @@ class HookahStore:
         return True
 
     @staticmethod
-    def _clean_diary(raw: Any) -> list[dict[str, Any]]:
-        """Diary entries of a mix: when, coal, heat, duration and a short result; oldest first."""
+    def _clean_phase(raw: Any) -> dict[str, Any]:
+        """One phase of a session (heat-up or smoking): coals and layout, or the temperature steps of an e-HMD."""
+        raw = raw if isinstance(raw, dict) else {}
+        steps: list[dict[str, int | None]] = []
+        for step in raw.get("steps") if isinstance(raw.get("steps"), list) else []:
+            if not isinstance(step, dict):
+                continue
+            minutes, deg = step.get("minutes"), step.get("deg")
+            if isinstance(minutes, int | float) and not isinstance(minutes, bool) or isinstance(deg, int | float):
+                steps.append(
+                    {
+                        "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
+                        "deg": max(50, min(500, int(deg))) if isinstance(deg, int | float) else None,
+                    }
+                )
+        minutes = raw.get("minutes")
+        phase: dict[str, Any] = {
+            "coals": " ".join(str(raw.get("coals") or "").split())[:MAX_DIARY_TEXT],
+            "layout": " ".join(str(raw.get("layout") or "").split())[:MAX_DIARY_TEXT],
+            "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
+            "steps": steps[:MAX_STEPS],
+        }
+        return phase
+
+    @staticmethod
+    def _phase_empty(phase: dict[str, Any]) -> bool:
+        return not (phase["coals"] or phase["layout"] or phase["minutes"] is not None or phase["steps"])
+
+    @classmethod
+    def _clean_diary(cls, raw: Any) -> list[dict[str, Any]]:
+        """Diary entries of a mix, oldest first: setup, heat-up, smoking and a short result.
+
+        Entries of 0.16 (coal, coals, heat, minutes, result) become one free text in ``result``.
+        """
         out: list[dict[str, Any]] = []
         for e in raw if isinstance(raw, list) else []:
             if not isinstance(e, dict) or not e.get("ts"):
                 continue
-            minutes = e.get("minutes")
+            setup = e.get("setup") if isinstance(e.get("setup"), dict) else {}
+            result = str(e.get("result") or "").strip()
+            if "coal" in e or "heat" in e:  # the old shape
+                old = [
+                    f"{e.get('coal')}" + (f" x{e['coals']}" if e.get("coals") else "") if e.get("coal") else "",
+                    str(e.get("heat") or ""),
+                    f"{e['minutes']} min" if isinstance(e.get("minutes"), int | float) else "",
+                    result,
+                ]
+                result = " · ".join(x for x in old if x)
+            device, head = str(setup.get("device") or ""), str(setup.get("head") or "")
             out.append(
                 {
                     "ts": str(e["ts"]),
-                    "coal": " ".join(str(e.get("coal") or "").split())[:MAX_DIARY_TEXT],
-                    "coals": max(0, min(10, int(e.get("coals") or 0))),
-                    "heat": " ".join(str(e.get("heat") or "").split())[:MAX_DIARY_TEXT],
-                    "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
-                    "result": str(e.get("result") or "").strip()[:MAX_DIARY_RESULT],
+                    "setup": {
+                        "device": device if device in DIARY_DEVICES else "",
+                        "head": head if head in DIARY_HEADS else "",
+                        "head_desc": " ".join(str(setup.get("head_desc") or "").split())[:MAX_DIARY_DESC],
+                    },
+                    "start": cls._clean_phase(e.get("start")),
+                    "smoke": cls._clean_phase(e.get("smoke")),
+                    "result": result[:MAX_DIARY_RESULT],
                 }
             )
         return out[-MAX_DIARY:]
 
+    def diary_hints(self, limit: int = 8) -> dict[str, list[str]]:
+        """What was entered before (head descriptions, coal setups, layouts), most used first."""
+        counts: dict[str, Counter[str]] = {"head_desc": Counter(), "coals": Counter(), "layout": Counter()}
+        for mix in self.mixes.values():
+            for e in mix.get("diary", []):
+                counts["head_desc"][e["setup"]["head_desc"]] += 1
+                for phase in (e["start"], e["smoke"]):
+                    counts["coals"][phase["coals"]] += 1
+                    counts["layout"][phase["layout"]] += 1
+        return {k: [v for v, _ in c.most_common(limit + 1) if v][:limit] for k, c in counts.items()}
+
     def add_diary(
-        self, key: str, *, coal: str = "", coals: int = 0, heat: str = "", minutes: int | None = None, result: str = ""
+        self,
+        key: str,
+        *,
+        setup: dict[str, Any] | None = None,
+        start: dict[str, Any] | None = None,
+        smoke: dict[str, Any] | None = None,
+        result: str = "",
     ) -> dict[str, Any] | None:
-        """Note how a session with this mix went (coal, heat, duration, result)."""
+        """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry."""
         entry = self.mixes.get(key)
         if entry is None:
             return None
         now = dt_util.utcnow().isoformat()
-        new = self._clean_diary(
-            [{"ts": now, "coal": coal, "coals": coals, "heat": heat, "minutes": minutes, "result": result}]
-        )
-        entry["diary"] = (entry.get("diary", []) + new)[-MAX_DIARY:]
+        new = self._clean_diary([{"ts": now, "setup": setup, "start": start, "smoke": smoke, "result": result}])[0]
+        if not (
+            new["result"]
+            or new["setup"]["device"]
+            or new["setup"]["head"]
+            or new["setup"]["head_desc"]
+            or not self._phase_empty(new["start"])
+            or not self._phase_empty(new["smoke"])
+        ):
+            return None
+        entry["diary"] = (entry.get("diary", []) + [new])[-MAX_DIARY:]
         entry["ts"] = now
         self._save()
         return entry
