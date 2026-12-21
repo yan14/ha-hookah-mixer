@@ -198,9 +198,27 @@ def test_statistics_sharing_and_hearts_are_in_the_panel() -> None:
         "_renderStats()",
         "_shareCard()",
         "_importCard()",
-        'data-a="share"',
+        'data-a="shareMix"',
         "mdi:heart-outline",
     ):
         assert needle in source
     # iOS draws the text heart as a red emoji whatever the colour; only icons are used now
     assert "♥" not in source
+
+
+def test_diary_pack_data_and_tobacco_filter_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in (
+        '"extra_save"',
+        '"diary_add"',
+        '"diary_delete"',
+        'data-a="tobMixes"',
+        'data-a="tobFilterDel"',
+        'id="mixtob"',
+        "_diaryHtml(m)",
+        "_extraHtml()",
+        "_mixCost(",
+        "_dryWarn(",
+        "FRESH_DAYS",
+    ):
+        assert needle in source

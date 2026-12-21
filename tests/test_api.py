@@ -625,3 +625,37 @@ async def test_share_and_import_a_mix(hass, hass_ws_client, ready) -> None:
     after = (await call(client, "state"))["result"]
     assert len(after["tobaccos"]) == before + 2
     assert not any(t["owned"] for t in after["tobaccos"] if t["name"].startswith("Unknown"))  # not put on the shelf
+
+
+async def test_diary_and_extras(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    ids = [t["id"] for t in (await call(client, "state"))["result"]["tobaccos"]][:2]
+    key = "|".join(sorted(ids))
+    assert (await call(client, "diary_add", key=key, coal="Coconut"))["success"] is False  # mix not saved yet
+    await call(client, "mix_save", ids=ids, mixed=True)
+    assert (await call(client, "diary_add", key=key))["success"] is False  # empty entry
+    assert (await call(client, "diary_add", key=key, coals=11))["success"] is False  # out of range
+    added = (
+        await call(
+            client, "diary_add", key=key, coal="Coconut", coals=3, heat="Foil, 2 holes", minutes=75, result="Good"
+        )
+    )["result"]["mix"]
+    assert added["diary"][0]["coals"] == 3 and added["diary"][0]["minutes"] == 75 and added["diary"][0]["ts"]
+    mixes = (await call(client, "state"))["result"]["mixes"]
+    assert mixes[0]["diary"][0]["coal"] == "Coconut"
+    await call(client, "diary_add", key=key, result="Second")
+    gone = (await call(client, "diary_delete", key=key, ts=added["diary"][0]["ts"]))["result"]["mix"]
+    assert [e["result"] for e in gone["diary"]] == ["Second"]
+    assert (await call(client, "diary_delete", key="nope", ts="x"))["success"] is False
+
+    first = ids[0]
+    saved = (await call(client, "extra_save", tobacco_id=first, opened="2026-12-01", price=14.5, pack_g=200))["result"]
+    assert saved["extra"] == {"opened": "2026-12-01", "price": 14.5, "pack_g": 200.0}
+    assert (await call(client, "state"))["result"]["extras"][first]["price"] == 14.5
+    part = (await call(client, "extra_save", tobacco_id=first, price=""))["result"]["extra"]  # clears one field only
+    assert part == {"opened": "2026-12-01", "pack_g": 200.0}
+    assert (await call(client, "extra_save", tobacco_id=first, opened="yesterday"))["success"] is False
+    assert (await call(client, "extra_save", tobacco_id=first, pack_g=0))["success"] is False
+    assert (await call(client, "extra_save", tobacco_id="nope", price=1))["success"] is False
+    await call(client, "extra_save", tobacco_id=first, opened="", pack_g="")
+    assert first not in (await call(client, "state"))["result"]["extras"]

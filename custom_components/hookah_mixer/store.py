@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import re
 from typing import Any
 import uuid
 
@@ -37,6 +38,9 @@ MAX_HEAD_NAME = 40
 MAX_HEAD_COUNT = 10
 MAX_EVENTS = 2000
 MAX_EVENTS_PER_TOBACCO = 40
+MAX_DIARY = 30  # diary entries per mix
+MAX_DIARY_TEXT = 60
+MAX_DIARY_RESULT = 200
 EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out")
 
 
@@ -57,6 +61,7 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "saved": True,
         "name": "",
         "note": "",
+        "diary": [],
     }
 
 
@@ -71,6 +76,7 @@ class HookahStore:
         self.overrides: dict[str, dict[str, Any]] = {}
         self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
         self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
+        self.extras: dict[str, dict[str, Any]] = {}  # per tobacco: opened (date), price, pack_g
         self.events: list[dict[str, str]] = []  # event log, oldest first: ts, kind, id, label
         self.stock_seen: set[str] | None = None  # tobaccos that were in Larder's stock at the last look
         self.recent: list[list[str]] = []  # generated mixes, newest first; only to avoid repeats, never shown
@@ -105,9 +111,17 @@ class HookahStore:
                 "count": int(entry.get("count") or 0),
                 "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
                 "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
+                "diary": self._clean_diary(entry.get("diary")),
             }
             # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
-            if kept["rating"] or kept["favorite"] or kept["name"] or kept["note"] or entry.get("saved"):
+            if (
+                kept["rating"]
+                or kept["favorite"]
+                or kept["name"]
+                or kept["note"]
+                or kept["diary"]
+                or entry.get("saved")
+            ):
                 self.mixes[mix_key(kept["ids"])] = {**kept, "saved": True}
             else:
                 legacy.append(kept)
@@ -116,6 +130,7 @@ class HookahStore:
         del self.recent[MAX_RECENT:]
         self.heads = self._clean_heads(data.get("heads", []))
         self.events = self._clean_events(data.get("events", []))
+        self.extras = self._clean_extras(data.get("extras"))
         seen = data.get("stock_seen")
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         settings = data.get("settings", {})
@@ -132,6 +147,7 @@ class HookahStore:
                 "recent": self.recent,
                 "heads": self.heads,
                 "events": self.events,
+                "extras": self.extras,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
@@ -555,6 +571,85 @@ class HookahStore:
         self._save()
         return True
 
+    @staticmethod
+    def _clean_diary(raw: Any) -> list[dict[str, Any]]:
+        """Diary entries of a mix: when, coal, heat, duration and a short result; oldest first."""
+        out: list[dict[str, Any]] = []
+        for e in raw if isinstance(raw, list) else []:
+            if not isinstance(e, dict) or not e.get("ts"):
+                continue
+            minutes = e.get("minutes")
+            out.append(
+                {
+                    "ts": str(e["ts"]),
+                    "coal": " ".join(str(e.get("coal") or "").split())[:MAX_DIARY_TEXT],
+                    "coals": max(0, min(10, int(e.get("coals") or 0))),
+                    "heat": " ".join(str(e.get("heat") or "").split())[:MAX_DIARY_TEXT],
+                    "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
+                    "result": str(e.get("result") or "").strip()[:MAX_DIARY_RESULT],
+                }
+            )
+        return out[-MAX_DIARY:]
+
+    def add_diary(
+        self, key: str, *, coal: str = "", coals: int = 0, heat: str = "", minutes: int | None = None, result: str = ""
+    ) -> dict[str, Any] | None:
+        """Note how a session with this mix went (coal, heat, duration, result)."""
+        entry = self.mixes.get(key)
+        if entry is None:
+            return None
+        now = dt_util.utcnow().isoformat()
+        new = self._clean_diary(
+            [{"ts": now, "coal": coal, "coals": coals, "heat": heat, "minutes": minutes, "result": result}]
+        )
+        entry["diary"] = (entry.get("diary", []) + new)[-MAX_DIARY:]
+        entry["ts"] = now
+        self._save()
+        return entry
+
+    def delete_diary(self, key: str, ts: str) -> dict[str, Any] | None:
+        """Remove one diary entry."""
+        entry = self.mixes.get(key)
+        if entry is None:
+            return None
+        entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
+        self._save()
+        return entry
+
+    @staticmethod
+    def _clean_extras(raw: Any) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for tid, e in raw.items() if isinstance(raw, dict) else []:
+            if not isinstance(e, dict):
+                continue
+            clean: dict[str, Any] = {}
+            opened = str(e.get("opened") or "")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", opened):
+                clean["opened"] = opened
+            for field, top in (("price", 10000.0), ("pack_g", 5000.0)):
+                value = e.get(field)
+                if isinstance(value, int | float) and not isinstance(value, bool) and 0 < value <= top:
+                    clean[field] = round(float(value), 2)
+            if clean:
+                out[str(tid)] = clean
+        return out
+
+    def set_extra(self, tobacco_id_: str, **fields: Any) -> dict[str, Any]:
+        """Set opened date, price per pack and pack size of a tobacco; ``None`` or ``""`` clears a field."""
+        merged = dict(self.extras.get(tobacco_id_, {}))
+        for name, value in fields.items():
+            if value in (None, ""):
+                merged.pop(name, None)
+            else:
+                merged[name] = value
+        cleaned = self._clean_extras({tobacco_id_: merged}).get(tobacco_id_)
+        if cleaned:
+            self.extras[tobacco_id_] = cleaned
+        else:
+            self.extras.pop(tobacco_id_, None)
+        self._save()
+        return cleaned or {}
+
     def delete_mix(self, key: str) -> bool:
         """Remove a mix from the history."""
         if key not in self.mixes:
@@ -570,7 +665,7 @@ class HookahStore:
         droppable = [
             m
             for m in reversed(self.history())
-            if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note")
+            if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note") and not m.get("diary")
         ]
         for entry in droppable[:extra]:
             self.mixes.pop(mix_key(entry["ids"]), None)

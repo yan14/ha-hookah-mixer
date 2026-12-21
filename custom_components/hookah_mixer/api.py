@@ -165,6 +165,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_head_delete,
         ws_substitutes,
         ws_events,
+        ws_extra_save,
+        ws_diary_add,
+        ws_diary_delete,
         ws_stats,
         ws_mix_share,
         ws_mix_decode,
@@ -192,6 +195,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             ],
             "mixes": _mixes_json(store),
             "heads": store.heads,
+            "extras": store.extras,
             "taste": _taste_json(store),
             "families": list(FAMILIES),
             "templates": _templates_json(),
@@ -739,3 +743,64 @@ def ws_mix_import(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         note=preview["note"],
     )
     connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}, "added": preview["unknown"]})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/extra_save",
+        vol.Required("tobacco_id"): str,
+        vol.Optional("opened"): vol.Any(None, "", vol.Match(r"^\d{4}-\d{2}-\d{2}$")),
+        vol.Optional("price"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.01, max=10000))),
+        vol.Optional("pack_g"): vol.Any(None, "", vol.All(vol.Coerce(float), vol.Range(min=0.5, max=5000))),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_extra_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Opened date, price per pack and pack size of a tobacco (all optional; empty clears)."""
+    store = _store(hass)
+    if not any(t.id == msg["tobacco_id"] for t in store.tobaccos()):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    fields = {k: msg[k] for k in ("opened", "price", "pack_g") if k in msg}
+    connection.send_result(msg["id"], {"extra": store.set_extra(msg["tobacco_id"], **fields), "extras": store.extras})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/diary_add",
+        vol.Required("key"): str,
+        vol.Optional("coal", default=""): vol.All(str, vol.Length(max=60)),
+        vol.Optional("coals", default=0): vol.All(int, vol.Range(min=0, max=10)),
+        vol.Optional("heat", default=""): vol.All(str, vol.Length(max=60)),
+        vol.Optional("minutes"): vol.Any(None, vol.All(int, vol.Range(min=0, max=600))),
+        vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Note how a session with a saved mix went."""
+    fields = {k: msg[k] for k in ("coal", "coals", "heat", "minutes", "result") if k in msg}
+    if not any(v not in (None, 0, "") and str(v).strip() for v in fields.values()):
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Empty entry")
+        return
+    entry = _store(hass).add_diary(msg["key"], **fields)
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
+        return
+    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/diary_delete", vol.Required("key"): str, vol.Required("ts"): str}
+)
+@websocket_api.require_admin
+@callback
+def ws_diary_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove a diary entry."""
+    entry = _store(hass).delete_diary(msg["key"], msg["ts"])
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
+        return
+    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}})

@@ -33,6 +33,9 @@ const TEXT = {
     shShare: "Teilen", shTitle: "Mix teilen", shCopyText: "Text kopieren", shCopyCode: "Code kopieren", shDownload: "Als Datei", shCopied: "Kopiert.", shClose: "Schließen", shHint: "Im Code stehen nur Tabaknamen, Anteile und Gramm, nichts von deinem Bestand.",
     shImportTitle: "Mix einlesen", shImportHint: "Füge einen geteilten Text oder Code ein oder wähle eine Datei.", shRead: "Einlesen", shFile: "Datei wählen", shSave: "Mix speichern", shSaveAdd: "Speichern und unbekannte Tabake anlegen",
     shUnknown: "{n} unbekannte Tabake werden als eigene Tabake ohne Aromen angelegt (nicht im Regal).", shKnown: "bekannt", shNew: "neu", shBad: "Das ist kein gültiger Mixmaker-Code.", shDone: "Mix gespeichert.", shErr: "Fehler",
+    tobMixes: "Meine Mixe mit diesem Tabak", mixFilter: "Nach Tabak filtern", mixFilterPick: "Tabak wählen …", mixFilterClear: "Filter aufheben",
+    diaryTitle: "Tagebuch", dCoal: "Kohle", dCoals: "Stück", dHeat: "Hitze", dMin: "Minuten", dResult: "Ergebnis", dAdd: "Eintragen", dEmpty: "Noch keine Einträge.", dDel: "Eintrag löschen",
+    extraTitle: "Packung", exOpened: "Geöffnet am", exPrice: "Preis je Packung", exPack: "Gramm je Packung", exPerG: "je Gramm", exOpenDays: "seit {n} Tagen offen", exDry: "{n} ist schon {d} Tage offen und könnte trocken werden.", costLine: "Kosten etwa", costHint: "aus Preis und Packungsgröße der Tabake",
     tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
     profilesIntro: "Köpfe und Pods mit Gramm pro Stück und üblicher Anzahl. Im Mixer wählst du ein Profil und die Gramm werden eingetragen.",
     tasteTitle: "Dein Geschmack", tasteLiked: "Magst du", tasteDisliked: "Magst du weniger",
@@ -126,6 +129,9 @@ const TEXT = {
     shShare: "Share", shTitle: "Share mix", shCopyText: "Copy text", shCopyCode: "Copy code", shDownload: "As file", shCopied: "Copied.", shClose: "Close", shHint: "The code holds only tobacco names, shares and grams, nothing about your stock.",
     shImportTitle: "Read a mix", shImportHint: "Paste a shared text or code, or pick a file.", shRead: "Read", shFile: "Pick a file", shSave: "Save mix", shSaveAdd: "Save and add unknown tobaccos",
     shUnknown: "{n} unknown tobaccos will be added as own tobaccos without notes (not on your shelf).", shKnown: "known", shNew: "new", shBad: "That is not a valid Mixmaker code.", shDone: "Mix saved.", shErr: "Error",
+    tobMixes: "My mixes with this tobacco", mixFilter: "Filter by tobacco", mixFilterPick: "Pick a tobacco …", mixFilterClear: "Clear filter",
+    diaryTitle: "Diary", dCoal: "Coal", dCoals: "Pieces", dHeat: "Heat", dMin: "Minutes", dResult: "Result", dAdd: "Add entry", dEmpty: "No entries yet.", dDel: "Delete entry",
+    extraTitle: "Pack", exOpened: "Opened on", exPrice: "Price per pack", exPack: "Grams per pack", exPerG: "per gram", exOpenDays: "open for {n} days", exDry: "{n} has been open for {d} days and may be getting dry.", costLine: "Cost about", costHint: "from price and pack size of the tobaccos",
     tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
     profilesIntro: "Heads and pods with grams per piece and the usual count. In the mixer you pick a profile and the grams are filled in.",
     tasteTitle: "Your taste", tasteLiked: "You like", tasteDisliked: "You like less",
@@ -325,6 +331,7 @@ function parseImport(text, fileName) {
 
 const PHONE_BRAND_TILES = 12; // brand tiles on narrow screens (3 columns or fewer); wider screens show two rows
 
+const FRESH_DAYS = 60; // a pack open for this long gets a hint
 const ICON = { mix: "mdi:shuffle-variant", mixes: "mdi:star-outline", shelf: "mdi:format-list-checks", more: "mdi:dots-horizontal", profiles: "mdi:account-cog-outline", stats: "mdi:chart-box-outline" };
 
 const esc = (v) =>
@@ -391,6 +398,8 @@ input:focus, select:focus { outline:2px solid var(--primary-color); outline-offs
 input[type=text].full { width:100%; }
 input[type=number] { width:76px; }
 .item { display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--mx-line); }
+.item.wrapit { flex-wrap:wrap; }
+.item .full { flex:1 0 100%; }
 .item:last-child { border-bottom:none; }
 .item .main { flex:1; min-width:0; }
 .item .t { font-size:15px; font-weight:500; overflow-wrap:anywhere; }
@@ -456,7 +465,7 @@ class HookahMixerPanel extends HTMLElement {
     this._hass = null;
     this._narrow = false;
     this._s = {
-      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, moreOpen: false, statsRange: "all", stats: null, hist: null, sharing: null, shText: "", shPrev: null, shMsg: "", subs: {}, shares: null, grams: null,
+      tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, moreOpen: false, statsRange: "all", stats: null, hist: null, sharing: null, shText: "", shPrev: null, shMsg: "", subs: {}, mixTob: [], dOpen: {}, dd: {}, shares: null, grams: null,
       onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
@@ -600,8 +609,14 @@ class HookahMixerPanel extends HTMLElement {
     }
     else if (a === "more") { s.moreOpen = !s.moreOpen; this._render(); }
     else if (a === "moreItem") { s.tab = el.dataset.v; s.moreOpen = false; s.editing = null; s.headDraft = null; this._render(); if (s.tab === "stats") this._loadStats(); }
+    else if (a === "tobMixes") { s.mixTob = [id]; s.mixQ = ""; s.onlyFav = false; s.tab = "mixes"; s.editing = null; s.moreOpen = false; this._render(); window.scrollTo(0, 0); }
+    else if (a === "tobFilterDel") { s.mixTob = s.mixTob.filter((x) => x !== id); this._render(); }
+    else if (a === "tobFilterClear") { s.mixTob = []; this._render(); }
+    else if (a === "diaryToggle") { s.dOpen[el.dataset.k] = !s.dOpen[el.dataset.k]; this._render(); }
+    else if (a === "diaryAdd") this._diaryAdd(el.dataset.k);
+    else if (a === "diaryDel") this._diaryDel(el.dataset.k, el.dataset.ts);
     else if (a === "statsRange") { s.statsRange = el.dataset.v; this._loadStats(); }
-    else if (a === "share") this._share(el.dataset.k);
+    else if (a === "shareMix") this._share(el.dataset.k);
     else if (a === "shClose") { s.sharing = null; this._render(); }
     else if (a === "shCopyText" || a === "shCopyCode") this._copy(a === "shCopyText" ? s.sharing.text : s.sharing.code);
     else if (a === "shDownload") this._download(s.sharing);
@@ -834,6 +849,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (id === "eorigin") s.editing.origin = e.target.value;
     else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); }
     else if (id === "shin") s.shText = e.target.value;
+    else if (e.target.dataset.a === "dfield") ((s.dd[e.target.dataset.k] ||= {})[e.target.dataset.f] = e.target.value);
     else if (id === "iq") { s.imp.q = e.target.value; s.imp.limit = 150; this._render("iq"); }
   }
 
@@ -864,6 +880,8 @@ class HookahMixerPanel extends HTMLElement {
     else if (t.id === "usel") { this._ws("set_source", { use_larder: t.checked }).then(() => this._load()); }
     else if (t.id === "impfile") this._impLoad(t.files?.[0]);
     else if (t.id === "shfile") this._shFile(t.files?.[0]);
+    else if (t.id === "mixtob") { if (t.value && !s.mixTob.includes(t.value)) s.mixTob.push(t.value); this._render(); }
+    else if (t.dataset.a === "extra") this._extraSave(t);
     else if (t.dataset.a === "impsel") {
       if (t.checked) s.imp.sel.add(t.dataset.key); else s.imp.sel.delete(t.dataset.key);
       this._render();
@@ -1277,7 +1295,7 @@ class HookahMixerPanel extends HTMLElement {
     const t = this._t, m = this._mixEntry(ids);
     return `<div class="row" style="margin:6px 0"><span class="muted">${esc(t.mxRate)}</span>${this._stars(m?.rating || 0, `data-k="${esc(key)}"`)}
       <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m?.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span>
-      <button class="btn sec" data-a="share" data-k="${esc(key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
+      <button class="btn sec" data-a="shareMix" data-k="${esc(key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
       <button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(m?.count ? `${t.mxMixedDone} (${m.count})` : t.mxMixed)}</button></div>`;
   }
 
@@ -1340,23 +1358,33 @@ class HookahMixerPanel extends HTMLElement {
     }).join("");
   }
 
+  _mixRowCost(m) {
+    if (!m.total_g || !m.shares || m.shares.length !== m.ids.length) return "";
+    return this._costLine(m.ids, m.shares.map((p) => (m.total_g * p) / 100));
+  }
+
   _renderMixes() {
     const s = this._s, t = this._t;
     const words = (s.mixQ || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const hay = (m) => `${m.name || ""} ${m.note || ""} ${m.ids.map((id) => this._label(id)).join(" ")}`.toLowerCase();
-    const list = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id]) && (!s.onlyFav || m.favorite) && words.every((w) => hay(m).includes(w)));
-    const rows = list.map((m) => `<div class="item"><div class="main">
+    const hay = (m) => `${m.name || ""} ${m.note || ""} ${m.ids.map((id) => this._label(id)).join(" ")} ${(m.diary || []).map((e) => `${e.coal} ${e.heat} ${e.result}`).join(" ")}`.toLowerCase();
+    const all = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id]));
+    const list = all.filter((m) => (!s.onlyFav || m.favorite) && s.mixTob.every((id) => m.ids.includes(id)) && words.every((w) => hay(m).includes(w)));
+    const inMixes = [...new Set(all.flatMap((m) => m.ids))].filter((id) => !s.mixTob.includes(id)).sort((a, b) => this._label(a).localeCompare(this._label(b)));
+    const tobFilter = `<div class="row" style="margin:6px 0">${s.mixTob.map((id) => `<span class="chip pick on" data-a="tobFilterDel" data-id="${esc(id)}" title="${esc(t.mixFilterClear)}">${esc(this._label(id))} ✕</span>`).join("")}
+      <select id="mixtob" aria-label="${esc(t.mixFilter)}"><option value="">${esc(s.mixTob.length ? t.mixFilter : t.mixFilterPick)}</option>${inMixes.map((id) => `<option value="${esc(id)}">${esc(this._label(id))}</option>`).join("")}</select></div>`;
+    const rows = list.map((m) => `<div class="item wrapit"><div class="main">
         <div class="t">${m.name ? `${esc(m.name)} <small class="muted">· ` : ""}${m.ids.map((id) => esc(this._label(id))).join(" + ")}${m.name ? "</small>" : ""}</div>
-        ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}
+        ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}${this._mixRowCost(m)}
         <div class="b">${m.total_g ? esc(m.total_g.toFixed(1)) + " " + esc(t.g) + " · " : ""}${m.count} ${esc(t.mxUsed)}</div>
         <div class="row">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}
           <span class="heart ${m.favorite ? "on" : ""}" data-a="fav" data-k="${esc(m.key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span></div></div>
-        <button class="btn sec" data-a="share" data-k="${esc(m.key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
+        <button class="btn sec" data-a="shareMix" data-k="${esc(m.key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
         <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button>
-        <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`).join("");
+        <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
+        <div class="full">${this._diaryHtml(m)}</div></div>`).join("");
     return `${this._shareCard()}${this._tasteCard()}<div class="card"><p class="muted">${esc(t.mxHint)}</p>
       <div class="row"><input type="text" class="full" style="flex:1;min-width:160px" id="mq" placeholder="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
-        <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label></div>
+        <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label></div>${tobFilter}
       ${rows || `<p class="muted">${esc(t.mxEmpty)}</p>`}</div>${this._importCard()}`;
   }
 
@@ -1414,6 +1442,7 @@ class HookahMixerPanel extends HTMLElement {
         <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` <small>· ${esc(t.tplUsed)}: ${esc(t["tpl_" + s.usedTemplate] || s.usedTemplate)}</small>` : ""}</h2><span class="score big ${this._scoreCls(s.mix.score)}" title="${esc(t.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${this._nameBar(s.selected)}
+        ${this._costLine(s.selected, s.grams)}${this._dryWarn(s.selected)}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
         ${this._roundRows()}
         <div class="row" style="margin:10px 0 0">
@@ -1451,7 +1480,93 @@ class HookahMixerPanel extends HTMLElement {
   _tobaccoRow(x, action, why = "") {
     return `<div class="item"><div class="main"><div class="t">${esc(x.name)}</div>
       ${this._brandLine(x)}
-      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div><div class="act">${action}</div></div>`;
+      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div><div class="act">${this._jump(x.id)}${action}</div></div>`;
+  }
+
+  // number of saved mixes with a tobacco, and a button that opens them
+  _mixCount(id) { return (this._s.data.mixes || []).filter((m) => m.ids.includes(id)).length; }
+  _jump(id) {
+    const n = this._mixCount(id);
+    return n ? `<button class="btn sec" data-a="tobMixes" data-id="${esc(id)}" title="${esc(this._t.tobMixes)}"><ha-icon icon="mdi:star-outline"></ha-icon>${n}</button>` : "";
+  }
+
+  // ---- pack data: opened date, price, pack size ----
+  _extra(id) { return (this._s.data.extras || {})[id] || {}; }
+  _daysOpen(id) {
+    const o = this._extra(id).opened;
+    if (!o) return null;
+    const d = Math.floor((Date.now() - new Date(`${o}T12:00:00`).getTime()) / 86400000);
+    return Number.isFinite(d) && d >= 0 ? d : null;
+  }
+  _perGram(id) { const e = this._extra(id); return e.price && e.pack_g ? e.price / e.pack_g : null; }
+  // cost of a mix from the grams per tobacco; null unless every tobacco has price and pack size
+  _mixCost(ids, grams) {
+    if (!grams || grams.length !== ids.length) return null;
+    let sum = 0;
+    for (let i = 0; i < ids.length; i++) { const p = this._perGram(ids[i]); if (p == null) return null; sum += p * grams[i]; }
+    return sum;
+  }
+  _costLine(ids, grams) {
+    const c = this._mixCost(ids, grams);
+    return c == null ? "" : `<div class="muted" title="${esc(this._t.costHint)}">${esc(this._t.costLine)} ${esc(c.toFixed(2))}</div>`;
+  }
+  _dryWarn(ids) {
+    return ids.map((id) => [id, this._daysOpen(id)]).filter(([, d]) => d != null && d >= FRESH_DAYS)
+      .map(([id, d]) => `<div class="warn">⚠ ${esc(this._t.exDry.replace("{n}", this._label(id)).replace("{d}", d))}</div>`).join("");
+  }
+
+  _extraHtml() {
+    const ed = this._s.editing, t = this._t;
+    if (!ed || !ed.id) return "";
+    const e = this._extra(ed.id), days = this._daysOpen(ed.id), pg = this._perGram(ed.id);
+    const info = [days != null ? t.exOpenDays.replace("{n}", days) : "", pg != null ? `${pg.toFixed(3)} ${t.exPerG}` : ""].filter(Boolean).join(" · ");
+    return `<h2 style="margin-top:14px">${esc(t.extraTitle)}</h2><div class="row">
+      <label class="muted">${esc(t.exOpened)} <input type="date" data-a="extra" data-f="opened" value="${esc(e.opened || "")}"></label>
+      <label class="muted">${esc(t.exPrice)} <input type="number" min="0" step="0.01" style="width:90px" data-a="extra" data-f="price" value="${esc(e.price ?? "")}"></label>
+      <label class="muted">${esc(t.exPack)} <input type="number" min="0" step="1" style="width:90px" data-a="extra" data-f="pack_g" value="${esc(e.pack_g ?? "")}"></label></div>
+      ${info ? `<p class="muted" style="margin:4px 0 0">${esc(info)}</p>` : ""}`;
+  }
+
+  async _extraSave(el) {
+    const s = this._s, id = s.editing && s.editing.id;
+    if (!id) return;
+    const f = el.dataset.f, v = el.value.trim();
+    try {
+      const r = await this._ws("extra_save", { tobacco_id: id, [f]: f === "opened" ? v : v === "" ? "" : Number(v) });
+      s.data.extras = r.extras;
+    } catch (err) { /* out of range: keep the old value */ }
+    this._render();
+  }
+
+  // ---- diary of a mix ----
+  _diaryHtml(m) {
+    const t = this._t, s = this._s, open = !!s.dOpen[m.key], list = m.diary || [];
+    const toggle = `<button class="btn sec" data-a="diaryToggle" data-k="${esc(m.key)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.diaryTitle)}${list.length ? ` (${list.length})` : ""}</button>`;
+    if (!open) return `<div class="row" style="margin:6px 0 0">${toggle}</div>`;
+    const d = s.dd[m.key] || {};
+    const inp = (f, label, type, extra) => `<label class="muted">${esc(label)} <input type="${type}" ${extra || ""} data-a="dfield" data-k="${esc(m.key)}" data-f="${f}" value="${esc(d[f] ?? "")}"></label>`;
+    const rows = [...list].reverse().map((e) => {
+      const parts = [e.coal ? `${t.dCoal}: ${e.coal}${e.coals ? ` ×${e.coals}` : ""}` : e.coals ? `${t.dCoal} ×${e.coals}` : "", e.heat ? `${t.dHeat}: ${e.heat}` : "", e.minutes != null ? `${e.minutes} min` : "", e.result].filter(Boolean);
+      return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span> · ${esc(parts.join(" · "))}</span>
+        <button class="btn sec" data-a="diaryDel" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dDel)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`;
+    }).join("");
+    return `<div class="why" style="margin-top:6px"><div class="row" style="margin:0 0 4px">${toggle}</div>
+      <div class="row">${inp("coal", t.dCoal, "text", 'maxlength="60" style="width:130px"')}${inp("coals", t.dCoals, "number", 'min="0" max="10" style="width:60px"')}${inp("heat", t.dHeat, "text", 'maxlength="60" style="width:130px"')}${inp("minutes", t.dMin, "number", 'min="0" max="600" style="width:70px"')}</div>
+      <div class="row">${inp("result", t.dResult, "text", 'maxlength="200" style="min-width:220px;flex:1"')}<button class="btn" data-a="diaryAdd" data-k="${esc(m.key)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.dAdd)}</button></div>
+      ${rows || `<p class="muted" style="margin:4px 0 0">${esc(t.dEmpty)}</p>`}</div>`;
+  }
+
+  async _diaryAdd(key) {
+    const s = this._s, d = s.dd[key] || {};
+    const p = { key, coal: (d.coal || "").trim(), heat: (d.heat || "").trim(), result: (d.result || "").trim() };
+    if (d.coals) p.coals = Math.max(0, Math.min(10, Math.round(Number(d.coals) || 0)));
+    if (d.minutes !== undefined && d.minutes !== "") p.minutes = Math.max(0, Math.min(600, Math.round(Number(d.minutes) || 0)));
+    try { await this._ws("diary_add", p); s.dd[key] = {}; await this._reloadMixes(); } catch (err) { /* empty entry: nothing to add */ }
+  }
+
+  async _diaryDel(key, ts) {
+    await this._ws("diary_delete", { key, ts });
+    await this._reloadMixes();
   }
 
   _renderShelf() {
@@ -1466,7 +1581,7 @@ class HookahMixerPanel extends HTMLElement {
         <input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""} ${fromLarder ? "disabled" : ""} title="${esc(t.have)}">
         <div class="main"><div class="t">${esc(x.name)}${x.custom ? ` <span class="chip">${esc(t.own)}</span>` : ""}${stock(x)}</div>
         ${this._brandLine(x)}${this._chips(x.notes)}</div>
-        <div class="act">${x.owned ? `<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}<button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div></div>`).join("");
+        <div class="act">${this._jump(x.id)}${x.owned ? `<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}<button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div></div>`).join("");
     return `${this._sourceCard()}<div class="card"><p class="muted">${esc(t.shelfHint)}</p>
       <div class="row" style="justify-content:flex-end">
         <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll"><ha-icon icon="mdi:check-all"></ha-icon>${esc(t.markAll)}</button>
@@ -1544,7 +1659,7 @@ class HookahMixerPanel extends HTMLElement {
         <label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label>
         <label class="muted">${esc(t.strength)} <select id="estrength"><option value="" ${ed.strength ? "" : "selected"}>${esc(t.str_)}</option>${["light", "medium", "strong"].map((v) => `<option value="${v}" ${ed.strength === v ? "selected" : ""}>${esc(t["str_" + v])}</option>`).join("")}</select></label>
         <input type="text" id="eorigin" maxlength="40" placeholder="${esc(t.origin)}" value="${esc(ed.origin)}"></div>
-      <h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}
+      <h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}${this._extraHtml()}
       <div class="row" style="margin-top:16px"><button class="btn" data-a="save"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>
         <button class="btn sec" data-a="cancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
         ${ed.id ? `<button class="btn danger" data-a="delete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(ed.own ? t.del : t.reset)}</button>` : ""}</div>${this._histHtml()}</div>`;
