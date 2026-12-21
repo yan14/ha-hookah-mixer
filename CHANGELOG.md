@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0 - 2026-12-21
+
+- Event log: the integration notes when a tobacco is put on or taken off your shelf, used up, or appears in or vanishes from the Larder stock (at most 2000 entries, 40 per tobacco). The editor shows the last ten entries of a tobacco as "History". New admin command `hookah_mixer/events` (#20).
+- Statistics: "More → Statistics" with ranges 30 days, year and all time: mixed most often, on the shelf but not mixed, best rated mixes, favourite brands, used up and added lately. New admin command `hookah_mixer/stats` (#21).
+- Share a mix: a share button on the mixer and in "My mixes" gives a readable text with a compact code (`mxm1.…`); copy it or save it as a file. The code holds only tobacco names, shares, grams, name and note. New admin command `hookah_mixer/mix_share` (#22).
+- Read a mix: "My mixes" reads a pasted text, code or file, shows a preview and saves the mix. Unknown tobaccos are added (as own tobaccos without notes, not on your shelf) only after you confirm. Strict checks: at most six tobaccos, limited text lengths, shares and grams in range. New admin commands `hookah_mixer/mix_decode` and `hookah_mixer/mix_import` (#23).
+- Fix: the favourite heart looked active on iPhone because iOS draws the text heart as a red emoji. It is now an icon (filled when a favourite, outlined otherwise) (#34).
+- The "More" menu lists "Statistics" and "Profiles".
+- README: "With and without Larder" section, updated feature list, new screenshots (statistics, sharing) made with example data only.
+
 ## 0.14.0 - 2026-12-19
 
 - Taste profile: "My mixes" starts with a card "Your taste" that shows which flavour notes you like and like less, as bars, from your rated mixes (three stars are neutral, a favourite without stars counts as five). A note seen in many good mixes ranks above one seen once (#27).
