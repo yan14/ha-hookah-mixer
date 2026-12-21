@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0 - 2026-12-21
+
+Block B4 "Diary and Larder data".
+
+- Session diary: every saved mix in "My mixes" has a "Diary" with coal (type and pieces), heat management, duration in minutes and a short result. Entries are listed newest first, can be deleted (up to 30 per mix) and are found by the search field. A mix with diary entries is never dropped when the history is trimmed. New admin commands `hookah_mixer/diary_add` and `hookah_mixer/diary_delete` (#29).
+- Pack data per tobacco: opened date, price per pack and grams per pack in the tobacco editor. Larder does not hand out these values yet, so Mixmaker keeps its own optional fields. The editor shows how long a pack has been open and the price per gram; the mixer warns when a tobacco in the mix has been open for 60 days or more. New admin command `hookah_mixer/extra_save`; `state` returns `extras` (#30).
+- Costs: the mix card and "My mixes" show the cost of a mix when every tobacco has price and pack size (#31).
+- Jump to mixes: every tobacco row (picker, shelf) shows how many saved mixes contain it and opens "My mixes" filtered to it. "My mixes" has a tobacco filter next to the search; several tobaccos narrow it down to mixes with all of them (#38).
+- The share button uses its own action name, so it can no longer be mixed up with the share percentage field.
+
 ## 0.15.0 - 2026-12-21
 
 - Event log: the integration notes when a tobacco is put on or taken off your shelf, used up, or appears in or vanishes from the Larder stock (at most 2000 entries, 40 per tobacco). The editor shows the last ten entries of a tobacco as "History". New admin command `hookah_mixer/events` (#20).
