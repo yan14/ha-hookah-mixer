@@ -51,3 +51,4 @@ async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> N
     if not force and store.larder is not None and time.monotonic() - store.larder.fetched < CACHE_SECONDS:
         return
     store.larder = await async_read_larder(hass)
+    store.track_stock()

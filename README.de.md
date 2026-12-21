@@ -4,9 +4,23 @@
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Version (0.14.0).** Der Mix-Kern und ein erstes Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Stand: frühe Version (0.15.0).** Der Mix-Kern und das Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
-## Was sie können wird
+## Mit und ohne Larder
+
+Mixmaker ist ein Zusatz zu Larder, Larder ist aber **kein Muss**.
+
+| | Mit Larder (ab 7.9) | Ohne Larder |
+| --- | --- | --- |
+| Dein Bestand | wird aus Larder gelesen (Bereich „Genuss / Hobby“, öffentliche Aktion `larder.get_stock`); du wählst, welche Orte zählen | du hakst im Reiter *Regal* ab, was du hast, oder importierst es aus einer Datei |
+| Gramm | werden gegen den Bestand geprüft | nicht geprüft |
+| „Verbraucht“ | nimmt eine Packung aus Larder (`larder.take`) | nimmt den Tabak aus deinem Regal |
+| Einkaufsliste | bleibt Sache von Larder | keine |
+| Wenn Larder nicht antwortet | dein eigenes Regal wird genutzt | - |
+
+Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack, Statistik, Teilen) funktioniert in beiden Fällen gleich. Mixmaker nutzt nur die öffentlichen Aktionen von Larder und schaut nie in dessen Innenleben.
+
+## Was sie kann
 
 - **Schritt für Schritt:** Du wählst einen Tabak und bekommst passende Vorschläge. Wählst du einen zweiten, werden die Vorschläge für die Kombination neu berechnet.
 - **Mix and Match:** Du wählst einen Tabak, und der Mixer baut einen Mix darum. Es ist gewichteter Zufall und kein „bester Treffer“, du bekommst also nicht jedes Mal denselben Mix. Zuletzt gebaute Mixe werden vermieden.
@@ -19,12 +33,16 @@ Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und
 - **Auswahl:** Markenkacheln, ein Suchfeld (Name, Marke, Aroma auf Deutsch oder Englisch) und Filter (Kategorie, Tabakblatt, Aroma, nur mein Regal) im Reiter Regal und bei der Tabakauswahl im Mixer. Die Filter merkt sich dein Browser.
 - **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Ohne Larder hakst du das Regal selbst ab. Mit [Larder ab 7.9](https://github.com/yan14/ha-larder) wird der Bestand über die öffentliche Aktion `larder.get_stock` gelesen (Bereich „Genuss / Hobby“): Ein Tabak gilt als vorhanden, wenn er im Bestand liegt, die Gramm werden gegen den Mix geprüft, und du wählst, welche Larder-Orte zählen: ein Bereich oder ein Fach darin (z. B. heute nur „Reisetasche“, morgen nur „Keller Regal 1“). Bei einem Fach sind die Gramm eine Obergrenze, weil Larder die Mengen je Bereich meldet. Larder-Produkte, die der Datensatz nicht kennt, erscheinen ohne Noten, damit du sie ergänzen kannst. Larder wird nur gelesen, es wird nichts entnommen; ein manueller, bestätigter Gramm-Abzug folgt später mit Larder 7.15. Fehlt Larder oder antwortet nicht, gilt dein eigenes Regal.
 - **Geschmacksdaten:** Im Repository liegt ein kleiner offener Datensatz (`custom_components/hookah_mixer/data/flavors.json`: Marke, Sorte, Noten, Tabakbasis). Im Dashboard korrigierst du die Noten jedes Tabaks oder legst eigene an. Ergänzungen zum Datensatz sind als Pull Request oder Issue willkommen.
+- **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten mixt, welche Tabake in deinem Regal du nie mixt, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
+- **Verlauf je Tabak:** Der Editor listet, wann ein Tabak ins Regal gelegt oder herausgenommen, verbraucht wurde oder im Larder-Bestand aufgetaucht oder verschwunden ist (die letzten zehn Einträge).
+- **Mix teilen:** Der Teilen-Knopf im Mixer und in „Meine Mixe“ gibt einen lesbaren Text (Tabake, Anteile, Gramm, Notiz) mit einem kompakten Code am Ende. Du kopierst ihn oder speicherst ihn als Datei. Der Code enthält nur Tabaknamen, Anteile und Gramm, nichts von deinem Bestand.
+- **Mix einlesen:** Füge in „Meine Mixe“ einen geteilten Text oder Code ein (oder wähle die Datei). Du siehst zuerst eine Vorschau; Tabake, die du nicht kennst, werden nur nach deiner Bestätigung angelegt, als eigene Tabake ohne Aromen und nicht in deinem Regal.
 - **Name und Notiz:** Gespeicherte Mixe können einen Namen und eine kurze Notiz bekommen (zum Beispiel „nächstes Mal weniger Minze“). Beides steht in „Meine Mixe“ und ist dort durchsuchbar.
 - **Import:** Im Reiter Regal kannst du eine JSON-, CSV- oder XML-Datei einlesen mit `brand`, `name`, `aromas` (deutsch oder englisch) und optional `base`, `strength` (light/medium/strong), `origin` und `on_stock` (kommt ins eigene Regal). Vor jeder Änderung siehst du eine Vorschau: was neu ist, was von deinen Daten abweicht (neue Noten grün, wegfallende rot; ein Tabak wird nie gelöscht) und was gleich ist (dann passiert nichts). Pro Tabak entscheidest du mit einem Haken. Importierte Tabake liegen nur in deinem Home Assistant und verlassen ihn nicht. Die Formate mit Beispielen stehen in [docs/import.md](docs/import.md) (englisch).
 - **Stärke und Herkunft:** zwei optionale Felder pro Tabak (Editor, Import), mit Filtern und Sortierung in der Auswahl. Sie sind nur Information und ändern die Bewertung nicht.
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
 - **Dein Geschmack und Ersatz:** „Meine Mixe“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
-- **Profile:** Der Eintrag „Mehr“ in der unteren Leiste öffnet die Profile-Seite für deine Köpfe und Pods.
+- **Mehr-Menü:** Der Eintrag „Mehr“ in der unteren Leiste öffnet die Profile-Ansicht für deine Köpfe und Pods und die Statistik.
 
 ## Screenshots
 
@@ -33,6 +51,10 @@ Mit Beispieldaten erstellt (der eingebaute Datensatz, keine persönlichen Daten)
 | Mixer | Meine Mixe | Regal |
 | --- | --- | --- |
 | ![Mixer am großen Bildschirm](docs/images/mixer-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) | ![Regal](docs/images/shelf-desktop.png) |
+
+| Statistik | Mix teilen |
+| --- | --- |
+| ![Statistik](docs/images/statistics-desktop.png) | ![Mix teilen](docs/images/share-desktop.png) |
 
 Auf dem Handy sitzt die Leiste unten, der Menü-Knopf bleibt in der oberen Leiste:
 
@@ -48,7 +70,7 @@ Das Geschmackswissen (Familien, Noten, welche Kombinationen passen) ist eigens f
 2. „Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
 3. „Mixmaker“ in der Seitenleiste öffnen (nur Administratoren).
 
-Larder-Anbindung: braucht [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`). Ohne Larder bleibt dein eigenes Regal. Der Gramm-Abzug folgt mit Larder 7.15.
+Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`); siehe *Mit und ohne Larder* oben. Der Gramm-Abzug folgt mit Larder 7.15.
 
 ## Entwicklung
 

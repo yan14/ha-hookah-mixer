@@ -35,6 +35,9 @@ MAX_NOTE = 300
 MAX_HEADS = 12
 MAX_HEAD_NAME = 40
 MAX_HEAD_COUNT = 10
+MAX_EVENTS = 2000
+MAX_EVENTS_PER_TOBACCO = 40
+EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out")
 
 
 def mix_key(ids: list[str]) -> str:
@@ -68,6 +71,8 @@ class HookahStore:
         self.overrides: dict[str, dict[str, Any]] = {}
         self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
         self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
+        self.events: list[dict[str, str]] = []  # event log, oldest first: ts, kind, id, label
+        self.stock_seen: set[str] | None = None  # tobaccos that were in Larder's stock at the last look
         self.recent: list[list[str]] = []  # generated mixes, newest first; only to avoid repeats, never shown
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
@@ -110,6 +115,9 @@ class HookahStore:
             self.recent.insert(0, kept["ids"])
         del self.recent[MAX_RECENT:]
         self.heads = self._clean_heads(data.get("heads", []))
+        self.events = self._clean_events(data.get("events", []))
+        seen = data.get("stock_seen")
+        self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         settings = data.get("settings", {})
         self.use_larder = bool(settings.get("use_larder", True))
         self.areas = [str(a) for a in settings.get("areas", [])]
@@ -123,6 +131,8 @@ class HookahStore:
                 "mixes": list(self.mixes.values()),
                 "recent": self.recent,
                 "heads": self.heads,
+                "events": self.events,
+                "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "settings": {"use_larder": self.use_larder, "areas": self.areas},
             },
             1,
@@ -232,18 +242,91 @@ class HookahStore:
             self.use_larder = use_larder
         if areas is not None:
             self.areas = list(dict.fromkeys(areas))
+        self.stock_seen = None  # another source: what is "new" in the stock starts from scratch
+        self._save()
+
+    # ---- event log ----
+    @staticmethod
+    def _clean_events(raw: Any) -> list[dict[str, str]]:
+        """Read the saved log; drop what is unusable and keep it within its limits."""
+        events: list[dict[str, str]] = []
+        for item in raw if isinstance(raw, list) else []:
+            if not isinstance(item, dict) or item.get("kind") not in EVENT_KINDS or not item.get("id"):
+                continue
+            events.append(
+                {
+                    "ts": str(item.get("ts") or ""),
+                    "kind": str(item["kind"]),
+                    "id": str(item["id"]),
+                    "label": str(item.get("label") or item["id"])[:80],
+                }
+            )
+        return HookahStore._trim_events(events)
+
+    @staticmethod
+    def _trim_events(events: list[dict[str, str]]) -> list[dict[str, str]]:
+        """Keep the newest events: at most a few per tobacco and a total cap."""
+        kept: dict[str, int] = {}
+        result: list[dict[str, str]] = []
+        for event in reversed(events):
+            kept[event["id"]] = kept.get(event["id"], 0) + 1
+            if kept[event["id"]] <= MAX_EVENTS_PER_TOBACCO:
+                result.append(event)
+        return list(reversed(result[:MAX_EVENTS]))
+
+    def log_event(self, kind: str, ids: list[str], labels: dict[str, str] | None = None) -> None:
+        """Note what happened to tobaccos (from now on only; what happens in Larder alone is unknown)."""
+        if kind not in EVENT_KINDS or not ids:
+            return
+        names = labels or {}
+        base = self._base_items()
+        now = dt_util.utcnow().isoformat(timespec="seconds")
+        for tobacco_id_ in ids:
+            tobacco = base.get(tobacco_id_)
+            label = names.get(tobacco_id_) or (
+                f"{tobacco.brand} {tobacco.name}".strip() if tobacco is not None else tobacco_id_
+            )
+            self.events.append({"ts": now, "kind": kind, "id": tobacco_id_, "label": label[:80]})
+        self.events = self._trim_events(self.events)
+        self._save()
+
+    def events_for(self, tobacco_id_: str | None = None, limit: int = 200) -> list[dict[str, str]]:
+        """The newest events first, for one tobacco or for all."""
+        found = [e for e in reversed(self.events) if tobacco_id_ is None or e["id"] == tobacco_id_]
+        return found[:limit]
+
+    def track_stock(self) -> None:
+        """With Larder as the source: note tobaccos that newly appear in or disappear from the stock."""
+        if not self.larder_active():
+            return
+        tobaccos = self.tobaccos()
+        current = {t.id for t in tobaccos if t.available}
+        if self.stock_seen is None:  # first look: nothing is "new" yet
+            self.stock_seen = current
+            self._save()
+            return
+        labels = {t.id: f"{t.brand} {t.name}".strip() for t in tobaccos}
+        came, went = sorted(current - self.stock_seen), sorted(self.stock_seen - current)
+        self.stock_seen = current
+        self.log_event("stock_in", came, labels)
+        self.log_event("stock_out", went, labels)
+        if not (came or went):
+            return
         self._save()
 
     def is_custom(self, tobacco_id_: str) -> bool:
         """True for tobaccos the user added (not part of the dataset)."""
         return tobacco_id_ in self.custom
 
-    def set_owned(self, ids: list[str], owned: bool) -> None:
-        """Put tobaccos on the shelf or take them off."""
+    def set_owned(self, ids: list[str], owned: bool, *, reason: str | None = None) -> None:
+        """Put tobaccos on the shelf or take them off; ``reason`` names the event (default added / removed)."""
         known = {t.id for t in self.tobaccos()}
-        for item in ids:
-            if item in known:
+        changed: list[str] = []
+        for item in dict.fromkeys(ids):
+            if item in known and (item in self.owned) != owned:
                 (self.owned.add if owned else self.owned.discard)(item)
+                changed.append(item)
+        self.log_event(reason or ("added" if owned else "removed"), changed)
         self._save()
 
     def save_entry(
@@ -274,7 +357,9 @@ class HookahStore:
             "base": base,
             **extra,
         }
-        self.owned.add(entry_id)
+        if entry_id not in self.owned:
+            self.owned.add(entry_id)
+            self.log_event("added", [entry_id])
         self._save()
         return entry_id
 
@@ -332,6 +417,7 @@ class HookahStore:
                 }
                 added += 1
         if stock_on and not self.larder_active():
+            self.log_event("added", [i for i in dict.fromkeys(stock_on) if i not in self.owned])
             self.owned.update(stock_on)
         if added or updated or stock_on:
             self._save()

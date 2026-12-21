@@ -557,3 +557,71 @@ async def test_taste_and_substitutes(hass, hass_ws_client, ready) -> None:
 
     gone = await call(client, "mix_delete", key="|".join(sorted(ids[:2])))
     assert gone["result"]["taste"]["rated"] == 0
+
+
+async def test_event_log_and_stats(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    ids = [t["id"] for t in (await call(client, "state"))["result"]["tobaccos"]][:3]
+    await call(client, "set_owned", ids=ids, owned=True)
+    await call(client, "set_owned", ids=ids[:1], owned=True)  # no change, no event
+    await call(client, "set_owned", ids=ids[:1], owned=False)
+    events = (await call(client, "events"))["result"]["events"]
+    assert [e["kind"] for e in events] == ["removed", "added", "added", "added"]  # newest first
+    assert events[0]["id"] == ids[0] and events[0]["label"] and events[0]["ts"].startswith("20")
+    own = (await call(client, "events", tobacco_id=ids[0]))["result"]["events"]
+    assert [e["kind"] for e in own] == ["removed", "added"]
+
+    # "used up" without Larder takes it off the shelf and is logged as used up (not as removed)
+    assert (await call(client, "used_up", tobacco_id=ids[1]))["result"]["source"] == "own"
+    assert (await call(client, "events", tobacco_id=ids[1]))["result"]["events"][0]["kind"] == "used_up"
+
+    await call(client, "mix_save", ids=ids[:2], mixed=True, rating=5, name="One")
+    stats = (await call(client, "stats", range="all"))["result"]
+    assert stats["totals"]["mixed"] == 1 and stats["most_mixed"][0]["count"] == 1
+    assert stats["used_up"][0]["id"] == ids[1] and stats["best_rated"][0]["name"] == "One"
+    assert (await call(client, "stats", range="30d"))["result"]["range"] == "30d"
+    assert (await call(client, "stats", range="decade"))["success"] is False
+
+
+async def test_stock_changes_in_larder_are_logged(hass, hass_ws_client, ready) -> None:
+    products = [_line("Aino", "Smash", cellar=50.0)]
+    _mock_larder(hass, products)
+    client = await hass_ws_client(hass)
+    await call(client, "state")  # first look: the baseline, no events
+    assert (await call(client, "events"))["result"]["events"] == []
+    products.append(_line("Stral", "Grape Kiwi", cellar=30.0))
+    products.pop(0)
+    from custom_components.hookah_mixer.larder_source import async_refresh
+
+    store = hass.data[DOMAIN]
+    await async_refresh(hass, store, force=True)
+    kinds = sorted(e["kind"] for e in (await call(client, "events"))["result"]["events"])
+    assert kinds == ["stock_in", "stock_out"]
+
+
+async def test_share_and_import_a_mix(hass, hass_ws_client, ready) -> None:
+    client = await hass_ws_client(hass)
+    ids = [t["id"] for t in (await call(client, "state"))["result"]["tobaccos"]][:2]
+    shared = (await call(client, "mix_share", ids=ids, shares=[70, 30], total_g=20, name="Shared", lang="de"))["result"]
+    assert "Gesamt: 20 g" in shared["text"] and shared["code"].startswith("mxm1.")
+    assert (await call(client, "mix_share", ids=[ids[0], "nope"]))["success"] is False
+
+    preview = (await call(client, "mix_decode", text=shared["text"]))["result"]
+    assert preview["unknown"] == 0 and preview["name"] == "Shared" and [i["id"] for i in preview["items"]] == ids
+    assert (await call(client, "mix_decode", text="nothing"))["success"] is False
+
+    saved = (await call(client, "mix_import", text=shared["text"]))["result"]
+    assert saved["mix"]["ids"] == ids and saved["mix"]["shares"] == [70, 30] and saved["mix"]["name"] == "Shared"
+    assert any(m["name"] == "Shared" for m in (await call(client, "state"))["result"]["mixes"])
+
+    from custom_components.hookah_mixer.share import encode
+
+    foreign = encode([("Nobody", "Unknown One", 50.0), ("Nobody", "Unknown Two", 50.0)], "Foreign", "", None)
+    assert (await call(client, "mix_decode", text=foreign))["result"]["unknown"] == 2
+    assert (await call(client, "mix_import", text=foreign))["success"] is False  # unknown tobaccos need a yes
+    before = len((await call(client, "state"))["result"]["tobaccos"])
+    done = (await call(client, "mix_import", text=foreign, add_unknown=True))["result"]
+    assert done["added"] == 2
+    after = (await call(client, "state"))["result"]
+    assert len(after["tobaccos"]) == before + 2
+    assert not any(t["owned"] for t in after["tobaccos"] if t["name"].startswith("Unknown"))  # not put on the shelf

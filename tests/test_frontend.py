@@ -173,7 +173,9 @@ def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
     source = PANEL.read_text(encoding="utf-8")
     for needle in (
         'data-a="more"',
-        'data-a="moreItem" data-v="profiles"',
+        'data-a="moreItem" data-v="${id}"',
+        'mItem("profiles")',
+        'mItem("stats")',
         "_renderProfiles()",
         "_headsEditor(true)",
         "_tasteCard()",
@@ -183,3 +185,22 @@ def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
         assert needle in source
     # the bar keeps one entry per screen plus the menu
     assert source.count('data-a="tab" data-v="') == 1  # built by one helper
+
+
+def test_statistics_sharing_and_hearts_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in (
+        '"stats"',
+        '"events"',
+        '"mix_share"',
+        '"mix_decode"',
+        '"mix_import"',
+        "_renderStats()",
+        "_shareCard()",
+        "_importCard()",
+        'data-a="share"',
+        "mdi:heart-outline",
+    ):
+        assert needle in source
+    # iOS draws the text heart as a red emoji whatever the colour; only icons are used now
+    assert "♥" not in source
