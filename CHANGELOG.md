@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0 - 2026-12-22
+
+Block B8 "Larder 7.16, stock". Everything keeps working without Larder and with older Larder versions; what a version can do is read from its answer.
+
+- Undo a deduction (#44): the mix card shows when a mix was deducted and puts the grams back with "Undo" (Larder 7.16, up to 30 days, as long as the packs were not changed since). Discarding a mix that was deducted in the last 24 hours asks whether to put the grams back too. If Larder refuses for one tobacco, the rest is still put back and the refused one stays listed.
+- "Only if there is enough" (#44): all or nothing; if one tobacco is short, what was already booked is taken back. Off by default.
+- Larder's history shows the mix: deductions carry the note "Mix: <name>" (#44).
+- Changes in Larder arrive at once (#45): the event `larder_stock_changed` updates the stock, the sensors and an open dashboard (not while you are typing or editing) and fills the history of a tobacco (taken, used up, put away, opened, undone). The reading every 15 minutes stays as a fallback.
+- Barcodes (#46): Mixmaker remembers the barcode of a clearly matched product, so it is still found after it was renamed in Larder. The editor shows picture, put-away date and use-by date; the pack size comes from `pack_grams`.
+- Exact grams for a chosen compartment (#47): the packs of the compartment are added up (Larder 7.13). "up to" is only shown with older versions.
+- New admin commands `hookah_mixer/undo_take` and `hookah_mixer/subscribe`; `take_grams` accepts `strict`, `state` returns `bookings`.
+
 ## 0.18.0 - 2026-12-21
 
 Block B6 "Home Assistant connection". Everything still works without Larder and with older Larder versions; the new Larder features need Larder 7.15.1.
