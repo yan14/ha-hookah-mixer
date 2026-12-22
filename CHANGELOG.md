@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.22.0 - 2026-12-22
+
+Block B10 "Use it up".
+
+- Use up (#51): a tick next to Mix and match (and `use_up` in `hookah_mixer.generate_mix`) prefers tobacco that has been open for three weeks or longer, expires within 45 days or is only enough for one more bowl. How well the flavours fit still decides, and the mix says why a tobacco should go soon. Works without Larder for the opening date you entered yourself.
+- Enough for … bowls (#52): shown for a tobacco, a saved mix and the current mix, with the grams of your default head profile. The scarcest tobacco counts. Only where Larder knows the grams.
+- Shopping list (#53): a cart button on "What to buy" and in the travel bag, always with a question first. Larder 7.17 chooses the list itself; otherwise you pick a to-do list of Home Assistant. What is on the list already is not doubled.
+- Travel bag (#54): "More → Travel bag" adds up what to take along for the mixes and bowls you enter and marks what is missing. The plan is remembered, the list can be copied, nothing is deducted.
+- Diary entry with the deduction (#55): on request, with amount and cost. What you write down within a day goes into the same entry. Undoing the deduction, here or in Larder, keeps the entry and marks it.
+- Fixed: copying a text without HTTPS works outside of the share window as well.
+- New admin commands `hookah_mixer/shopping_add`, `set_todo_list` and `bag`.
+
 ## 0.21.0 - 2026-12-22
 
 Block B9 "Larder 7.16, costs and consumption". Without Larder or with an older version everything works as before; the parts that need newer data simply do not show.
