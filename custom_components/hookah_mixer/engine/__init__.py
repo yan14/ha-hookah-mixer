@@ -1,5 +1,6 @@
 """Mixing core: pure Python, no Home Assistant imports."""
 
+from .bag import pack_bag
 from .catalog import (
     BASES,
     STRENGTHS,
@@ -50,8 +51,13 @@ from .templates import (
     template_from_mix,
     template_json,
 )
+from .useup import UseUp, boosts, urgency
 
 __all__ = [
+    "UseUp",
+    "boosts",
+    "pack_bag",
+    "urgency",
     "Booking",
     "LarderInfo",
     "in_places",

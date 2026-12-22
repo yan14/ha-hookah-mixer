@@ -34,6 +34,10 @@ Everything else (mixing, suggestions, grams, heads and pods, my mixes, taste, st
 - **What to buy:** "More → What to buy" lists the tobacco that alone is missing for your well rated mixes, and tobaccos that go very well with many on your shelf and bring something new.
 - **Costs and real consumption (Larder 7.16):** What a mix costs in total and per bowl, the last price per shop and the price history of a tobacco. The statistics show what was really smoked: grams and costs per month, most smoked tobaccos and mixes.
 - **Running low:** The minimum stock of a product in Larder counts as almost empty, else your own limit, and you see for about how many days a tobacco lasts.
+- **Use it up:** Tick "Use up" next to Mix and match and the mixer prefers tobacco that has been open for long, expires soon or is only enough for one more bowl, and says so. With stock from Larder, tobaccos and mixes show for how many bowls they are good.
+- **Shopping list:** One tap puts a tobacco on the shopping list, after asking. Larder 7.17 chooses the list, otherwise you pick a to-do list of Home Assistant.
+- **Travel bag:** "More → Travel bag" adds up how many grams of which tobacco to take along for the mixes and bowls you plan, and marks what your stock does not cover.
+- **Diary with the deduction:** On request, deducting a mix in Larder adds a diary entry with amount and cost.
 - **Export the list:** "Shelf → Export list" saves all tobaccos (not your stock, prices or mixes) as a file that another Mixmaker can import.
 - **Backup and restore:** "More → Backup and restore" saves everything you entered (own shelf, own and changed tobaccos, mixes with diary, templates, heads, prices, history, settings) in one file. Restoring shows first what is in the file and replaces your data only after you confirm. Larder's stock is not touched.
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.

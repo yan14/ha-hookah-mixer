@@ -184,3 +184,34 @@ async def async_open_pack(
     data: dict[str, Any] = {"product": line.product, **({"device_id": devices} if devices else {})}
     answer = await _call(hass, store, "mark_opened", data, context, True)
     return answer if isinstance(answer, dict) else {}
+
+
+async def async_shopping_list(
+    hass: HomeAssistant, store, product: str, brand: str, context: Context | None = None
+) -> dict[str, Any]:
+    """Put a product on the list Larder chooses for it (Larder 7.17); an open entry is not doubled."""
+    data = {"product": product, "leisure": True, **({"brand": brand[:60]} if brand else {})}
+    answer = await _call(hass, store, "add_to_shopping_list", data, context, True)
+    return answer if isinstance(answer, dict) else {}
+
+
+async def async_todo_add(hass: HomeAssistant, entity_id: str, item: str, context: Context | None = None) -> bool:
+    """Put a line on a to-do list of Home Assistant; ``False`` when it is open there already."""
+    try:
+        answer = await hass.services.async_call(
+            "todo",
+            "get_items",
+            {"entity_id": entity_id, "status": "needs_action"},
+            blocking=True,
+            context=context,
+            return_response=True,
+        )
+        items = ((answer or {}).get(entity_id) or {}).get("items") or []
+        if any(str(i.get("summary") or "").strip().casefold() == item.casefold() for i in items):
+            return False
+        await hass.services.async_call(
+            "todo", "add_item", {"entity_id": entity_id, "item": item}, blocking=True, context=context
+        )
+    except (HomeAssistantError, vol.Invalid) as err:
+        raise LarderActionError(str(err)) from err
+    return True

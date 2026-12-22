@@ -14,7 +14,7 @@ from .const import DOMAIN
 from .engine import TEMPLATES, Tobacco, build_mix
 from .engine.larder import norm
 from .larder_source import async_refresh
-from .mixing import describe, make_mix, usual_total
+from .mixing import describe, label, make_mix, use_up_reasons, usual_total
 from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
 
 _GRAMS = vol.All(vol.Coerce(float), vol.Range(min=1, max=500))
@@ -27,6 +27,7 @@ GENERATE_SCHEMA = vol.Schema(
         vol.Optional("template"): _TEXT,
         vol.Optional("grams"): _GRAMS,
         vol.Optional("save", default=False): cv.boolean,
+        vol.Optional("use_up", default=False): cv.boolean,
     }
 )
 SAVE_SCHEMA = vol.Schema(
@@ -95,7 +96,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         store = await _ready(hass, call)
         start = find_tobacco(store, call.data["tobacco"]).id if "tobacco" in call.data else None
         template = find_template(store, call.data["template"]) if "template" in call.data else None
-        mix, used = make_mix(store, start_id=start, size=call.data["size"], template=template)
+        mix, used = make_mix(
+            store, start_id=start, size=call.data["size"], template=template, use_up=call.data["use_up"]
+        )
         used = next((t["name"] for t in store.templates if t["id"] == used), used)
         if mix is None:
             return {"mix": None}
@@ -104,6 +107,13 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         if call.data["save"]:
             store.save_mix(ids, shares=shares, total_g=grams, mixed=True)
         result: dict[str, Any] = {**(describe(store, ids, shares, grams) or {}), "score": mix.score}
+        if call.data["use_up"]:
+            reasons = use_up_reasons(store, list(mix.tobaccos))
+            result["use_up"] = [
+                {"name": label(t), "reason": reasons[t.id][0].kind, "value": reasons[t.id][0].value}
+                for t in mix.tobaccos
+                if t.id in reasons
+            ]
         return {"mix": {**result, "template": used, "saved": call.data["save"]}}
 
     async def save(call: ServiceCall) -> ServiceResponse:

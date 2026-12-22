@@ -48,6 +48,10 @@
         "save": {
           "name": "Save",
           "description": "Also save the mix in \"My mixes\"."
+        },
+        "use_up": {
+          "name": "Use up",
+          "description": "Prefers tobacco that has been open for long, expires soon or is only enough for one more bowl."
         }
       }
     },

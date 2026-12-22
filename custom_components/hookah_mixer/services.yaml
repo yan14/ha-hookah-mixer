@@ -30,6 +30,10 @@ generate_mix:
           step: 0.1
           unit_of_measurement: g
           mode: box
+    use_up:
+      default: false
+      selector:
+        boolean:
     save:
       default: false
       selector:

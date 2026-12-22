@@ -9,6 +9,7 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
@@ -33,6 +34,7 @@ from .engine import (
     missing_in_mixes,
     mix_score,
     most_useful,
+    pack_bag,
     plan_import,
     split_grams,
     stock_shortages,
@@ -49,11 +51,13 @@ from .larder_source import (
     LarderActionError,
     async_open_pack,
     async_refresh,
+    async_shopping_list,
     async_take_grams,
     async_take_pack,
+    async_todo_add,
     async_undo,
 )
-from .mixing import label, make_mix
+from .mixing import label, make_mix, use_up_reasons, usual_bowl
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
 from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, MAX_TEMPLATE_NAME, HookahStore, mix_key
@@ -197,6 +201,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_template_delete,
         ws_template_draft,
         ws_shopping,
+        ws_shopping_add,
+        ws_set_todo_list,
+        ws_bag,
         ws_backup_export,
         ws_backup_preview,
         ws_backup_restore,
@@ -244,6 +251,9 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "templates": _templates_json(store),
             "bases": list(BASES),
             "strengths": list(STRENGTHS),
+            "bowl_g": usual_bowl(store),
+            "todo_list": store.todo_list,
+            "bag": store.bag,
         },
     )
 
@@ -342,6 +352,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Optional("start"): str,
         vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
+        vol.Optional("use_up", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -357,13 +368,22 @@ async def ws_mix_and_match(
     store = _store(hass)
     await async_refresh(hass, store)
     try:
-        mix, used = make_mix(store, start_id=msg.get("start"), size=msg["size"], template=msg.get("template"))
+        mix, used = make_mix(
+            store, start_id=msg.get("start"), size=msg["size"], template=msg.get("template"), use_up=msg["use_up"]
+        )
     except LookupError as err:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
         return
     result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
     if msg.get("template") is not None:
         result["template"] = used
+    if msg["use_up"] and mix is not None:
+        reasons = use_up_reasons(store, list(mix.tobaccos))
+        result["use_up"] = [
+            {"id": t.id, "reasons": [{"kind": u.kind, "value": u.value} for u in reasons[t.id]]}
+            for t in mix.tobaccos
+            if t.id in reasons
+        ]
     connection.send_result(msg["id"], result)
 
 
@@ -547,6 +567,27 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     )
 
 
+def _note_booking(
+    store: HookahStore, ids: list[str], wanted: list[dict[str, Any]], booked: list[dict[str, Any]], booking_id: str
+) -> bool:
+    """Write a deduction into the diary of the mix (the mix is saved for it); True if something was booked."""
+    grams = sum(b["grams"] for b in booked)
+    if grams <= 0:
+        return False
+    data = store.pack_data()
+    costs = []
+    for b in booked:
+        price, size = ((data.get(b["id"]) or {}).get(k) for k in ("price", "pack_g"))
+        if b["grams"] > 0:
+            costs.append(b["grams"] / size * price if price and size else None)
+    key = mix_key(ids)
+    if key not in store.mixes:
+        total = sum(i["grams"] for i in wanted)
+        store.save_mix(ids, shares=[i["grams"] / total * 100 for i in wanted], total_g=total, mixed=True)
+    cost = None if None in costs else sum(costs)
+    return store.add_diary(key, booked={"id": booking_id, "grams": grams, "cost": cost}) is not None
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/take_grams",
@@ -560,6 +601,7 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
             vol.Length(min=1, max=MAX_SELECTION),
         ),
         vol.Optional("strict", default=False): bool,
+        vol.Optional("diary", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -617,6 +659,7 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
     booking = store.add_booking(key, booked)
+    noted = msg["diary"] and _note_booking(store, ids, msg["items"], booked, booking["id"] if booking else "")
     await async_refresh(hass, store, force=True)
     connection.send_result(
         msg["id"],
@@ -624,6 +667,7 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
             "results": results,
             "nothing_booked": rolled_back and not booked,
             "booking": booking["id"] if booking else None,
+            "diary": noted,
         },
     )
 
@@ -856,6 +900,82 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
                 for u in useful
             ],
         },
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/shopping_add", vol.Required("tobacco_id"): vol.All(str, vol.Length(max=200))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shopping_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put a tobacco on the shopping list, only on a click: Larder chooses the list (7.17), else the user's."""
+    store = _store(hass)
+    chosen = _pick(store, [msg["tobacco_id"]])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    context = connection.context(msg)
+    try:
+        if store.larder_can("shopping"):
+            line = store.larder_line(chosen[0].id)
+            product, brand = (line.product, line.brand) if line else (chosen[0].name, chosen[0].brand)
+            answer = await async_shopping_list(hass, store, product, brand, context)
+            result = {"item": str(answer.get("item") or product), "already": bool(answer.get("already"))}
+            entity = str(answer.get("list") or "")
+        else:
+            entity = store.todo_list
+            if not entity or hass.states.get(entity) is None:
+                connection.send_error(msg["id"], "no_list", "Choose a to-do list first")
+                return
+            item = label(chosen[0])
+            result = {"item": item, "already": not await async_todo_add(hass, entity, item, context)}
+    except LarderActionError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(err))
+        return
+    state = hass.states.get(entity) if entity else None
+    connection.send_result(msg["id"], {**result, "list": state.name if state else entity})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_todo_list",
+        vol.Required("entity_id"): vol.Any("", vol.All(cv.entity_id, vol.Match(r"^todo\."))),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_set_todo_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose the to-do list for the shopping when Larder does not do it."""
+    _store(hass).set_todo_list(msg["entity_id"])
+    connection.send_result(msg["id"], {})
+
+
+# ---- travel bag ----
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/bag",
+        vol.Required("bowls"): vol.All({str: vol.All(int, vol.Range(min=0, max=99))}, vol.Length(max=1000)),
+        vol.Optional("bowl_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_bag(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remember the bowls per mix for a trip and add up what to take along. Nothing is booked."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    store.set_bag(msg["bowls"], msg.get("bowl_g"))
+    tobaccos = {t.id: t for t in store.tobaccos()}
+    wanted = []
+    for key, bowls in store.bag["bowls"].items():
+        mix = store.mixes[key]
+        if any(i not in tobaccos for i in mix["ids"]):
+            continue
+        shares = mix["shares"] or list(build_mix([tobaccos[i] for i in mix["ids"]]).shares)
+        wanted.append((mix["ids"], shares, bowls))
+    connection.send_result(
+        msg["id"], {"bag": store.bag, **pack_bag(wanted, tobaccos, store.bag["bowl_g"] or usual_bowl(store))}
     )
 
 

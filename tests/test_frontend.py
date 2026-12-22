@@ -274,3 +274,11 @@ def test_block7_pages_are_there_and_restoring_asks_first() -> None:
         assert needle in source, needle
     restore = source[source.index("async _bkRestore()") : source.index("  _renderBackup()")]
     assert restore.index("window.confirm") < restore.index('"backup_restore"')
+
+
+def test_block10_parts_are_there_and_ask_first() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in ('row("bag", t.moreBag)', 'id="useup"', 'id="tkdiary"', 'id="todolist"', 'data-a="slAdd"'):
+        assert needle in source, needle
+    add = source[source.index("async _shopAdd(id)") : source.index("async _loadBag()")]
+    assert add.index("window.confirm") < add.index('"shopping_add"')

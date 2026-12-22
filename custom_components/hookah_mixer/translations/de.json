@@ -48,6 +48,10 @@
         "save": {
           "name": "Speichern",
           "description": "Den Mix auch in „Meine Mixe“ speichern."
+        },
+        "use_up": {
+          "name": "Aufbrauchen",
+          "description": "Bevorzugt Tabak, der lange offen ist, bald abläuft oder nur noch für einen Kopf reicht."
         }
       }
     },

@@ -112,6 +112,8 @@ class HookahStore:
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.low_g = DEFAULT_LOW_G
+        self.todo_list = ""  # to-do list for the shopping, when Larder cannot do it
+        self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
         self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder
         self.bookings: list[dict[str, Any]] = []  # deductions in Larder that can be undone, oldest first
@@ -138,6 +140,7 @@ class HookahStore:
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         daily = data.get("daily")
         self.daily = daily if isinstance(daily, dict) and isinstance(daily.get("ids"), list) else {}
+        self.bag = self._clean_bag(data.get("bag"))
 
     # ---- everything the user entered: saved, exported and restored in the same shape ----
     @classmethod
@@ -217,6 +220,7 @@ class HookahStore:
         owned, eans = data.get("owned"), data.get("eans")
         settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
         areas, low = settings.get("areas"), settings.get("low_g")
+        todo = str(settings.get("todo_list") or "")
         return {
             "owned": sorted({str(i) for i in owned}) if isinstance(owned, list) else [],
             "custom": cls._clean_custom(data.get("custom")),
@@ -231,6 +235,7 @@ class HookahStore:
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
+                "todo_list": todo if todo.startswith("todo.") else "",
             },
         }
 
@@ -244,6 +249,7 @@ class HookahStore:
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
+        self.todo_list = data["settings"]["todo_list"]
 
     def user_data(self) -> dict[str, Any]:
         """Everything the user entered, as plain data."""
@@ -257,7 +263,12 @@ class HookahStore:
             "events": self.events,
             "extras": self.extras,
             "eans": self.eans,
-            "settings": {"use_larder": self.use_larder, "areas": self.areas, "low_g": self.low_g},
+            "settings": {
+                "use_larder": self.use_larder,
+                "areas": self.areas,
+                "low_g": self.low_g,
+                "todo_list": self.todo_list,
+            },
         }
 
     def restore(self, data: dict[str, Any]) -> None:
@@ -266,6 +277,28 @@ class HookahStore:
         self._prune_mixes()
         self.recent, self.daily = [], {}
         self._save()
+
+    # ---- travel bag and shopping list ----
+    @staticmethod
+    def _clean_bag(raw: Any) -> dict[str, Any]:
+        raw = raw if isinstance(raw, dict) else {}
+        bowls, grams = raw.get("bowls"), raw.get("bowl_g")
+        kept = (
+            {str(k): min(99, int(n)) for k, n in bowls.items() if _number(n) and n >= 1}
+            if isinstance(bowls, dict)
+            else {}
+        )
+        return {"bowls": kept, "bowl_g": round(float(grams), 1) if _number(grams) and 1 <= grams <= 500 else None}
+
+    def set_bag(self, bowls: dict[str, int], bowl_g: float | None) -> None:
+        """Remember what is planned for the trip (only for mixes that are saved)."""
+        self.bag = self._clean_bag({"bowls": {k: n for k, n in bowls.items() if k in self.mixes}, "bowl_g": bowl_g})
+        self._save(notify=False)
+
+    def set_todo_list(self, entity_id: str) -> None:
+        """The to-do list that takes the shopping when Larder does not."""
+        self.todo_list = entity_id
+        self._save(notify=False)
 
     # ---- own recipe templates ----
     @staticmethod
@@ -336,6 +369,7 @@ class HookahStore:
                 "bookings": self.bookings,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
+                "bag": self.bag,
             },
             1,
         )
@@ -645,12 +679,16 @@ class HookahStore:
         return booking
 
     def drop_undone(self, undo_ids: set[str]) -> None:
-        """These were taken back, here or in Larder."""
+        """These were taken back, here or in Larder. A diary entry of the deduction stays, but says so."""
         kept = []
         for b in self.bookings:
             items = [i for i in b["items"] if i["undo_id"] not in undo_ids]
             if items:
                 kept.append(b if len(items) == len(b["items"]) else {**b, "items": items})
+            if len(items) < len(b["items"]):
+                for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):
+                    if e["booked"] and e["booked"]["id"] == b["id"]:
+                        e["booked"]["undone"] = "part" if items else "all"
         if kept != self.bookings:
             self.bookings = kept
             self._save()
@@ -1036,6 +1074,32 @@ class HookahStore:
     def _phase_empty(phase: dict[str, Any]) -> bool:
         return not (phase["coals"] or phase["layout"] or phase["minutes"] is not None or phase["steps"])
 
+    @staticmethod
+    def _clean_booked(raw: Any) -> dict[str, Any] | None:
+        """What was deducted for a session: grams, cost, the booking and whether it was taken back."""
+        if not isinstance(raw, dict) or not _number(raw.get("grams")) or not 0 < raw["grams"] <= 5000:
+            return None
+        cost = raw.get("cost")
+        return {
+            "id": str(raw.get("id") or "")[:40],
+            "grams": round(float(raw["grams"]), 1),
+            "cost": round(float(cost), 2) if _number(cost) and cost >= 0 else None,
+            "undone": raw["undone"] if raw.get("undone") in ("part", "all") else "",
+        }
+
+    @classmethod
+    def _entry_empty(cls, entry: dict[str, Any]) -> bool:
+        """Nothing written down (a deduction alone is no description)."""
+        setup = entry["setup"]
+        return not (
+            entry["result"]
+            or setup["device"]
+            or setup["head"]
+            or setup["head_desc"]
+            or not cls._phase_empty(entry["start"])
+            or not cls._phase_empty(entry["smoke"])
+        )
+
     @classmethod
     def _clean_diary(cls, raw: Any) -> list[dict[str, Any]]:
         """Diary entries of a mix, oldest first: setup, heat-up, smoking and a short result.
@@ -1068,6 +1132,7 @@ class HookahStore:
                     "start": cls._clean_phase(e.get("start")),
                     "smoke": cls._clean_phase(e.get("smoke")),
                     "result": result[:MAX_DIARY_RESULT],
+                    "booked": cls._clean_booked(e.get("booked")),
                 }
             )
         return out[-MAX_DIARY:]
@@ -1091,23 +1156,29 @@ class HookahStore:
         start: dict[str, Any] | None = None,
         smoke: dict[str, Any] | None = None,
         result: str = "",
+        booked: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
-        """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry."""
+        """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry.
+
+        ``booked`` is a deduction in Larder. What is written down within a day goes into that entry.
+        """
         entry = self.mixes.get(key)
         if entry is None:
             return None
         now = dt_util.utcnow().isoformat()
-        new = self._clean_diary([{"ts": now, "setup": setup, "start": start, "smoke": smoke, "result": result}])[0]
-        if not (
-            new["result"]
-            or new["setup"]["device"]
-            or new["setup"]["head"]
-            or new["setup"]["head_desc"]
-            or not self._phase_empty(new["start"])
-            or not self._phase_empty(new["smoke"])
-        ):
+        new = self._clean_diary(
+            [{"ts": now, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
+        )[0]
+        empty = self._entry_empty(new)
+        if empty and new["booked"] is None:
             return None
-        entry["diary"] = (entry.get("diary", []) + [new])[-MAX_DIARY:]
+        diary = entry.get("diary", [])
+        last = diary[-1] if diary else None
+        yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
+        if not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
+            new = {**new, "ts": last["ts"], "booked": last["booked"]}
+            diary = diary[:-1]
+        entry["diary"] = (diary + [new])[-MAX_DIARY:]
         entry["ts"] = now
         self._save()
         return entry

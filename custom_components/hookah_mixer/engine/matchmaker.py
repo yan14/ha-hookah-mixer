@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 import random
+from types import MappingProxyType
 
 from .mix import build_mix
 from .model import Mix, Tobacco
@@ -15,6 +16,7 @@ DEFAULT_MIN_SCORE = 7.0
 DEFAULT_SHARPNESS = 3.0  # higher = the best fits are picked more often
 RECENT_DECAY = 0.8  # older mixes count less
 ONE_SIDED_FACTOR = 0.4  # candidates from families that are already in the mix are less likely
+NO_BOOST: Mapping[str, float] = MappingProxyType({})
 REPEAT_FACTOR = 0.3  # candidates that repeat a flavour already in the mix are less likely
 
 
@@ -55,6 +57,7 @@ def _build_once(
     min_score: float,
     sharpness: float,
     ratings: Ratings = (),
+    boost: Mapping[str, float] = NO_BOOST,
 ) -> list[Tobacco]:
     current = [start]
     pool = list(pool)
@@ -70,6 +73,7 @@ def _build_once(
                 * _diversity(candidate, current)
                 * _repeat(candidate, current)
                 * taste_factor(candidate.id, [t.id for t in current], ratings)
+                * boost.get(candidate.id, 1.0)
             )
             weighted.append((candidate, weight))
         if not weighted:
@@ -92,6 +96,7 @@ def mix_and_match(
     sharpness: float = DEFAULT_SHARPNESS,
     stock_only: bool = True,
     max_tries: int = 6,
+    boost: Mapping[str, float] = NO_BOOST,
 ) -> Mix | None:
     """Build a mix of up to ``size`` tobaccos around ``start``.
 
@@ -99,7 +104,8 @@ def mix_and_match(
     already in the mix, and less likely if it (or the same pair) turned up in
     ``recent`` (a list of id lists, newest first). The same set as a recent mix is
     drawn again up to ``max_tries`` times. ``ratings`` (see ``taste``) make tobaccos and pairs
-    from well rated mixes a bit more likely. Returns ``None`` if nothing fits.
+    from well rated mixes a bit more likely, ``boost`` (weight per id, see ``useup``) those that should go
+    first. Returns ``None`` if nothing fits.
     """
     if size < 2:
         raise ValueError("size must be at least 2")
@@ -110,7 +116,7 @@ def mix_and_match(
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _build_once(start, pool, size, rng, recent, min_score, sharpness, ratings)
+        built = _build_once(start, pool, size, rng, recent, min_score, sharpness, ratings, boost)
         if len(built) < 2:
             return None
         best = built

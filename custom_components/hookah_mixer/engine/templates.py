@@ -11,12 +11,12 @@ The patterns are our own, described in general flavour terms; they do not copy a
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 import random
 from typing import Any
 
-from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, _novelty
+from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, NO_BOOST, _novelty
 from .mix import build_mix
 from .model import Mix, Tobacco
 from .pairing import mix_score
@@ -177,6 +177,7 @@ def _fill_once(
     min_score: float,
     sharpness: float,
     ratings: Ratings,
+    boost: Mapping[str, float],
 ) -> list[Tobacco] | None:
     """Fill the slots once; ``None`` if a required slot stays empty."""
     chosen: list[Tobacco | None] = [None] * len(template.slots)
@@ -208,6 +209,7 @@ def _fill_once(
                 * _direction_factor(candidate, template.direction)
                 * _novelty(candidate, current, recent)
                 * taste_factor(candidate.id, [t.id for t in current], ratings)
+                * boost.get(candidate.id, 1.0)
             )
             weighted.append((candidate, weight))
         if not weighted:
@@ -234,6 +236,7 @@ def fill_template(
     sharpness: float = DEFAULT_SHARPNESS,
     stock_only: bool = True,
     max_tries: int = 6,
+    boost: Mapping[str, float] = NO_BOOST,
 ) -> Mix | None:
     """Fill ``template`` from ``candidates``; the mix is in slot order (base first).
 
@@ -248,7 +251,7 @@ def fill_template(
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _fill_once(template, start, pool, rng, recent, min_score, sharpness, ratings)
+        built = _fill_once(template, start, pool, rng, recent, min_score, sharpness, ratings, boost)
         if built is None:
             return None
         best = built

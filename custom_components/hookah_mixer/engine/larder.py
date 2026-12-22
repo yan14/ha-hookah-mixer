@@ -242,6 +242,7 @@ _FEATURE_NAMES = {
     "undo": "undo",
     "get_history": "history",
     "event_stock_changed": "events",
+    "add_to_shopping_list": "shopping",
 }
 
 

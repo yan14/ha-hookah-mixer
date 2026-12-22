@@ -34,6 +34,10 @@ Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack,
 - **Einkaufshinweis:** „Mehr → Einkaufshinweis“ zeigt den Tabak, der als einziger für deine gut bewerteten Mixe fehlt, und Tabake, die mit vielen aus deinem Regal sehr gut harmonieren und etwas Neues mitbringen.
 - **Kosten und echter Verbrauch (Larder 7.16):** Was ein Mix insgesamt und je Kopf kostet, der letzte Preis je Laden und der Preisverlauf eines Tabaks. Die Statistik zeigt, was wirklich geraucht wurde: Gramm und Kosten je Monat, meistgerauchte Tabake und Mixe.
 - **Geht zur Neige:** Als fast leer zählt der Mindestbestand des Produkts in Larder, sonst deine eigene Grenze. Dazu siehst du, wie viele Tage ein Tabak etwa noch reicht.
+- **Aufbrauchen:** Mit dem Haken „Aufbrauchen“ neben Mix & Match bevorzugt der Mixer Tabak, der lange offen ist, bald abläuft oder nur noch für einen Kopf reicht, und sagt das dazu. Mit Bestand aus Larder steht bei Tabaken und Mixen, für wie viele Köpfe sie reichen.
+- **Einkaufsliste:** Ein Tipp setzt einen Tabak nach Rückfrage auf die Einkaufsliste. Ab Larder 7.17 wählt Larder die Liste, sonst nimmst du eine To-do-Liste aus Home Assistant.
+- **Reisetasche:** „Mehr → Reisetasche“ rechnet aus, wie viel Gramm von welchem Tabak du für die geplanten Mixe und Köpfe einpacken musst, und markiert, was dein Bestand nicht hergibt.
+- **Tagebuch beim Abbuchen:** Auf Wunsch entsteht beim Abbuchen in Larder gleich ein Tagebucheintrag mit Menge und Kosten.
 - **Liste exportieren:** „Regal → Liste exportieren“ speichert alle Sorten (nicht deinen Bestand, keine Preise, keine Mixe) als Datei, die ein anderer Mixmaker importieren kann.
 - **Backup und Wiederherstellen:** „Mehr → Backup und Wiederherstellen“ sichert alles, was du eingetragen hast (eigenes Regal, eigene und geänderte Tabake, Mixe mit Tagebuch, Vorlagen, Köpfe, Preise, Verlauf, Einstellungen), in einer Datei. Beim Einspielen siehst du zuerst, was in der Datei steckt; ersetzt wird erst nach deiner Bestätigung. Der Bestand in Larder bleibt unberührt.
 - **Gramm:** Du gibst die benötigte Menge ein und bekommst die Gramm pro Tabak mit einer Nachkommastelle. Die Summe stimmt immer.
