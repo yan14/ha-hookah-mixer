@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0 - 2026-12-22
+
+The first full version. Mixmaker suggests mixes from the hookah tobacco you own, for adults only:
+
+- Mixing: suggestions that fit, mix and match, recipe templates, use up what should go, exact grams for heads, pods and several rounds.
+- Your shelf: ticked by yourself, imported from a file, or read from Home Assistant Larder with weights, prices and the deduction of what you smoked.
+- Remembering: saved mixes with stars, name, note and diary, your taste, statistics with costs, history.
+- Around it: sharing, what to buy, shopping list, travel bag, backup, sensors and actions. German and English.
+
+Block B13 "New design".
+
+- New look (#63) for the whole dashboard: every tobacco has the colour of its main flavour, light and dark follow Home Assistant, and the font (Outfit, SIL Open Font License) comes with the integration. Nothing is loaded from elsewhere.
+- Mixer: the name of the mix is the title, with the score and your stars below it and smoke in the colours of the flavours behind it. One slider per tobacco, by finger, mouse or keyboard; the others follow and the grams change while you move. Typing an exact share still works. Heads, pods and rounds open with the button that shows the grams.
+- Mixer view: "More → Mixer view" switches between the smoke and the bowl seen from above. The choice is part of the backup.
+- Shelf: cards with a ring that shows how full your packs are. A tap opens flavours, pack data and all buttons. "On the shelf", "All tobaccos", "Open" and "Almost empty" replace the old tick in the filters; your own shelf comes first. The brand is a filter there, the source of the shelf is behind its own button.
+- My mixes show a small bowl with the colours and shares of the mix.
+- Stars can be set with the keyboard, and reduced motion is respected.
+- Fixed: after changing the page or pressing "Share" the dashboard stayed scrolled down, so the text to share was out of sight.
+- Preparations for the Marketplace (#67): one name, "Mixmaker – Hookah Mixer", a category in the manifest, and a note in both READMEs that this is for adults and sells nothing. Entity ids and your data stay as they are.
+- New admin command `hookah_mixer/set_view`; `hookah_mixer/state` also returns `mixer_view`.
+
 ## 0.22.0 - 2026-12-22
 
 Block B10 "Use it up".
