@@ -43,6 +43,12 @@ class LarderContainer:
     gross_g: float | None = None  # content plus empty weight
     left_g: float | None = None  # what is left in the opened pack
     fill: int | None = None  # percent
+    grams: float | None = None  # what this entry holds now (all its packs)
+    pack_g: float | None = None  # content of a full pack, also from the package (7.16)
+    ean: str = ""
+    filled_at: str = ""  # ISO date
+    use_by: bool = False  # ``best_before`` is a use-by date
+    image: str = ""
 
 
 @dataclass(frozen=True)
@@ -76,9 +82,9 @@ class LarderItem:
     def amount_ex(self, selected: Iterable[str] | None = None) -> tuple[int, float | None, bool]:
         """Packs, grams and whether the amount is only an upper bound, in the selected places.
 
-        A place is a whole area or one compartment of an area (see ``place_key``). Larder tells us
-        the amount per area and only the names of the compartments, so when a product is counted
-        because of a compartment the whole area amount is used and flagged as an upper bound.
+        A place is a whole area or one compartment of an area (see ``place_key``). For a compartment
+        its packs are added up (Larder 7.13). Older versions only name the compartments of an area:
+        then the whole area amount is used and flagged as an upper bound.
         Everything is counted when ``selected`` is empty. Grams are ``None`` when no size is known.
         """
         chosen = set(selected or ())
@@ -86,6 +92,13 @@ class LarderItem:
         for area in self.areas:
             if chosen and area.area_id not in chosen:
                 if not any(place_key(area.area_id, c) in chosen for c in area.compartments):
+                    continue
+                if area.containers:
+                    for c in area.containers:
+                        if place_key(area.area_id, c.compartment) in chosen:
+                            packs += c.packs
+                            if c.grams is not None:
+                                grams = round((grams or 0.0) + c.grams, 1)
                     continue
                 estimate = True
             packs += area.packs
@@ -104,6 +117,11 @@ class LarderItem:
         ]
         return sorted(found, key=lambda x: (not x[1].opened, x[1].best_before or "9999", x[0].name.casefold()))
 
+    @property
+    def eans(self) -> set[str]:
+        """The barcodes on the packs of this line."""
+        return {c.ean for area in self.areas for c in area.containers if c.ean}
+
     def amount(self, selected: Iterable[str] | None = None) -> tuple[int, float | None]:
         """Packs and grams in the selected places (all areas when ``selected`` is empty)."""
         packs, grams, _ = self.amount_ex(selected)
@@ -117,6 +135,12 @@ def _number(value: Any) -> float | None:
 def _iso_day(value: Any) -> str:
     text = str(value or "")[:10]
     return text if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else ""
+
+
+def _image(value: Any) -> str:
+    """Only a web address or a path of this Home Assistant."""
+    text = str(value or "")
+    return text if len(text) <= 500 and re.match(r"https://|/(?!/)", text) else ""
 
 
 def _containers(raw: Any) -> tuple[LarderContainer, ...]:
@@ -142,18 +166,36 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
                 gross_g=_number(c.get("gross_grams")),
                 left_g=_number(c.get("left_grams")),
                 fill=int(fill) if fill is not None else None,
+                grams=_number(c.get("grams")),
+                pack_g=_number(c.get("pack_grams")),
+                ean=re.sub(r"\D", "", str(c.get("ean") or ""))[:20],
+                filled_at=_iso_day(c.get("filled_at")),
+                use_by=c.get("use_by") is True,
+                image=_image(c.get("image")),
             )
         )
     return tuple(out)
 
 
+# names in Larder's own list (7.16) -> ours
+_FEATURE_NAMES = {
+    "mark_opened": "open",
+    "take_grams": "grams",
+    "take_note": "note",
+    "take_strict": "strict",
+    "undo": "undo",
+    "event_stock_changed": "events",
+}
+
+
 def stock_features(response: Any) -> frozenset[str]:
-    """What this Larder can do, read from the shape of its answer.
+    """What this Larder can do: its own list (7.16: ``note``, ``strict``, ``undo``, ``events``), else the shape.
 
     ``open``: ``larder.mark_opened`` takes a product (7.13, packs are listed). ``grams``: ``larder.take``
     takes grams (7.15; recognised by the day of opening, 7.15.1).
     """
-    found: set[str] = set()
+    listed = response.get("features") if isinstance(response, Mapping) else None
+    found = {_FEATURE_NAMES[f] for f in listed if f in _FEATURE_NAMES} if isinstance(listed, (list, tuple)) else set()
     products = response.get("products") if isinstance(response, Mapping) else None
     for line in products if isinstance(products, (list, tuple)) else ():
         for area in (line.get("areas") or ()) if isinstance(line, Mapping) else ():
@@ -204,14 +246,16 @@ def _same_brand(item_brand: str, tobacco_brand: str) -> bool:
 
 
 def match_items(
-    items: Iterable[LarderItem], tobaccos: Sequence[Tobacco]
+    items: Iterable[LarderItem], tobaccos: Sequence[Tobacco], eans: Mapping[str, str] | None = None
 ) -> tuple[dict[str, list[LarderItem]], list[LarderItem]]:
     """Assign Larder lines to our tobaccos by brand and name; returns (matched by id, unmatched).
 
     Tolerant: case, umlauts and punctuation do not matter, a missing brand is fine, a brand may be
     a longer or shorter form of ours ("Ocean" / "Ocean Hookah") and small typos are accepted.
+    ``eans`` (barcode -> tobacco id, learned from earlier matches) finds a product that was renamed.
     """
     by_full = {norm(t.brand + t.name): t for t in tobaccos}
+    by_id = {t.id: t for t in tobaccos}
     by_name: dict[str, list[Tobacco]] = {}
     for t in tobaccos:
         by_name.setdefault(norm(t.name), []).append(t)
@@ -222,6 +266,8 @@ def match_items(
         found = by_full.get(full)
         if found is None:
             found = next((t for t in by_name.get(norm(item.product), []) if _same_brand(item.brand, t.brand)), None)
+        if found is None and eans:
+            found = next((by_id[eans[e]] for e in sorted(item.eans) if eans.get(e) in by_id), None)
         if found is None and full:
             close = [
                 (SequenceMatcher(None, full, key).ratio(), key) for key in by_full if abs(len(key) - len(full)) <= 3
@@ -234,6 +280,13 @@ def match_items(
         else:
             matched.setdefault(found.id, []).append(item)
     return matched, unmatched
+
+
+def same_name(item: LarderItem, tobacco: Tobacco) -> bool:
+    """True when the names agree without guessing: only then a barcode is worth remembering."""
+    return norm(item.product) == norm(tobacco.name) or norm(item.brand + item.product) == norm(
+        tobacco.brand + tobacco.name
+    )
 
 
 def unmatched_tobacco(item: LarderItem) -> Tobacco:

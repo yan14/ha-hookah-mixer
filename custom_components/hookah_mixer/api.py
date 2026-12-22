@@ -8,9 +8,10 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_STOCK
 from .engine import (
     BASES,
     FAMILIES,
@@ -34,8 +35,15 @@ from .engine import (
     taste_profile,
     tobacco_id,
 )
-from .larder_source import LarderActionError, async_open_pack, async_refresh, async_take_grams, async_take_pack
-from .mixing import make_mix
+from .larder_source import (
+    LarderActionError,
+    async_open_pack,
+    async_refresh,
+    async_take_grams,
+    async_take_pack,
+    async_undo,
+)
+from .mixing import label, make_mix
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
 from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, HookahStore, mix_key
@@ -160,6 +168,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_used_up,
         ws_opened,
         ws_take_grams,
+        ws_undo_take,
+        ws_subscribe,
         ws_set_source,
         ws_mix_save,
         ws_mix_delete,
@@ -200,6 +210,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "extras": store.extras,
             "packs": store.packs(),
             "pack_data": store.pack_data(),
+            "bookings": store.bookings_json(),
             "diary_hints": store.diary_hints(),
             "taste": _taste_json(store),
             "families": list(FAMILIES),
@@ -508,6 +519,7 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
             ],
             vol.Length(min=1, max=MAX_SELECTION),
         ),
+        vol.Optional("strict", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -515,8 +527,8 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Deduct the grams of a mix in Larder (7.15). Only on an explicit, confirmed click in the panel.
 
-    The tobaccos are taken one after the other and cannot be undone, so the answer says for every one what
-    really happened instead of failing as a whole.
+    The tobaccos are taken one after the other, so the answer says for every one what really happened. With
+    ``strict`` (7.16) it is all or nothing: if one is short, what was booked before is taken back.
     """
     store = _store(hass)
     await async_refresh(hass, store)
@@ -527,22 +539,94 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
     if not store.larder_can("grams"):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "Larder 7.15.1 or newer is needed")
         return
+    strict = msg["strict"] and store.larder_can("strict") and store.larder_can("undo")
+    key, context = mix_key(ids), connection.context(msg)
+    saved = store.mixes.get(key)
+    by_id = {t.id: label(t) for t in store.tobaccos()}
+    note = f"Mix: {(saved or {}).get('name') or ' + '.join(by_id[i] for i in ids)}"[:200]
     results: list[dict[str, Any]] = []
+    booked: list[dict[str, Any]] = []
+    failed = False
     for item in msg["items"]:
         tid, grams = item["tobacco_id"], round(item["grams"], 1)
         line = store.larder_line(tid)
-        if line is None:
-            results.append({"id": tid, "taken": 0, "short": grams, "error": "not in stock in Larder"})
-            continue
         try:
-            done = await async_take_grams(hass, store, line, grams, connection.context(msg))
+            if line is None:
+                raise LarderActionError("not in stock in Larder")
+            done, undo_id = await async_take_grams(hass, store, line, grams, context, note=note, strict=strict)
         except LarderActionError as err:
             results.append({"id": tid, "taken": 0, "short": grams, "error": str(err)})
+            failed = True
+            if strict:
+                break
             continue
         results.append({"id": tid, **done})
-    store.log_event("taken", [r["id"] for r in results if r["taken"] > 0])
+        booked.append({"id": tid, "grams": done["taken"], "undo_id": undo_id})
+    rolled_back = strict and failed
+    if rolled_back:
+        left = []
+        for item in reversed(booked):
+            result = next(r for r in results if r["id"] == item["id"])
+            try:
+                await async_undo(hass, store, item["undo_id"], context)
+            except LarderActionError as err:
+                result["error"] = str(err)
+                left.append(item)
+            else:
+                result.update(taken=0, short=0)
+        booked = left[::-1]
+    store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
+    booking = store.add_booking(key, booked)
     await async_refresh(hass, store, force=True)
-    connection.send_result(msg["id"], {"results": results})
+    connection.send_result(
+        msg["id"],
+        {
+            "results": results,
+            "nothing_booked": rolled_back and not booked,
+            "booking": booking["id"] if booking else None,
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/undo_take", vol.Required("booking"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Take the deduction of a mix back in Larder (7.16); says per tobacco if Larder refused."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    booking = next((b for b in store.bookings if b["id"] == msg["booking"]), None)
+    if booking is None or not store.larder_can("undo"):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to undo")
+        return
+    results: list[dict[str, Any]] = []
+    done: list[dict[str, Any]] = []
+    for item in reversed(booking["items"]):
+        try:
+            await async_undo(hass, store, item["undo_id"], connection.context(msg))
+        except LarderActionError as err:
+            results.append({"id": item["id"], "grams": item["grams"], "error": str(err)})
+            continue
+        results.append({"id": item["id"], "grams": item["grams"]})
+        done.append(item)
+    store.drop_undone({i["undo_id"] for i in done})
+    store.log_event("undone", [i["id"] for i in done])
+    await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {"results": results[::-1]})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@websocket_api.require_admin
+@callback
+def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Tell an open dashboard when the stock in Larder changed."""
+
+    @callback
+    def changed() -> None:
+        connection.send_event(msg["id"], {"changed": "stock"})
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_STOCK, changed)
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

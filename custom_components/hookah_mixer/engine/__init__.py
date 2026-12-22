@@ -19,6 +19,7 @@ from .larder import (
     match_items,
     parse_stock,
     place_key,
+    same_name,
     stock_features,
     unmatched_tobacco,
 )
@@ -72,6 +73,7 @@ __all__ = [
     "pair_score",
     "LarderContainer",
     "LarderItem",
+    "same_name",
     "stock_features",
     "match_items",
     "parse_stock",

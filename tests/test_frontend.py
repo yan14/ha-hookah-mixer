@@ -251,3 +251,11 @@ def test_larder_actions_ask_first() -> None:
     for method, command in (("_takeGrams", "take_grams"), ("_opened", "opened"), ("_usedUp", "used_up")):
         body = source.split(f"  async {method}(", 1)[1]
         assert body.index("window.confirm") < body.index(f'this._ws("{command}"')
+
+
+def test_undo_and_live_updates_are_in_the_panel() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in ('"undo_take"', 'data-a="discardUndo"', 'id="tkstrict"', "hookah_mixer/subscribe", "_busyEditing()"):
+        assert needle in source
+    undo = source.split("  async _undoTake(", 1)[1]
+    assert undo.index("window.confirm") < undo.index("this._undoBooking(")

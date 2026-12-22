@@ -1,4 +1,8 @@
-"""Keeps the sensors up to date: after every change, every 15 minutes (Larder stock) and at midnight."""
+"""Keeps the sensors up to date: after every change and at midnight.
+
+The Larder stock is read when Larder reports a change (event ``larder_stock_changed``, 7.16) and every
+15 minutes, which is all there is with older versions.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +11,8 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -20,6 +25,8 @@ from .store import HookahStore
 _LOGGER = logging.getLogger(__name__)
 INTERVAL = timedelta(minutes=15)
 MAX_LOW = 30
+EVENT_CHANGED = "larder_stock_changed"
+SETTLE = 1.0  # seconds: one event per pack, read the stock once
 
 
 def snapshot(store: HookahStore) -> dict[str, Any]:
@@ -50,6 +57,11 @@ class MixmakerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.store = store
         self._pending = False
         self._started = False
+        self._reread = Debouncer(hass, _LOGGER, cooldown=SETTLE, immediate=False, function=self._async_reread)
+
+    async def _async_reread(self) -> None:
+        if self._started:
+            await self.async_refresh()
 
     async def _async_update_data(self) -> dict[str, Any]:
         await async_refresh(self.hass, self.store, force=True)
@@ -66,11 +78,20 @@ class MixmakerCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         entry.async_on_unload(self.store.add_listener(self._changed))
         entry.async_on_unload(async_at_started(self.hass, started))
         entry.async_on_unload(async_track_time_change(self.hass, self._midnight, hour=0, minute=0, second=5))
+        entry.async_on_unload(self.hass.bus.async_listen(EVENT_CHANGED, self._larder_changed))
         entry.async_on_unload(self._stop)
 
     @callback
     def _stop(self) -> None:
         self._started = False
+        self._reread.async_shutdown()
+
+    @callback
+    def _larder_changed(self, event: Event) -> None:
+        if not self._started or not self.store.use_larder:
+            return
+        self.store.larder_event(event.data)
+        self._reread.async_schedule_call()
 
     @callback
     def _midnight(self, _now: datetime) -> None:

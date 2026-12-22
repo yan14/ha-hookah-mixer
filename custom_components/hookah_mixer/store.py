@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import timedelta
 import re
 from typing import Any
 import uuid
@@ -23,6 +24,7 @@ from .engine import (
     load_catalog,
     match_items,
     place_key,
+    same_name,
     tobacco_id,
     unmatched_tobacco,
 )
@@ -47,7 +49,10 @@ MAX_STEPS = 6  # temperature steps per phase of an e-HMD
 DIARY_DEVICES = ("hmd", "chimney", "foil", "ehmd")
 DIARY_HEADS = ("phunnel", "vortex", "multi", "xkah", "other")
 MAX_DIARY_RESULT = 200
-EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out", "opened", "taken")
+EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out", "opened", "taken", "undone", "put_away")
+MAX_BOOKINGS = 50
+BOOKING_DAYS = 30  # as long as Larder can take a booking back
+MAX_EANS = 2000
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
 
 
@@ -92,6 +97,9 @@ class HookahStore:
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.low_g = DEFAULT_LOW_G
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
+        self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder
+        self.bookings: list[dict[str, Any]] = []  # deductions in Larder that can be undone, oldest first
+        self.booking = 0  # own calls to Larder that are running right now
         self.larder: LarderSnapshot | None = None  # last answer, not saved
         self._listeners: list[Callable[[], None]] = []
         self._placeholders: set[str] = set()
@@ -143,6 +151,9 @@ class HookahStore:
         self.heads = self._clean_heads(data.get("heads", []))
         self.events = self._clean_events(data.get("events", []))
         self.extras = self._clean_extras(data.get("extras"))
+        eans = data.get("eans")
+        self.eans = {str(k): str(v) for k, v in eans.items()} if isinstance(eans, dict) else {}
+        self.bookings = self._clean_bookings(data.get("bookings"))
         seen = data.get("stock_seen")
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         settings = data.get("settings", {})
@@ -176,6 +187,8 @@ class HookahStore:
                 "heads": self.heads,
                 "events": self.events,
                 "extras": self.extras,
+                "eans": self.eans,
+                "bookings": self.bookings,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
                 "settings": {"use_larder": self.use_larder, "areas": self.areas, "low_g": self.low_g},
@@ -245,7 +258,7 @@ class HookahStore:
                 (replace(t, stock_g=None if t.id in self.owned else 0.0) for t in items.values()),
                 key=lambda t: t.sort_key,
             )
-        matched, unmatched = match_items(self.larder.items, list(items.values()))
+        matched, unmatched = match_items(self.larder.items, list(items.values()), self.eans)
         lines: dict[str, list] = dict(matched)
         for item in unmatched:
             placeholder = unmatched_tobacco(item)
@@ -303,6 +316,10 @@ class HookahStore:
                         "gross_g": c.gross_g,
                         "left_g": c.left_g,
                         "fill": c.fill,
+                        "pack_g": c.pack_g or c.net_g,
+                        "filled_at": c.filled_at,
+                        "use_by": c.use_by,
+                        "image": c.image,
                     }
                     for area, c in found
                 ]
@@ -324,9 +341,9 @@ class HookahStore:
             priced = next((p for p in packs if p["price"]), None)
             if priced:
                 found["price"] = priced["price"]
-            sized = priced if priced and priced["net_g"] else next((p for p in packs if p["net_g"]), None)
+            sized = priced if priced and priced["pack_g"] else next((p for p in packs if p["pack_g"]), None)
             if sized:
-                found["pack_g"] = sized["net_g"]
+                found["pack_g"] = sized["pack_g"]
             if found:
                 entry = {**out.get(tid, {}), **found, "larder": sorted(found)}
                 if priced:
@@ -365,7 +382,118 @@ class HookahStore:
         self.stock_seen = None  # another source: what is "new" in the stock starts from scratch
         self._save()
 
+    # ---- barcodes ----
+    def learn_eans(self) -> None:
+        """Remember the barcodes of clearly matched products, so a renamed one is still found."""
+        if not self.larder_active():
+            return
+        tobaccos = {t.id: t for t in self.tobaccos()}
+        found: dict[str, str] = {}
+        for tid, lines in self._lines.items():
+            if tid in self._placeholders:
+                continue
+            for line in lines:
+                if same_name(line, tobaccos[tid]):
+                    for ean in line.eans:
+                        found.setdefault(ean, tid)
+        if all(self.eans.get(k) == v for k, v in found.items()):
+            return
+        self.eans.update(found)
+        for ean in list(self.eans)[: max(0, len(self.eans) - MAX_EANS)]:
+            del self.eans[ean]
+        self._save(notify=False)
+
+    def tobacco_of(self, device_id: str, product: str, brand: str) -> str | None:
+        """The tobacco behind a pack of a Larder event; ``None`` if it is not one we show."""
+        for tid, lines in self._lines.items():
+            if device_id and any(c.device_id == device_id for line in lines for a in line.areas for c in a.containers):
+                return tid
+        item = LarderItem(product, brand, ())
+        matched, _ = match_items([item], list(self._base_items().values()))
+        if matched:
+            return next(iter(matched))
+        placeholder = unmatched_tobacco(item).id
+        return placeholder if placeholder in self._placeholders else None
+
+    # ---- deductions in Larder that can be taken back ----
+    @staticmethod
+    def _clean_bookings(raw: Any) -> list[dict[str, Any]]:
+        """Read the saved deductions; old and unusable ones go."""
+        cutoff = (dt_util.utcnow() - timedelta(days=BOOKING_DAYS)).isoformat()
+        out: list[dict[str, Any]] = []
+        for b in raw if isinstance(raw, list) else []:
+            if not isinstance(b, dict) or str(b.get("ts") or "") < cutoff or not isinstance(b.get("items"), list):
+                continue
+            items = [
+                {"id": str(i["id"]), "grams": float(i.get("grams") or 0), "undo_id": str(i["undo_id"])}
+                for i in b["items"]
+                if isinstance(i, dict) and i.get("id") and i.get("undo_id")
+            ]
+            if items and b.get("id"):
+                out.append({"id": str(b["id"]), "ts": str(b["ts"]), "key": str(b.get("key") or ""), "items": items})
+        return out[-MAX_BOOKINGS:]
+
+    def add_booking(self, key: str, items: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """Remember what a deduction booked; only what Larder can take back is worth it."""
+        items = [i for i in items if i.get("undo_id")]
+        if not items:
+            return None
+        now = dt_util.utcnow()
+        booking = {"id": f"{int(now.timestamp() * 1000):x}", "ts": now.isoformat(), "key": key, "items": items}
+        self.bookings = self._clean_bookings([*self.bookings, booking])
+        self._save()
+        return booking
+
+    def drop_undone(self, undo_ids: set[str]) -> None:
+        """These were taken back, here or in Larder."""
+        kept = []
+        for b in self.bookings:
+            items = [i for i in b["items"] if i["undo_id"] not in undo_ids]
+            if items:
+                kept.append(b if len(items) == len(b["items"]) else {**b, "items": items})
+        if kept != self.bookings:
+            self.bookings = kept
+            self._save()
+
+    def bookings_json(self) -> list[dict[str, Any]]:
+        """The deductions that can still be undone, newest first (empty if Larder cannot undo)."""
+        if not self.larder_can("undo"):
+            return []
+        self.bookings = self._clean_bookings(self.bookings)
+        return [
+            {**b, "items": [{"id": i["id"], "grams": i["grams"]} for i in b["items"]]} for b in reversed(self.bookings)
+        ]
+
     # ---- event log ----
+    def logged_lately(self, kinds: tuple[str, ...], tobacco_id_: str, seconds: int) -> bool:
+        """True if one of these events was noted for the tobacco just now."""
+        cutoff = (dt_util.utcnow() - timedelta(seconds=seconds)).isoformat(timespec="seconds")
+        return any(
+            e["id"] == tobacco_id_ and e["kind"] in kinds and e["ts"] >= cutoff for e in reversed(self.events[-50:])
+        )
+
+    def larder_event(self, data: dict[str, Any]) -> None:
+        """Note a change that was made in Larder itself (event ``larder_stock_changed``, 7.16)."""
+        reason, undo_id = data.get("reason"), data.get("undo_id")
+        if reason == "undo":
+            self.drop_undone({str(undo_id)} if undo_id else set())
+        if self.booking or not self.larder_active():
+            return  # our own booking: noted where it was made
+        selected = self.selected_places()
+        area = str(data.get("area_id") or "")
+        if selected and not selected & {area, place_key(area, str(data.get("compartment") or ""))}:
+            return
+        kind = {"put_away": "put_away", "opened": "opened", "undo": "undone", "take": "taken"}.get(str(reason))
+        if kind == "taken" and data.get("outcome") != "thrown":
+            before, after = data.get("packs_before"), data.get("packs_after")
+            if isinstance(before, int) and isinstance(after, int) and after < before:
+                kind = "used_up"
+        tid = self.tobacco_of(
+            str(data.get("device_id") or ""), str(data.get("product") or ""), str(data.get("brand") or "")
+        )
+        if kind and tid and not self.logged_lately((kind,), tid, 10):
+            self.log_event(kind, [tid])
+
     @staticmethod
     def _clean_events(raw: Any) -> list[dict[str, str]]:
         """Read the saved log; drop what is unusable and keep it within its limits."""
@@ -430,7 +558,8 @@ class HookahStore:
         labels = {t.id: f"{t.brand} {t.name}".strip() for t in tobaccos}
         came, went = sorted(current - self.stock_seen), sorted(self.stock_seen - current)
         self.stock_seen = current
-        self.log_event("stock_in", came, labels)
+        # "put away" already says it
+        self.log_event("stock_in", [i for i in came if not self.logged_lately(("put_away",), i, 60)], labels)
         self.log_event("stock_out", went, labels)
         if not (came or went):
             return

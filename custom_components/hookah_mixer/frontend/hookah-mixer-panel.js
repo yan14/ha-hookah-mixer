@@ -9,7 +9,7 @@ const TEXT = {
     mxUsed: "mal gemixt", mxMixed: "Gemixt", mxMixedDone: "Gemixt ✓", mxDiscard: "Mix verwerfen", mxDiscardHint: "Löscht den gespeicherten Mix. Nur der Grundtabak bleibt in der Auswahl.", mxMixedHint: "Speichert den Mix unter „Meine Mixe“. Ohne Speichern bleibt er nicht erhalten.", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
-    srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Bei einem Fach nennt Larder nur die Menge des ganzen Bereichs. Die Gramm sind deshalb eine Obergrenze.",
+    srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Diese Larder-Version nennt bei einem Fach nur die Menge des ganzen Bereichs. „Bis zu“ heißt deshalb: Obergrenze.",
     pkSearch: "Name, Marke oder Aroma …", pkBack: "← Alle Marken", pkBrands: "Marken",
     pkCount: "Sorten", pkOnShelf: "im Regal", pkFilters: "Filter", pkReset: "Zurücksetzen", pkShelfOnly: "Nur mein Regal",
     pkCat: "Kategorie", pkBase: "Tabakblatt", pkNote: "Aroma", pkSort: "Sortierung", pkAny: "Alle", pkByName: "Name", pkByBrand: "Marke",
@@ -39,8 +39,10 @@ const TEXT = {
     dev_hmd: "HMD", dev_chimney: "Kamin", dev_foil: "Alufolie", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Mehrloch", head_xkah: "Xkah", head_other: "Andere",
     dSetup: "Setup", dDevice: "Aufbau", dHead: "Kopf", dHeadDesc: "Beschreibung des Kopfs (z. B. Xkah pro)", dStart: "Anrauchen", dSmoke: "Rauchen", dCoalsF: "Kohlen (z. B. 2x 27, 1x 26)", dLayout: "Anordnung (z. B. Micky Maus)", dMinF: "Minuten", dDeg: "°C", dStepAdd: "Stufe hinzufügen", dStepDel: "Stufe entfernen",
     opBtn: "Angebrochen", opToday: "heute geöffnet", opHint: "Heute geöffnet: merkt das Datum (in Larder, sonst hier).", opAskLarder: "Eine Packung von „{n}“ in Larder als heute geöffnet markieren?", opAskOwn: "„{n}“ als heute geöffnet merken?", opDone: "als geöffnet vermerkt", opAlready: "Es ist schon eine Packung offen, nichts geändert.", opOwn: "Datum hier in Mixmaker gemerkt.",
-    hist_opened: "Geöffnet", hist_taken: "Gramm aus Larder abgebucht", low: "fast leer", lowSet: "Fast leer unter", leftG: "noch {g} g übrig", fillL: "Füllstand",
+    hist_opened: "Geöffnet", hist_taken: "Aus Larder entnommen", hist_undone: "Entnahme rückgängig gemacht", hist_put_away: "In Larder eingeräumt", low: "fast leer", lowSet: "Fast leer unter", leftG: "noch {g} g übrig", fillL: "Füllstand",
     pkTitle: "Packungen in Larder", pkTare: "leer", pkNet: "Inhalt", pkGross: "gesamt", pkOpen: "offen seit {d}", pkOpenNo: "offen", pkBest: "haltbar bis", fromLarder: "aus Larder", src_receipt: "Kassenbon", src_own: "eigener Preis", src_openprices: "Open Prices",
+    tkStrict: "Nur wenn alles reicht", tkStrictHint: "Fehlt von einem Tabak etwas, wird gar nichts abgebucht.", tkNothing: "Nichts abgebucht, es reicht nicht für alle Tabake", tkCanUndo: "Du kannst das danach rückgängig machen.", tkBooked: "Abgebucht am {d}: {g} g", tkUndo: "Rückgängig", tkUndoAsk: "Diese Mengen in Larder zurückbuchen?", tkUndone: "In Larder zurückgebucht",
+    daAsk: "Dieser Mix wurde am {d} aus Larder abgebucht ({g} g). Was soll passieren?", daUndo: "Zurückbuchen und verwerfen", daOnly: "Nur verwerfen", daUndoErr: "Der Mix bleibt, weil Larder nicht alles zurückbuchen konnte", pkUseBy: "zu verbrauchen bis", pkFilled: "eingeräumt am",
     tkBtn: "Aus Larder abbuchen", tkHint: "Zieht die Gramm dieses Mixes vom Bestand in Larder ab. Passiert nie automatisch.", tkAsk: "Diese Mengen aus Larder abbuchen?", tkAgain: "Dieser Mix wurde gerade schon abgebucht. Wirklich noch einmal?", tkNoUndo: "Das lässt sich hier nicht rückgängig machen.", tkDone: "Aus Larder abgebucht", tkShort: "fehlten", tkOld: "Zum Abbuchen braucht es Larder 7.15.1 oder neuer.",
     moreBack: "Mehr", moreGroupEval: "Auswertung", moreGroupSetup: "Einrichtung", moreIntro: "Weitere Bereiche von Mixmaker.",
     tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
@@ -112,7 +114,7 @@ const TEXT = {
     mxUsed: "times mixed", mxMixed: "Mixed", mxMixedDone: "Mixed ✓", mxDiscard: "Discard mix", mxDiscardHint: "Deletes the saved mix. Only the base tobacco stays in the selection.", mxMixedHint: "Saves the mix under “My mixes”. Without saving it is not kept.", mxGone: "no longer available", pkByRating: "Rating",
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
-    srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment Larder only gives the amount of the whole area, so the grams are an upper limit.",
+    srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment this Larder version only gives the amount of the whole area, so \"up to\" means an upper limit.",
     pkSearch: "Name, brand or flavour …", pkBack: "← All brands", pkBrands: "Brands",
     pkCount: "tobaccos", pkOnShelf: "on shelf", pkFilters: "Filters", pkReset: "Reset", pkShelfOnly: "Only my shelf",
     pkCat: "Category", pkBase: "Leaf", pkNote: "Flavour", pkSort: "Sort", pkAny: "All", pkByName: "Name", pkByBrand: "Brand",
@@ -142,8 +144,10 @@ const TEXT = {
     dev_hmd: "HMD", dev_chimney: "Chimney", dev_foil: "Aluminium foil", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Multi-hole", head_xkah: "Xkah", head_other: "Other",
     dSetup: "Setup", dDevice: "Heat setup", dHead: "Bowl", dHeadDesc: "Bowl description (e.g. Xkah pro)", dStart: "Heat-up", dSmoke: "Smoking", dCoalsF: "Coals (e.g. 2x 27, 1x 26)", dLayout: "Layout (e.g. Mickey Mouse)", dMinF: "Minutes", dDeg: "°C", dStepAdd: "Add step", dStepDel: "Remove step",
     opBtn: "Opened", opToday: "opened today", opHint: "Opened today: notes the date (in Larder, else here).", opAskLarder: "Mark one pack of “{n}” as opened today in Larder?", opAskOwn: "Note “{n}” as opened today?", opDone: "noted as opened", opAlready: "A pack is already open, nothing changed.", opOwn: "Date noted here in Mixmaker.",
-    hist_opened: "Opened", hist_taken: "Grams deducted in Larder", low: "almost empty", lowSet: "Almost empty below", leftG: "{g} g left", fillL: "Fill level",
+    hist_opened: "Opened", hist_taken: "Taken out in Larder", hist_undone: "Taking out undone", hist_put_away: "Put away in Larder", low: "almost empty", lowSet: "Almost empty below", leftG: "{g} g left", fillL: "Fill level",
     pkTitle: "Packs in Larder", pkTare: "empty", pkNet: "content", pkGross: "total", pkOpen: "open since {d}", pkOpenNo: "open", pkBest: "best before", fromLarder: "from Larder", src_receipt: "receipt", src_own: "own price", src_openprices: "Open Prices",
+    tkStrict: "Only if there is enough", tkStrictHint: "If any tobacco is short, nothing is deducted at all.", tkNothing: "Nothing deducted, there is not enough of every tobacco", tkCanUndo: "You can undo this afterwards.", tkBooked: "Deducted on {d}: {g} g", tkUndo: "Undo", tkUndoAsk: "Put these amounts back in Larder?", tkUndone: "Put back in Larder",
+    daAsk: "This mix was deducted in Larder on {d} ({g} g). What should happen?", daUndo: "Put back and discard", daOnly: "Only discard", daUndoErr: "The mix stays because Larder could not put everything back", pkUseBy: "use by", pkFilled: "put away on",
     tkBtn: "Deduct in Larder", tkHint: "Deducts the grams of this mix from the stock in Larder. Never happens on its own.", tkAsk: "Deduct these amounts in Larder?", tkAgain: "This mix was deducted just now. Really deduct it again?", tkNoUndo: "This cannot be undone here.", tkDone: "Deducted in Larder", tkShort: "missing", tkOld: "Deducting needs Larder 7.15.1 or newer.",
     moreBack: "More", moreGroupEval: "Evaluation", moreGroupSetup: "Setup", moreIntro: "More areas of Mixmaker.",
     tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
@@ -384,7 +388,8 @@ h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
 .back { margin-bottom:8px; }
 .why > b { display:block; margin-top:8px; }
 .lowchip { background:#fff3e0; color:#b45309; }
-.pack { margin:4px 0; }
+.pack { margin:4px 0; display:flex; gap:10px; }
+.pack img { width:48px; height:48px; object-fit:contain; border-radius:6px; background:#fff; flex:none; }
 .tbar { display:flex; align-items:center; gap:10px; margin:4px 0; }
 .tbar .tn { flex:none; width:150px; }
 .tbar .tt { flex:1; height:10px; border-radius:6px; background:var(--mx-soft); overflow:hidden; }
@@ -496,6 +501,7 @@ class HookahMixerPanel extends HTMLElement {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._load();
+    this._subscribe();
   }
 
   // Home Assistant sets `narrow` on small screens: then the panel has to bring its own menu button
@@ -531,7 +537,28 @@ class HookahMixerPanel extends HTMLElement {
     }
   }
 
+  // ---- reload when the stock in Larder changed (not while you are typing or editing) ----
+  _subscribe() {
+    if (this._unsub || !this.isConnected || !this._hass?.connection) return;
+    this._unsub = this._hass.connection.subscribeMessage(() => this._stockChanged(), { type: "hookah_mixer/subscribe" });
+    this._unsub.catch(() => {});
+  }
+
+  _busyEditing() {
+    const s = this._s, el = this.shadowRoot.activeElement;
+    return !!(s.editing || s.imp || s.headDraft || s.taking || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
+  }
+
+  _stockChanged() {
+    clearTimeout(this._liveTimer);
+    this._liveTimer = setTimeout(() => {
+      if (!this.isConnected) return;
+      if (this._busyEditing()) this._stockChanged(); else this._load();
+    }, this._busyEditing() ? 3000 : 200);
+  }
+
   connectedCallback() {
+    this._subscribe();
     this._fitHeight();
     if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
     setTimeout(() => this.isConnected && this._fitHeight(), 400);
@@ -541,6 +568,9 @@ class HookahMixerPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    clearTimeout(this._liveTimer);
+    this._unsub?.then((off) => off()).catch(() => {});
+    this._unsub = null;
     window.removeEventListener("resize", this._onResize);
     window.removeEventListener("orientationchange", this._onResize);
   }
@@ -667,6 +697,10 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "usedUp") this._usedUp(id);
     else if (a === "opened") this._opened(id);
     else if (a === "takeGrams") this._takeGrams();
+    else if (a === "undoTake") this._undoTake(el.dataset.v);
+    else if (a === "discardUndo") this._discardUndo();
+    else if (a === "discardOnly") this._discard(true);
+    else if (a === "discardStop") { s.discAsk = ""; this._render(); }
     else if (a === "note") {
       const k = el.dataset.k, n = s.editing.notes;
       s.editing.notes = n.includes(k) ? n.filter((x) => x !== k) : [...n, k];
@@ -883,6 +917,7 @@ class HookahMixerPanel extends HTMLElement {
     if (t.dataset.a === "rhead" || t.dataset.a === "rcount" || t.dataset.a === "rg") this._roundChange(t);
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.id === "size") { s.size = Number(t.value); }
+    else if (t.id === "tkstrict") { s.strict = t.checked; }
     else if (t.id === "lowg") {
       const v = Math.max(1, Math.min(1000, Number(t.value) || 20));
       this._ws("set_source", { low_g: v }).then(() => this._load());
@@ -959,11 +994,15 @@ class HookahMixerPanel extends HTMLElement {
   }
 
   // a mix from Mix and Match that was never touched (no rating, name, diary ...) is replaced by the next one
-  _pristine(m) { return !!m && (m.count || 0) <= 1 && !m.rating && !m.favorite && !m.name && !m.note && !(m.diary || []).length; }
+  _pristine(m) { return !!m && (m.count || 0) <= 1 && !m.rating && !m.favorite && !m.name && !m.note && !(m.diary || []).length && !this._booking(m.key); }
 
   // Every mix from Mix and Match is saved at once; "Discard mix" deletes it and keeps only the base tobacco.
-  async _discard() {
+  async _discard(sure = false) {
     const s = this._s, m = this._mixEntry(s.selected);
+    // deducted in Larder a moment ago: ask what happens to the grams (an old booking was really smoked)
+    const b = this._booking(this._mixKey(s.selected));
+    if (!sure && b && this._hoursAgo(b.ts) < 24) { s.discAsk = b.id; this._render(); return; }
+    s.discAsk = "";
     const base = s.base && s.selected.includes(s.base) ? s.base : s.selected[0];
     try {
       if (m) await this._ws("mix_delete", { key: m.key });
@@ -1012,10 +1051,9 @@ class HookahMixerPanel extends HTMLElement {
     const rows = L.areas.map((a) => `<div class="row" style="margin-top:4px">
         <span class="chip pick ${on(a.area_id)}" data-a="area" data-id="${esc(a.area_id)}">${esc(a.name)}</span>
         ${a.compartments.map((c) => `<span class="chip pick ${on(`${a.area_id}|${c}`)}" data-a="area" data-id="${esc(`${a.area_id}|${c}`)}">↳ ${esc(c)}</span>`).join("")}</div>`).join("");
-    const hasComp = L.selected.some((x) => x.includes("|"));
     return `<div style="margin-top:8px"><div class="row"><span class="muted">${esc(t.srcPlaces)}:</span>
         <span class="chip pick ${L.selected.length ? "" : "on"}" data-a="area" data-id="">${esc(t.srcAll)}</span></div>${rows}
-      <p class="muted" style="margin:6px 0 0">${esc(t.srcHint)}${hasComp ? " " + esc(t.srcPlaceHint) : ""}</p></div>`;
+      <p class="muted" style="margin:6px 0 0">${esc(t.srcHint)}${this._s.data.tobaccos.some((x) => x.stock_estimate) ? " " + esc(t.srcPlaceHint) : ""}</p></div>`;
   }
 
   _sourceCard() {
@@ -1204,33 +1242,86 @@ class HookahMixerPanel extends HTMLElement {
     const s = this._s;
     return s.grams ? s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0) : [];
   }
-  _takeKey() { return JSON.stringify(this._takeItems()); }
+
+  _can(f) { return this._s.data.larder.status === "ok" && (this._s.data.larder.features || []).includes(f); }
+  _hoursAgo(ts) { return (Date.now() - new Date(ts).getTime()) / 3600000; }
+  // the latest deduction of a mix that Larder can still take back
+  _booking(key) { return (this._s.data.bookings || []).find((b) => b.key === key); }
+  _bookingText(text, b) { return text.replace("{d}", this._date(b.ts)).replace("{g}", b.items.reduce((n, i) => n + i.grams, 0).toFixed(1)); }
+  _lines(rows) { return rows.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join(""); }
 
   _takeBar() {
-    const s = this._s, t = this._t, L = s.data.larder;
-    if (L.status !== "ok" || !this._takeItems().length) return "";
-    if (!(L.features || []).includes("grams")) return `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>`;
-    const done = s.took && s.took.key === this._takeKey() ? s.took.lines : null;
-    return `<div class="row" style="margin:10px 0 0"><button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button></div>
-      ${done ? `<div class="why" id="took"><b>${esc(t.tkDone)}</b>${done.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join("")}</div>` : ""}`;
+    const s = this._s, t = this._t;
+    if (s.data.larder.status !== "ok" || !this._takeItems().length) return "";
+    if (!this._can("grams")) return `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>`;
+    const key = this._mixKey(s.selected), b = this._booking(key);
+    const note = s.took && s.took.key === key ? s.took : null;
+    return `<div class="row" style="margin:10px 0 0"><button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button>
+        ${this._can("strict") && this._can("undo") ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}</div>
+      ${note ? `<div class="why" id="took"><b>${esc(note.title)}</b>${this._lines(note.lines)}</div>` : ""}
+      ${b ? `<div class="row" id="booked" style="margin:4px 0 0"><span class="muted">${esc(this._bookingText(t.tkBooked, b))}</span><button class="btn sec" data-a="undoTake" data-v="${esc(b.id)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button></div>` : ""}`;
   }
 
   async _takeGrams() {
-    const s = this._s, t = this._t, items = this._takeItems(), key = this._takeKey();
+    const s = this._s, t = this._t, items = this._takeItems(), key = this._mixKey(s.selected);
     if (s.taking || !items.length) return;
-    const again = s.took && s.took.key === key ? `${t.tkAgain}\n\n` : "";
+    const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
+    const again = (s.took && s.took.key === key && s.took.booked) || (last && this._hoursAgo(last.ts) < 1) ? `${t.tkAgain}\n\n` : "";
     const list = items.map((x) => `${this._label(x.tobacco_id)}: ${x.grams.toFixed(1)} ${t.g}`).join("\n");
-    if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${t.tkNoUndo}`)) return;
+    if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${strict ? `${t.tkStrictHint} ` : ""}${this._can("undo") ? t.tkCanUndo : t.tkNoUndo}`)) return;
     s.taking = true; this._render();
     try {
-      const r = await this._ws("take_grams", { items });
-      s.took = { key, lines: r.results.map((x) => ({
+      const r = await this._ws("take_grams", { items, ...(strict ? { strict } : {}) });
+      const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
+      s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,
-        text: `${this._label(x.id)}: ${x.taken.toFixed(1)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${x.short.toFixed(1)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`,
+        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : `${x.taken.toFixed(1)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${x.short.toFixed(1)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
       })) };
-    } catch (err) { s.took = { key, lines: [{ bad: true, text: `${t.usedUpErr}: ${err?.message || ""}` }] }; }
+    } catch (err) { s.took = { key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
     s.taking = false;
     await this._load();
+  }
+
+  // put a deduction back; returns true when Larder took all of it back
+  async _undoBooking(b) {
+    const s = this._s, t = this._t;
+    let ok = false;
+    s.taking = true; this._render();
+    try {
+      const r = await this._ws("undo_take", { booking: b.id });
+      ok = r.results.every((x) => !x.error);
+      s.took = { key: b.key, title: t.tkUndone, lines: r.results.map((x) => ({ bad: !!x.error, text: `${this._label(x.id)}: ${x.grams.toFixed(1)} ${t.g}${x.error ? ` · ${x.error}` : ""}` })) };
+      if (!ok && s.discAsk) s.took.title = t.daUndoErr;
+    } catch (err) { s.took = { key: b.key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
+    s.taking = false;
+    return ok;
+  }
+
+  async _undoTake(id) {
+    const t = this._t, b = (this._s.data.bookings || []).find((x) => x.id === id);
+    if (!b || this._s.taking) return;
+    const list = b.items.map((x) => `${this._label(x.id)}: ${x.grams.toFixed(1)} ${t.g}`).join("\n");
+    if (!window.confirm(`${t.tkUndoAsk}\n\n${list}`)) return;
+    await this._undoBooking(b);
+    await this._load();
+  }
+
+  _discardAsk() {
+    const s = this._s, t = this._t, b = s.discAsk && this._booking(this._mixKey(s.selected));
+    if (!b || b.id !== s.discAsk) return "";
+    return `<div class="why" id="discask"><p style="margin:4px 0">${esc(this._bookingText(t.daAsk, b))}</p><div class="row">
+      <button class="btn" data-a="discardUndo" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:undo"></ha-icon>${esc(t.daUndo)}</button>
+      <button class="btn sec" data-a="discardOnly" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.daOnly)}</button>
+      <button class="btn sec" data-a="discardStop"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button></div></div>`;
+  }
+
+  async _discardUndo() {
+    const s = this._s, b = this._booking(this._mixKey(s.selected));
+    if (!b || s.taking) return;
+    const ok = await this._undoBooking(b);
+    s.discAsk = "";
+    await this._load();
+    if (ok) await this._discard(true);
   }
 
   _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom }; }
@@ -1396,7 +1487,7 @@ class HookahMixerPanel extends HTMLElement {
       <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m?.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span>
       <button class="btn sec" data-a="shareMix" data-k="${esc(key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
       ${m ? `<button class="btn sec" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.mxDiscard)}</button>`
-        : `<button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.mxMixed)}</button>`}</div>`;
+        : `<button class="btn sec" data-a="mixed" title="${esc(t.mxMixedHint)}"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.mxMixed)}</button>`}</div>${this._discardAsk()}`;
   }
 
   // optional name and note of the mix; saved when the field loses focus
@@ -1629,10 +1720,10 @@ class HookahMixerPanel extends HTMLElement {
     const w = (label, v) => (v == null ? "" : `${label} ${v} ${t.g}`);
     return `<h2 style="margin-top:14px">${esc(t.pkTitle)}</h2>${packs.map((p) => {
       const place = [p.area, p.compartment].filter(Boolean).join(" · ");
-      const weights = [w(t.pkTare, p.tare_g), w(t.pkNet, p.net_g), w(t.pkGross, p.gross_g)].filter(Boolean).join(" · ");
-      const state = [p.opened ? (p.opened_on ? t.pkOpen.replace("{d}", this._date(p.opened_on)) : t.pkOpenNo) : "", p.left_g != null && p.opened ? t.leftG.replace("{g}", p.left_g) : "", p.fill != null ? `${t.fillL} ${p.fill} %` : "", p.best_before ? `${t.pkBest} ${this._date(p.best_before)}` : ""].filter(Boolean).join(" · ");
+      const weights = [w(t.pkTare, p.tare_g), w(t.pkNet, p.net_g ?? p.pack_g), w(t.pkGross, p.gross_g)].filter(Boolean).join(" · ");
+      const state = [p.opened ? (p.opened_on ? t.pkOpen.replace("{d}", this._date(p.opened_on)) : t.pkOpenNo) : "", p.left_g != null && p.opened ? t.leftG.replace("{g}", p.left_g) : "", p.fill != null ? `${t.fillL} ${p.fill} %` : "", p.best_before ? `${p.use_by ? t.pkUseBy : t.pkBest} ${this._date(p.best_before)}` : "", p.filled_at ? `${t.pkFilled} ${this._date(p.filled_at)}` : ""].filter(Boolean).join(" · ");
       const price = p.price ? [this._money(p.price), p.store, t["src_" + p.price_source] || p.price_source].filter(Boolean).join(" · ") : "";
-      return `<div class="why pack"><b>${esc(p.packs > 1 ? `${p.packs}× ${place}` : place)}</b>${[weights, state, price].filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join("")}</div>`;
+      return `<div class="why pack">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<div><b>${esc(p.packs > 1 ? `${p.packs}× ${place}` : place)}</b>${[weights, state, price].filter(Boolean).map((x) => `<div>${esc(x)}</div>`).join("")}</div></div>`;
     }).join("")}`;
   }
   _daysOpen(id) {
