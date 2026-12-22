@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import timedelta
+from math import isfinite
 import re
 from typing import Any
 import uuid
@@ -16,6 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from .engine import (
     BASES,
+    Template,
     Tobacco,
     clean_notes,
     clean_origin,
@@ -23,8 +25,10 @@ from .engine import (
     entry_to_tobacco,
     load_catalog,
     match_items,
+    parse_template,
     place_key,
     same_name,
+    template_json,
     tobacco_id,
     unmatched_tobacco,
 )
@@ -53,7 +57,14 @@ EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out", "opened",
 MAX_BOOKINGS = 50
 BOOKING_DAYS = 30  # as long as Larder can take a booking back
 MAX_EANS = 2000
+MAX_TEMPLATES = 20
+MAX_TEMPLATE_NAME = 40
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
+
+
+def _number(value: Any) -> bool:
+    """A finite number (JSON files may hold NaN or Infinity)."""
+    return isinstance(value, int | float) and not isinstance(value, bool) and isfinite(value)
 
 
 def mix_key(ids: list[str]) -> str:
@@ -89,6 +100,7 @@ class HookahStore:
         self.overrides: dict[str, dict[str, Any]] = {}
         self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
         self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
+        self.templates: list[dict[str, Any]] = []  # own recipe templates: id, name, direction, slots
         self.extras: dict[str, dict[str, Any]] = {}  # per tobacco: opened (date), price, pack_g
         self.events: list[dict[str, str]] = []  # event log, oldest first: ts, kind, id, label
         self.stock_seen: set[str] | None = None  # tobaccos that were in Larder's stock at the last look
@@ -111,58 +123,194 @@ class HookahStore:
         catalog = await hass.async_add_executor_job(load_catalog)
         self._catalog = {t.id: t for t in catalog}
         data = await self._store.async_load() or {}
-        self.owned = set(data.get("owned", []))
-        self.custom = dict(data.get("custom", {}))
-        self.overrides = dict(data.get("overrides", {}))
-        self.mixes = {}
         self.recent = [list(ids) for ids in data.get("recent", []) if len(ids) >= 2][:MAX_RECENT]
-        legacy: list[dict[str, Any]] = []
-        for entry in data.get("mixes", []):
-            if not (isinstance(entry, dict) and isinstance(entry.get("ids"), list) and len(entry["ids"]) >= 2):
-                continue
-            kept = {
-                "ids": [str(i) for i in entry["ids"]],
-                "shares": entry.get("shares"),
-                "total_g": entry.get("total_g"),
-                "rating": max(0, min(5, int(entry.get("rating") or 0))),
-                "favorite": bool(entry.get("favorite")),
-                "ts": str(entry.get("ts") or ""),
-                "mixed_ts": str(entry.get("mixed_ts") or (entry.get("ts") if entry.get("count") else "") or ""),
-                "count": int(entry.get("count") or 0),
-                "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
-                "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
-                "diary": self._clean_diary(entry.get("diary")),
-            }
-            # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
-            if (
-                kept["rating"]
-                or kept["favorite"]
-                or kept["name"]
-                or kept["note"]
-                or kept["diary"]
-                or entry.get("saved")
-            ):
-                self.mixes[mix_key(kept["ids"])] = {**kept, "saved": True}
-            else:
-                legacy.append(kept)
+        mixes, legacy = self._clean_mixes(data.get("mixes"))
         for kept in sorted(legacy, key=lambda m: m["ts"]):
             self.recent.insert(0, kept["ids"])
         del self.recent[MAX_RECENT:]
-        self.heads = self._clean_heads(data.get("heads", []))
-        self.events = self._clean_events(data.get("events", []))
-        self.extras = self._clean_extras(data.get("extras"))
-        eans = data.get("eans")
-        self.eans = {str(k): str(v) for k, v in eans.items()} if isinstance(eans, dict) else {}
+        self._set_user_data({**self.clean_user_data({**data, "mixes": []}), "mixes": mixes})
         self.bookings = self._clean_bookings(data.get("bookings"))
         seen = data.get("stock_seen")
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
-        settings = data.get("settings", {})
-        self.use_larder = bool(settings.get("use_larder", True))
-        self.areas = [str(a) for a in settings.get("areas", [])]
-        low = settings.get("low_g")
-        self.low_g = float(low) if isinstance(low, int | float) and 0 < low <= 1000 else DEFAULT_LOW_G
         daily = data.get("daily")
         self.daily = daily if isinstance(daily, dict) and isinstance(daily.get("ids"), list) else {}
+
+    # ---- everything the user entered: saved, exported and restored in the same shape ----
+    @classmethod
+    def _clean_mixes(cls, raw: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """The saved mixes, and the generated ones that versions before 0.8.0 stored as well."""
+        mixes: dict[str, dict[str, Any]] = {}
+        legacy: list[dict[str, Any]] = []
+        for entry in raw if isinstance(raw, list) else []:
+            if not (isinstance(entry, dict) and isinstance(entry.get("ids"), list) and len(entry["ids"]) >= 2):
+                continue
+            ids = [str(i) for i in entry["ids"]]
+            shares = entry.get("shares")
+            if not (isinstance(shares, list) and len(shares) == len(ids) and all(_number(x) for x in shares)):
+                shares = None
+            total = entry.get("total_g")
+            rating, count = entry.get("rating"), entry.get("count")
+            kept = {
+                "ids": ids,
+                "shares": shares,
+                "total_g": total if _number(total) and 0 < total <= 1000 else None,
+                "rating": max(0, min(5, int(rating))) if _number(rating) else 0,
+                "favorite": bool(entry.get("favorite")),
+                "ts": str(entry.get("ts") or ""),
+                "mixed_ts": str(entry.get("mixed_ts") or (entry.get("ts") if entry.get("count") else "") or ""),
+                "count": max(0, int(count)) if _number(count) else 0,
+                "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
+                "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
+                "diary": cls._clean_diary(entry.get("diary")),
+            }
+            # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
+            if any(kept[f] for f in ("rating", "favorite", "name", "note", "diary")) or entry.get("saved"):
+                mixes[mix_key(ids)] = {**kept, "saved": True}
+            else:
+                legacy.append(kept)
+        return list(mixes.values()), legacy
+
+    @staticmethod
+    def _clean_custom(raw: Any) -> dict[str, dict[str, Any]]:
+        """Own tobaccos: a name is needed, everything else may be empty."""
+        out: dict[str, dict[str, Any]] = {}
+        for tid, e in raw.items() if isinstance(raw, dict) else []:
+            if not isinstance(e, dict) or not tid or not str(e.get("name") or "").strip():
+                continue
+            out[str(tid)] = {
+                "brand": str(e.get("brand") or "").strip(),
+                "name": str(e["name"]).strip(),
+                "notes": list(clean_notes(e["notes"] if isinstance(e.get("notes"), list) else ())),
+                "base": e.get("base") if e.get("base") in BASES else "",
+                "strength": clean_strength(e.get("strength")),
+                "origin": clean_origin(e.get("origin")),
+            }
+        return out
+
+    @staticmethod
+    def _clean_overrides(raw: Any) -> dict[str, dict[str, Any]]:
+        """Changes to tobaccos of the dataset; a field that is not there keeps the value of the dataset."""
+        out: dict[str, dict[str, Any]] = {}
+        for tid, e in raw.items() if isinstance(raw, dict) else []:
+            if not isinstance(e, dict):
+                continue
+            clean: dict[str, Any] = {}
+            if isinstance(e.get("notes"), list):
+                clean["notes"] = list(clean_notes(e["notes"]))
+            if "base" in e:
+                clean["base"] = e["base"] if e["base"] in BASES else ""
+            if "strength" in e:
+                clean["strength"] = clean_strength(e["strength"])
+            if "origin" in e:
+                clean["origin"] = clean_origin(e["origin"])
+            if clean:
+                out[str(tid)] = clean
+        return out
+
+    @classmethod
+    def clean_user_data(cls, data: dict[str, Any]) -> dict[str, Any]:
+        """Read user data (from the storage or a backup file); whatever is unusable is dropped."""
+        owned, eans = data.get("owned"), data.get("eans")
+        settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
+        areas, low = settings.get("areas"), settings.get("low_g")
+        return {
+            "owned": sorted({str(i) for i in owned}) if isinstance(owned, list) else [],
+            "custom": cls._clean_custom(data.get("custom")),
+            "overrides": cls._clean_overrides(data.get("overrides")),
+            "mixes": cls._clean_mixes(data.get("mixes"))[0],
+            "heads": cls._clean_heads(data.get("heads")),
+            "templates": cls._clean_templates(data.get("templates")),
+            "events": cls._clean_events(data.get("events")),
+            "extras": cls._clean_extras(data.get("extras")),
+            "eans": {str(k): str(v) for k, v in list(eans.items())[-MAX_EANS:]} if isinstance(eans, dict) else {},
+            "settings": {
+                "use_larder": bool(settings.get("use_larder", True)),
+                "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
+                "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
+            },
+        }
+
+    def _set_user_data(self, data: dict[str, Any]) -> None:
+        """Take over cleaned user data."""
+        self.owned = set(data["owned"])
+        self.custom, self.overrides = data["custom"], data["overrides"]
+        self.mixes = {mix_key(m["ids"]): m for m in data["mixes"]}
+        self.heads, self.templates = data["heads"], data["templates"]
+        self.events, self.extras, self.eans = data["events"], data["extras"], data["eans"]
+        self.use_larder = data["settings"]["use_larder"]
+        self.areas = data["settings"]["areas"]
+        self.low_g = data["settings"]["low_g"]
+
+    def user_data(self) -> dict[str, Any]:
+        """Everything the user entered, as plain data."""
+        return {
+            "owned": sorted(self.owned),
+            "custom": self.custom,
+            "overrides": self.overrides,
+            "mixes": list(self.mixes.values()),
+            "heads": self.heads,
+            "templates": self.templates,
+            "events": self.events,
+            "extras": self.extras,
+            "eans": self.eans,
+            "settings": {"use_larder": self.use_larder, "areas": self.areas, "low_g": self.low_g},
+        }
+
+    def restore(self, data: dict[str, Any]) -> None:
+        """Replace everything the user entered by the (cleaned) data of a backup."""
+        self._set_user_data(data)
+        self._prune_mixes()
+        self.recent, self.daily = [], {}
+        self._save()
+
+    # ---- own recipe templates ----
+    @staticmethod
+    def _clean_templates(raw: Any) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for e in raw if isinstance(raw, list) else []:
+            if not isinstance(e, dict):
+                continue
+            tid, name = str(e.get("id") or ""), " ".join(str(e.get("name") or "").split())[:MAX_TEMPLATE_NAME]
+            if not re.fullmatch(r"own-[0-9a-z]{1,20}", tid) or not name or any(x["id"] == tid for x in out):
+                continue
+            parsed = parse_template(tid, e.get("direction"), e.get("slots"))
+            if parsed is not None:
+                out.append({**template_json(parsed), "name": name})
+        return out[:MAX_TEMPLATES]
+
+    def own_templates(self) -> list[Template]:
+        """The own templates for the mixer."""
+        found = (parse_template(t["id"], t["direction"], t["slots"]) for t in self.templates)
+        return [t for t in found if t is not None]
+
+    def save_template(self, template_id: str | None, name: str, direction: str, slots: list[Any]) -> dict[str, Any]:
+        """Add or change an own template; ``ValueError`` if it cannot work or there are too many."""
+        known = [t["id"] for t in self.templates]
+        if template_id is not None and template_id not in known:
+            raise ValueError("Unknown template")
+        if template_id is None and len(known) >= MAX_TEMPLATES:
+            raise ValueError("Too many templates")
+        tid = template_id or f"own-{uuid.uuid4().hex[:8]}"
+        cleaned = self._clean_templates([{"id": tid, "name": name, "direction": direction, "slots": slots}])
+        if not cleaned:
+            raise ValueError("The template is not complete")
+        if any(t["name"].casefold() == cleaned[0]["name"].casefold() and t["id"] != tid for t in self.templates):
+            raise ValueError("The name is already used")
+        if template_id is None:
+            self.templates.append(cleaned[0])
+        else:
+            self.templates[known.index(tid)] = cleaned[0]
+        self._save()
+        return cleaned[0]
+
+    def delete_template(self, template_id: str) -> bool:
+        """Remove an own template."""
+        kept = [t for t in self.templates if t["id"] != template_id]
+        if len(kept) == len(self.templates):
+            return False
+        self.templates = kept
+        self._save()
+        return True
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Call ``listener`` whenever something changed; returns the function that removes it."""
@@ -179,19 +327,11 @@ class HookahStore:
             self.notify()
         self._store.async_delay_save(
             lambda: {
-                "owned": sorted(self.owned),
-                "custom": self.custom,
-                "overrides": self.overrides,
-                "mixes": list(self.mixes.values()),
+                **self.user_data(),
                 "recent": self.recent,
-                "heads": self.heads,
-                "events": self.events,
-                "extras": self.extras,
-                "eans": self.eans,
                 "bookings": self.bookings,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
-                "settings": {"use_larder": self.use_larder, "areas": self.areas, "low_g": self.low_g},
             },
             1,
         )

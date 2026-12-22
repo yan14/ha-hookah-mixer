@@ -259,3 +259,18 @@ def test_undo_and_live_updates_are_in_the_panel() -> None:
         assert needle in source
     undo = source.split("  async _undoTake(", 1)[1]
     assert undo.index("window.confirm") < undo.index("this._undoBooking(")
+
+
+def test_block7_pages_are_there_and_restoring_asks_first() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    for needle in (
+        'row("shopping", t.moreShopping)',
+        'row("templates", t.moreTemplates)',
+        'row("backup", t.moreBackup)',
+        'data-a="tplFromMix"',
+        'this._ws("backup_preview"',
+        'accept=".json,application/json"',
+    ):
+        assert needle in source, needle
+    restore = source[source.index("async _bkRestore()") : source.index("  _renderBackup()")]
+    assert restore.index("window.confirm") < restore.index('"backup_restore"')

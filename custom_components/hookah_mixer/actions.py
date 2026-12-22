@@ -24,7 +24,7 @@ GENERATE_SCHEMA = vol.Schema(
     {
         vol.Optional("tobacco"): _TEXT,
         vol.Optional("size", default=3): vol.All(vol.Coerce(int), vol.Range(min=2, max=4)),
-        vol.Optional("template"): vol.In(["auto", *(t.id for t in TEMPLATES)]),
+        vol.Optional("template"): _TEXT,
         vol.Optional("grams"): _GRAMS,
         vol.Optional("save", default=False): cv.boolean,
     }
@@ -40,6 +40,17 @@ SAVE_SCHEMA = vol.Schema(
         vol.Optional("favorite"): cv.boolean,
     }
 )
+
+
+def find_template(store: HookahStore, text: str) -> str:
+    """The id of a recipe template: built in (by id), own (by id or name) or ``auto``."""
+    if text == "auto" or text in {t.id for t in TEMPLATES}:
+        return text
+    wanted = " ".join(text.split()).casefold()
+    for t in store.templates:
+        if t["id"] == text or t["name"].casefold() == wanted:
+            return t["id"]
+    raise _error("unknown_template", template=text)
 
 
 def _error(key: str, **placeholders: str) -> ServiceValidationError:
@@ -83,7 +94,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     async def generate(call: ServiceCall) -> ServiceResponse:
         store = await _ready(hass, call)
         start = find_tobacco(store, call.data["tobacco"]).id if "tobacco" in call.data else None
-        mix, used = make_mix(store, start_id=start, size=call.data["size"], template=call.data.get("template"))
+        template = find_template(store, call.data["template"]) if "template" in call.data else None
+        mix, used = make_mix(store, start_id=start, size=call.data["size"], template=template)
+        used = next((t["name"] for t in store.templates if t["id"] == used), used)
         if mix is None:
             return {"mix": None}
         ids, shares = [t.id for t in mix.tobaccos], list(mix.shares)

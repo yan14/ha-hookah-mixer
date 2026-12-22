@@ -39,7 +39,7 @@
         },
         "template": {
           "name": "Template",
-          "description": "Follow a recipe template."
+          "description": "Follow a recipe template. For an own template enter its name."
         },
         "grams": {
           "name": "Grams",
@@ -100,6 +100,9 @@
   "exceptions": {
     "unknown_tobacco": {
       "message": "The tobacco \"{tobacco}\" is not known."
+    },
+    "unknown_template": {
+      "message": "There is no template \"{template}\"."
     },
     "ambiguous_tobacco": {
       "message": "Several brands have \"{tobacco}\". Please add the brand."

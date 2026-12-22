@@ -15,6 +15,7 @@ generate_mix:
       selector:
         select:
           translation_key: template
+          custom_value: true
           options:
             - auto
             - sour

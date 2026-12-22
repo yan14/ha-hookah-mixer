@@ -27,12 +27,21 @@ from .matchmaker import mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
+from .shopping import missing_in_mixes, most_useful
 from .structure import assign_roles, balance, role_shares
 from .substitute import Substitute, similarity, substitutes
 from .suggest import Suggestion, suggest
 from .taste import Ratings, TasteNote, taste_bonus, taste_factor, taste_profile
 from .taxonomy import FAMILIES, NOTES, family_of, label_of, normalize_note, notes_from_name, repeated_notes
-from .templates import TEMPLATES, Template, fill_template, mix_from_template
+from .templates import (
+    TEMPLATES,
+    Template,
+    fill_template,
+    mix_from_template,
+    parse_template,
+    template_from_mix,
+    template_json,
+)
 
 __all__ = [
     "repeated_notes",
@@ -41,6 +50,11 @@ __all__ = [
     "Template",
     "fill_template",
     "mix_from_template",
+    "parse_template",
+    "template_from_mix",
+    "template_json",
+    "missing_in_mixes",
+    "most_useful",
     "taste_bonus",
     "taste_factor",
     "place_key",

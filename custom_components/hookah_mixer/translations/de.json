@@ -39,7 +39,7 @@
         },
         "template": {
           "name": "Vorlage",
-          "description": "Einer Rezeptvorlage folgen."
+          "description": "Einer Rezeptvorlage folgen. Für eine eigene Vorlage deren Namen eintragen."
         },
         "grams": {
           "name": "Gramm",
@@ -100,6 +100,9 @@
   "exceptions": {
     "unknown_tobacco": {
       "message": "Der Tabak „{tobacco}“ ist nicht bekannt."
+    },
+    "unknown_template": {
+      "message": "Die Vorlage „{template}“ gibt es nicht."
     },
     "ambiguous_tobacco": {
       "message": "Mehrere Marken haben „{tobacco}“. Bitte die Marke dazuschreiben."

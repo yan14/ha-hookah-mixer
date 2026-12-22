@@ -25,7 +25,8 @@ def make_mix(
     """
     tobaccos = store.tobaccos()
     shelf = [t for t in tobaccos if t.available]
-    if template is not None and template != "auto" and template not in {t.id for t in TEMPLATES}:
+    own = store.own_templates()
+    if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
         raise LookupError("Unknown template")
     start = None
     if start_id:
@@ -36,7 +37,9 @@ def make_mix(
     used: str | None = None
     mix: Mix | None = None
     if template is not None:
-        made = mix_from_template(template, shelf, start=start, rng=rng, recent=store.recent, ratings=store.ratings())
+        made = mix_from_template(
+            template, shelf, start=start, rng=rng, own=own, recent=store.recent, ratings=store.ratings()
+        )
         if made is not None:
             used, mix = made
     else:

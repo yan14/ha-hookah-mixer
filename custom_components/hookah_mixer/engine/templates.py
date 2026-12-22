@@ -14,14 +14,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 import random
+from typing import Any
 
 from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, _novelty
 from .mix import build_mix
 from .model import Mix, Tobacco
 from .pairing import mix_score
-from .structure import ACCENT, BASE, FRESH, PARTNER, taste_of
+from .structure import ACCENT, BASE, FRESH, PARTNER, assign_roles, role_shares, taste_of
 from .taste import Ratings, taste_factor
-from .taxonomy import COOLANT
+from .taxonomy import COOLANT, FAMILIES
 
 FRUIT = frozenset({"citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"})
 SWEET_FRUIT = FRUIT - {"citrus"}
@@ -86,6 +87,72 @@ TEMPLATES: tuple[Template, ...] = (
 )
 
 BY_ID: dict[str, Template] = {t.id: t for t in TEMPLATES}
+
+
+MIN_SLOTS, MAX_SLOTS = 2, 5
+# what is usual for a mix; a direction is what stands out against it (every mix is mostly sweet)
+_USUAL = (0.6, 0.3, 0.3, 0.3)
+
+
+def parse_template(template_id: str, direction: Any, slots: Any) -> Template | None:
+    """An own template from plain data; ``None`` if it cannot work.
+
+    The first slot is the base and always needed. A cooling finish takes only cooling flavours (and
+    comes at most once), the other slots at least one family that is not cooling.
+    """
+    if direction not in DIRECTIONS or not isinstance(slots, list) or not MIN_SLOTS <= len(slots) <= MAX_SLOTS:
+        return None
+    built: list[Slot] = []
+    for i, raw in enumerate(slots):
+        if not isinstance(raw, dict) or not isinstance(raw.get("families", []), list | tuple):
+            return None
+        role = raw.get("role")
+        if (role == BASE) != (i == 0) or role not in (BASE, PARTNER, ACCENT, FRESH):
+            return None
+        families = frozenset(f for f in raw.get("families", []) if f in FAMILIES and f != COOLANT)
+        if role == FRESH:
+            families = frozenset({COOLANT})
+        if not families:
+            return None
+        built.append(Slot(role, families, i > 0 and bool(raw.get("optional"))))
+    if sum(1 for s in built if s.role == FRESH) > 1:
+        return None
+    return Template(template_id, direction, tuple(built))
+
+
+def template_json(template: Template) -> dict[str, Any]:
+    """Plain data of a template, the families in their usual order."""
+    return {
+        "id": template.id,
+        "direction": template.direction,
+        "slots": [
+            {"role": s.role, "families": [f for f in FAMILIES if f in s.families], "optional": s.optional}
+            for s in template.slots
+        ],
+    }
+
+
+def template_from_mix(tobaccos: Sequence[Tobacco]) -> dict[str, Any] | None:
+    """The pattern behind a mix as a draft: roles, families and what it leans towards."""
+    if len(tobaccos) < MIN_SLOTS or any(not t.notes for t in tobaccos):
+        return None
+    roles = assign_roles(tobaccos)
+    if BASE not in roles:
+        return None  # only cooling flavours
+    order = sorted(range(len(tobaccos)), key=lambda i: (BASE, PARTNER, ACCENT, FRESH).index(roles[i]))
+    slots, cooled = [], False
+    for i in order[:MAX_SLOTS]:
+        if roles[i] == FRESH and cooled:
+            continue
+        cooled = cooled or roles[i] == FRESH
+        families = [f for f in FAMILIES if f in tobaccos[i].families and f != COOLANT]
+        slots.append(
+            {"role": roles[i], "families": families, "optional": roles[i] == FRESH and len(tobaccos) > MIN_SLOTS}
+        )
+    shares = role_shares(tobaccos, roles)
+    taste = [sum(taste_of(t)[k] * share / 100 for t, share in zip(tobaccos, shares, strict=True)) for k in range(4)]
+    direction = max(DIRECTIONS, key=lambda d: taste[DIRECTIONS[d]] - _USUAL[DIRECTIONS[d]])
+    return {"direction": direction, "slots": slots} if len(slots) >= MIN_SLOTS else None
 
 
 def _fits(tobacco: Tobacco, slot: Slot) -> bool:
@@ -201,9 +268,11 @@ def mix_from_template(
     *,
     start: Tobacco | None = None,
     rng: random.Random | None = None,
+    own: Sequence[Template] = (),
     **kwargs,
 ) -> tuple[str, Mix] | None:
     """Fill a template by id, or let the mixer choose when ``template_id`` is ``"auto"``.
+    ``own`` are the user's own templates, next to the built-in ones.
 
     Returns the id of the template that was used and the mix, or ``None`` if nothing fits. Raises
     ``KeyError`` for an unknown id.
@@ -211,10 +280,10 @@ def mix_from_template(
     rng = rng or random.Random()
     pool = list(candidates)
     if template_id != "auto":
-        template = BY_ID[template_id]
+        template = {**BY_ID, **{t.id: t for t in own}}[template_id]
         mix = fill_template(template, pool, start=start, rng=rng, **kwargs)
         return (template.id, mix) if mix else None
-    order = list(TEMPLATES)
+    order = [*TEMPLATES, *own]
     rng.shuffle(order)
     for template in order:
         mix = fill_template(template, pool, start=start, rng=rng, **kwargs)

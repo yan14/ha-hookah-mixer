@@ -77,6 +77,11 @@ NOTE_POTENCY: dict[str, float] = {
     "pepper": 1.7,
     "cardamom": 1.6,
     "coconut": 1.1,
+    "juniper": 1.7,
+    "saffron": 1.8,
+    "hemp": 1.7,
+    "liquorice": 1.7,
+    "gooseberry": 1.1,
     "banana": 1.1,
 }
 

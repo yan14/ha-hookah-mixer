@@ -9,8 +9,10 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
+from . import backup
 from .const import DOMAIN, SIGNAL_STOCK
 from .engine import (
     BASES,
@@ -25,7 +27,9 @@ from .engine import (
     default_shares,
     family_of,
     label_of,
+    missing_in_mixes,
     mix_score,
+    most_useful,
     plan_import,
     split_grams,
     stock_shortages,
@@ -33,6 +37,8 @@ from .engine import (
     suggest,
     summarize,
     taste_profile,
+    template_from_mix,
+    template_json,
     tobacco_id,
 )
 from .larder_source import (
@@ -46,7 +52,7 @@ from .larder_source import (
 from .mixing import label, make_mix
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
-from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, HookahStore, mix_key
+from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, MAX_TEMPLATE_NAME, HookahStore, mix_key
 
 MAX_SELECTION = 6
 
@@ -131,16 +137,9 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
     }
 
 
-def _templates_json() -> list[dict[str, Any]]:
-    """The recipe templates; the dashboard writes the names and descriptions in the user's language."""
-    return [
-        {
-            "id": t.id,
-            "direction": t.direction,
-            "slots": [{"role": s.role, "families": sorted(s.families), "optional": s.optional} for s in t.slots],
-        }
-        for t in TEMPLATES
-    ]
+def _templates_json(store: HookahStore) -> list[dict[str, Any]]:
+    """The built-in recipe templates (the dashboard writes their names) and the own ones (with a name)."""
+    return [*(template_json(t) for t in TEMPLATES), *({**t, "own": True} for t in store.templates)]
 
 
 def _mix_result(mix: Mix) -> dict[str, Any]:
@@ -179,6 +178,13 @@ def async_register(hass: HomeAssistant) -> None:
         ws_events,
         ws_extra_save,
         ws_diary_add,
+        ws_template_save,
+        ws_template_delete,
+        ws_template_draft,
+        ws_shopping,
+        ws_backup_export,
+        ws_backup_preview,
+        ws_backup_restore,
         ws_diary_delete,
         ws_stats,
         ws_mix_share,
@@ -214,7 +220,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "diary_hints": store.diary_hints(),
             "taste": _taste_json(store),
             "families": list(FAMILIES),
-            "templates": _templates_json(),
+            "templates": _templates_json(store),
             "bases": list(BASES),
             "strengths": list(STRENGTHS),
         },
@@ -731,6 +737,139 @@ def ws_head_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
         return
     connection.send_result(msg["id"], {"heads": store.heads})
+
+
+# ---- own recipe templates ----
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/template_save",
+        vol.Optional("template_id"): vol.All(str, vol.Length(min=1, max=40)),
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=MAX_TEMPLATE_NAME)),
+        vol.Required("direction"): str,
+        vol.Required("slots"): vol.All([dict], vol.Length(min=2, max=5)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_template_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add or change an own recipe template."""
+    store = _store(hass)
+    try:
+        saved = store.save_template(msg.get("template_id"), msg["name"], msg["direction"], msg["slots"])
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"template": saved, "templates": _templates_json(store)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/template_delete", vol.Required("template_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_template_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove an own recipe template; the built-in ones stay."""
+    store = _store(hass)
+    if not store.delete_template(msg["template_id"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
+        return
+    connection.send_result(msg["id"], {"templates": _templates_json(store)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/template_draft",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_template_draft(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The pattern behind a mix as a draft for an own template; nothing is saved."""
+    chosen = _pick(_store(hass), msg["ids"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    connection.send_result(msg["id"], {"draft": template_from_mix(chosen)})
+
+
+# ---- what to buy ----
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/shopping"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Tobaccos that are missing for good mixes, and those that would go best with the shelf."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    tobaccos = {t.id: t for t in store.tobaccos()}
+    shelf = [t for t in tobaccos.values() if t.available]
+    rest = [t for t in tobaccos.values() if not t.available]
+    ratings = store.ratings()
+    useful = await hass.async_add_executor_job(lambda: most_useful(shelf, rest, ratings=ratings))
+    connection.send_result(
+        msg["id"],
+        {
+            "shelf": len(shelf),
+            "missing": [
+                {"id": tid, "mixes": [{"key": mix_key(m["ids"]), "ids": m["ids"], "name": m["name"]} for m in mixes]}
+                for tid, mixes in missing_in_mixes(store.history(), tobaccos)
+            ],
+            "useful": [
+                {
+                    "id": u.tobacco.id,
+                    "pairs": len(u.partners),
+                    "partners": list(u.partners[:3]),
+                    "new_notes": list(u.new_notes),
+                }
+                for u in useful
+            ],
+        },
+    )
+
+
+# ---- backup and restore ----
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/backup_export"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_backup_export(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Everything the user entered as the content of one file."""
+    integration = await async_get_integration(hass, DOMAIN)
+    connection.send_result(msg["id"], {"backup": backup.export(_store(hass), str(integration.version or ""))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/backup_preview", vol.Required("backup"): dict})
+@websocket_api.require_admin
+@callback
+def ws_backup_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What is in a backup file next to what is there now; nothing is changed."""
+    try:
+        connection.send_result(msg["id"], backup.preview(_store(hass), msg["backup"]))
+    except backup.BackupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/backup_restore",
+        vol.Required("backup"): dict,
+        vol.Required("confirm"): vol.All(bool, True),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_backup_restore(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Replace the user's data by a backup file. Larder is not touched."""
+    store = _store(hass)
+    try:
+        data = backup.read(msg["backup"])
+    except backup.BackupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    store.restore(data)
+    await async_refresh(hass, store, force=True)
+    connection.send_result(msg["id"], {"restored": backup.counts(store.user_data())})
 
 
 @websocket_api.websocket_command(
