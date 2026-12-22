@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.20.0 - 2026-12-22
+
+Block B7 "Extras". Works the same with and without Larder.
+
+- Own recipe templates (#35): "More → Recipe templates" to add, edit, copy and delete them; "As template" on the mix card turns a mix into a draft. They can be picked in the mixer, take part in "Let the mixer choose" and work in `hookah_mixer.generate_mix` by name.
+- What to buy (#36): the one tobacco that is missing for your well rated mixes, and tobaccos that go very well with many on your shelf and bring something new. A cooling finish does not count, and similar flavours are suggested only once.
+- Backup and restore (#37): one file with everything you entered. A preview compares the file with your current data; nothing is replaced before you confirm. Larder's stock and open deductions are not part of it.
+- More flavour notes (#56): yuzu, gooseberry, fig, mangosteen, rambutan, jackfruit, physalis, tiramisu, popcorn, nut, juniper, herbs, lemongrass, hemp, saffron, wood, champagne and liquorice, plus many German words the import did not know (e.g. "Exotische Früchte", "Hibiskus", "Vanilleeis"). Import a file again to fill the gaps.
+- New admin commands `hookah_mixer/template_save`, `template_delete`, `template_draft`, `shopping`, `backup_export`, `backup_preview` and `backup_restore`.
+
 ## 0.19.0 - 2026-12-22
 
 Block B8 "Larder 7.16, stock". Everything keeps working without Larder and with older Larder versions; what a version can do is read from its answer.
