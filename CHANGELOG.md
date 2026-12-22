@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.21.0 - 2026-12-22
+
+Block B9 "Larder 7.16, costs and consumption". Without Larder or with an older version everything works as before; the parts that need newer data simply do not show.
+
+- Almost empty (#48): the minimum stock of a product in Larder counts, in grams instead of your own limit, in packs next to it. The shelf, the pack data and the sensor's attributes say for about how many days a tobacco lasts, worked out from the grams taken out in the last three months. "What to buy" starts with what is running low.
+- Costs (#49): a mix shows its cost per bowl as well when it fills more than one, and says which tobacco lacks a price or pack size. The pack data lists the last price per shop (cheapest first) and the price history.
+- Really smoked (#50): the statistics add up what was taken out in Larder, grams and costs per month, most smoked tobaccos and mixes. Thrown away tobacco does not count. Mixes appear when they were deducted with 0.19.0 or newer.
+- Export list (#61): "Shelf → Export list" saves all tobaccos as a file for the import of another Mixmaker. Stock, prices, mixes and products that are only known from your Larder stock are not in it.
+- Matching the Larder stock with a long tobacco list is about eight times faster.
+- New admin command `hookah_mixer/tobaccos_export`; `hookah_mixer/state` also returns `products`, and `low` and `lasts_days` per tobacco; `hookah_mixer/stats` returns `real`.
+
 ## 0.20.0 - 2026-12-22
 
 Block B7 "Extras". Works the same with and without Larder.
