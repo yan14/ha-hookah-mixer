@@ -2,32 +2,47 @@
 
 [🇬🇧 English](README.md) · 🇩🇪 Deutsch
 
-Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
+**Was rauche ich heute?** Mixmaker kennt die Shisha-Tabake in deinem Regal und schlägt dir Mixe vor, die zusammen schmecken. Wähle einen Geschmack oder lass dich überraschen: Du siehst, wie gut die Tabake zusammenpassen, schiebst die Regler und bekommst die genauen Gramm für deinen Kopf. Das alles läuft als eigene Seite in Home Assistant.
+
+## So sieht es aus
+
+Der Mixer auf dem Handy: hell, dunkel und mit der Kopf-Ansicht.
+
+<img src="docs/images/mixer-phone.png" alt="Mixer am Handy, hell" width="260"> <img src="docs/images/mixer-phone-dark.png" alt="Mixer am Handy, dunkel" width="260"> <img src="docs/images/bowl-phone.png" alt="Mixer mit der Kopf-Ansicht" width="260">
+
+![Mixer am großen Bildschirm](docs/images/mixer-desktop.png)
+
+| Regal | Meine Mixe |
+| --- | --- |
+| ![Regal](docs/images/shelf-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) |
+
+| Statistik | Mix teilen |
+| --- | --- |
+| ![Statistik](docs/images/statistics-desktop.png) | ![Mix teilen](docs/images/share-desktop.png) |
+
+Die Bilder zeigen erfundene Tabake. Die Oberfläche gibt es auf Deutsch und Englisch, sie folgt der Sprache von Home Assistant.
+
+## Kurz gesagt
+
+- **Mix finden:** Vorschläge passend zum gewählten Tabak oder ein fertiger Mix mit einem Tipp.
+- **Richtig abwiegen:** Regler für die Anteile, genaue Gramm für Köpfe, Pods und mehrere Runden.
+- **Regal im Blick:** Was du hast, was offen ist und was fast leer ist.
+- **Gute Mixe merken:** Sterne, Namen, Notizen und ein Tagebuch. Daraus lernt Mixmaker deinen Geschmack.
+- **Drumherum:** Mixe teilen, Einkaufshinweis, Reisetasche, Statistik, Backup.
+
+Du brauchst keine andere Integration: Hake im Regal ab, was du hast, oder importiere eine Liste. Führst du deinen Bestand in [Home Assistant Larder](https://github.com/yan14/ha-larder), kann Mixmaker ihn dort lesen: [mit und ohne Larder](docs/larder.de.md).
 
 > **Nur für Erwachsene (18+).** Mixmaker verkauft nichts und wirbt nicht für Tabak. Rauchen schadet deiner Gesundheit.
 
-**Version 1.0.0.** Das Dashboard findest du in der Seitenleiste als „Mixmaker“ (nur für Administratoren). Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+## Installation
 
-## Mit und ohne Larder
+1. In HACS ein benutzerdefiniertes Repository hinzufügen: `https://github.com/yan14/ha-hookah-mixer`, Kategorie *Integration*.
+2. „Mixmaker – Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
+3. „Mixmaker“ in der Seitenleiste öffnen (nur Administratoren).
 
-Mixmaker ist ein Zusatz zu Larder, Larder ist aber **kein Muss**.
+Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`); siehe [Mit und ohne Larder](docs/larder.de.md). Mit Larder 7.15.1 kommen Öffnungsdatum, Preise, Gewichte und das Abbuchen der Gramm dazu, mit 7.16 Rückgängig, sofortige Änderungen, Strichcodes und Bilder.
 
-| | Mit Larder (ab 7.9) | Ohne Larder |
-| --- | --- | --- |
-| Dein Bestand | wird aus Larder gelesen (Bereich „Genuss / Hobby“, öffentliche Aktion `larder.get_stock`); du wählst, welche Orte zählen | du hakst im Reiter *Regal* ab, was du hast, oder importierst es aus einer Datei |
-| Gramm | werden gegen den Bestand geprüft | nicht geprüft |
-| „Verbraucht“ | nimmt eine Packung aus Larder (`larder.take`) | nimmt den Tabak aus deinem Regal |
-| „Angebrochen“ | markiert die Packung in Larder als geöffnet (`larder.mark_opened`) | merkt sich das Datum in Mixmaker |
-| Gramm eines Mixes abbuchen | nach deiner Bestätigung (`larder.take`, ab Larder 7.15.1) | nicht nötig |
-| Abbuchung rückgängig machen | ja, bis zu 30 Tage (`larder.undo`, ab Larder 7.16) | - |
-| Änderungen im Bestand | sofort (Ereignis `larder_stock_changed`, ab Larder 7.16), sonst alle 15 Minuten | - |
-| Öffnungsdatum, Preis, Gewichte | aus Larder (ab 7.15.1) | Datum, Preis und Packungsgröße trägst du selbst ein |
-| Einkaufsliste | bleibt Sache von Larder | keine |
-| Wenn Larder nicht antwortet | dein eigenes Regal wird genutzt | - |
-
-Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack, Statistik, Teilen) funktioniert in beiden Fällen gleich. Mixmaker nutzt nur die öffentlichen Aktionen von Larder und schaut nie in dessen Innenleben.
-
-## Was sie kann
+## Alle Funktionen
 
 - **Schritt für Schritt:** Du wählst einen Tabak und bekommst passende Vorschläge. Wählst du einen zweiten, werden die Vorschläge für die Kombination neu berechnet.
 - **Mix and Match:** Du wählst einen Tabak, und der Mixer baut einen Mix darum. Es ist gewichteter Zufall und kein „bester Treffer“, du bekommst also nicht jedes Mal denselben Mix. Zuletzt gebaute Mixe werden vermieden.
@@ -91,33 +106,9 @@ actions:
 
 Die Entitäts-IDs richten sich nach der Sprache deines Home Assistant; du findest sie beim Gerät „Mixmaker“.
 
-## Screenshots
-
-Mit erfundenen Tabaken und Beispieldaten erstellt. Die Oberfläche folgt der Sprache von Home Assistant, die Bilder sind englisch. Der Mixer auf dem Handy, hell, dunkel und mit der Kopf-Ansicht:
-
-<img src="docs/images/mixer-phone.png" alt="Mixer am Handy, hell" width="260"> <img src="docs/images/mixer-phone-dark.png" alt="Mixer am Handy, dunkel" width="260"> <img src="docs/images/bowl-phone.png" alt="Mixer mit der Kopf-Ansicht" width="260">
-
-![Mixer am großen Bildschirm](docs/images/mixer-desktop.png)
-
-| Regal | Meine Mixe |
-| --- | --- |
-| ![Regal](docs/images/shelf-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) |
-
-| Statistik | Mix teilen |
-| --- | --- |
-| ![Statistik](docs/images/statistics-desktop.png) | ![Mix teilen](docs/images/share-desktop.png) |
-
 ## So funktioniert es
 
 Das Geschmackswissen (Familien, Noten, welche Kombinationen passen) ist eigens für dieses Projekt geschrieben. Es beschreibt Geschmack allgemein, z. B. süß und säuerlich, cremig und frisch, und hängt nicht an Marken. Du kannst es korrigieren. Jeder Vorschlag hat einen Begründungs-Code, den das Dashboard in deiner Sprache in Text umsetzt.
-
-## Installation
-
-1. In HACS ein benutzerdefiniertes Repository hinzufügen: `https://github.com/yan14/ha-hookah-mixer`, Kategorie *Integration*.
-2. „Mixmaker – Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
-3. „Mixmaker“ in der Seitenleiste öffnen (nur Administratoren).
-
-Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`); siehe *Mit und ohne Larder* oben. Mit Larder 7.15.1 kommen Öffnungsdatum, Preise, Gewichte und das Abbuchen der Gramm dazu, mit 7.16 Rückgängig, sofortige Änderungen, Strichcodes und Bilder.
 
 ## Entwicklung
 

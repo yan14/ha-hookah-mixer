@@ -2,32 +2,47 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](README.de.md)
 
-A Home Assistant integration that helps you mix hookah tobacco: pick a flavour and see what goes well with it, let it put together a surprise mix, and get the grams for your bowl. It is an add-on for [Home Assistant Larder](https://github.com/yan14/ha-larder), which keeps your stock and shopping list.
+**What do I smoke today?** Mixmaker knows the hookah tobacco on your shelf and suggests mixes that taste good together. Pick a flavour, or let it surprise you: you see how well the tobaccos fit, move the sliders and get the exact grams for your bowl. It runs as a page of its own in Home Assistant.
+
+## What it looks like
+
+The mixer on the phone: light, dark and with the bowl view.
+
+<img src="docs/images/mixer-phone.png" alt="Mixer on a phone, light" width="260"> <img src="docs/images/mixer-phone-dark.png" alt="Mixer on a phone, dark" width="260"> <img src="docs/images/bowl-phone.png" alt="Mixer with the bowl view" width="260">
+
+![Mixer on a large screen](docs/images/mixer-desktop.png)
+
+| Shelf | My mixes |
+| --- | --- |
+| ![Shelf](docs/images/shelf-desktop.png) | ![My mixes](docs/images/my-mixes-desktop.png) |
+
+| Statistics | Share a mix |
+| --- | --- |
+| ![Statistics](docs/images/statistics-desktop.png) | ![Share a mix](docs/images/share-desktop.png) |
+
+The pictures show invented tobaccos. The dashboard speaks English and German and follows the language of Home Assistant.
+
+## In short
+
+- **Find a mix:** suggestions for the tobacco you picked, or a complete mix with one tap.
+- **Weigh it right:** sliders for the shares, exact grams for bowls, pods and several rounds.
+- **Know your shelf:** what you have, what is open and what is almost empty.
+- **Remember the good ones:** stars, names, notes and a diary. Mixmaker learns your taste from them.
+- **Around it:** share mixes, what to buy, travel bag, statistics, backup.
+
+You need no other integration: tick what you own on the shelf, or import a list. If you keep your stock in [Home Assistant Larder](https://github.com/yan14/ha-larder), Mixmaker can read it from there: [with and without Larder](docs/larder.md).
 
 > **For adults only (18+).** Mixmaker sells nothing and does not advertise tobacco. Smoking harms your health.
 
-**Version 1.0.0.** The dashboard is the sidebar panel "Mixmaker" (admins only). Your stock can be read from Larder (7.9 or newer); without Larder you tick what you own on the *Shelf* tab.
+## Installation
 
-## With and without Larder
+1. In HACS, add a custom repository: `https://github.com/yan14/ha-hookah-mixer`, category *Integration*.
+2. Install "Mixmaker – Hookah Mixer", restart Home Assistant, then add the integration under *Settings → Devices & services*.
+3. Open "Mixmaker" in the sidebar (admins only).
 
-Mixmaker is an add-on to Larder, but Larder is **not a must**.
+Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-larder) 7.9 or newer (action `larder.get_stock`); see [With and without Larder](docs/larder.md). Larder 7.15.1 adds opened date, prices, weights and the gram deduction, 7.16 undo, live changes, barcodes and pictures.
 
-| | With Larder (7.9+) | Without Larder |
-| --- | --- | --- |
-| Your stock | read from Larder (area "Genuss / Hobby", public action `larder.get_stock`); you choose which places count | you tick what you own on the *Shelf* tab, or import it from a file |
-| Grams | checked against the stock | not checked |
-| "Used up" | takes one pack out of Larder (`larder.take`) | takes the tobacco off your shelf |
-| "Opened" | marks the pack as opened in Larder (`larder.mark_opened`) | keeps the date in Mixmaker |
-| Deduct the grams of a mix | on a confirmed click (`larder.take`, Larder 7.15.1+) | not needed |
-| Undo a deduction | yes, up to 30 days (`larder.undo`, Larder 7.16+) | - |
-| Changes in the stock | at once (event `larder_stock_changed`, Larder 7.16+), else every 15 minutes | - |
-| Opened date, price, weights | read from Larder (7.15.1+) | you enter date, price and pack size yourself |
-| Shopping list | stays Larder's business | none |
-| If Larder does not answer | your own shelf is used | - |
-
-Everything else (mixing, suggestions, grams, heads and pods, my mixes, taste, statistics, sharing) works the same either way. Mixmaker only uses Larder's public actions and never looks into its internals.
-
-## What it does
+## All functions
 
 - **Step by step:** choose one tobacco and get suggestions that fit. Add a second one and the suggestions are recalculated for the combination.
 - **Mix and match:** choose one tobacco and let the mixer build a mix around it. It is weighted randomness, not "the best hit", so you do not get the same mix every time. Recent mixes are avoided.
@@ -91,33 +106,9 @@ actions:
 
 The entity ids follow the language of your Home Assistant; look them up under the device "Mixmaker".
 
-## Screenshots
-
-Made with invented tobaccos and example data. The mixer on the phone, light, dark and with the bowl view:
-
-<img src="docs/images/mixer-phone.png" alt="Mixer on a phone, light" width="260"> <img src="docs/images/mixer-phone-dark.png" alt="Mixer on a phone, dark" width="260"> <img src="docs/images/bowl-phone.png" alt="Mixer with the bowl view" width="260">
-
-![Mixer on a large screen](docs/images/mixer-desktop.png)
-
-| Shelf | My mixes |
-| --- | --- |
-| ![Shelf](docs/images/shelf-desktop.png) | ![My mixes](docs/images/my-mixes-desktop.png) |
-
-| Statistics | Share a mix |
-| --- | --- |
-| ![Statistics](docs/images/statistics-desktop.png) | ![Share a mix](docs/images/share-desktop.png) |
-
 ## How it works
 
 The flavour knowledge (families, notes, which combinations work) is our own, written for this project. It describes flavours in general terms such as sweet and tart, creamy and fresh, and does not depend on brands. You can correct it. Every suggestion comes with a reason code, which the dashboard turns into text in your language.
-
-## Installation
-
-1. In HACS, add a custom repository: `https://github.com/yan14/ha-hookah-mixer`, category *Integration*.
-2. Install "Mixmaker – Hookah Mixer", restart Home Assistant, then add the integration under *Settings → Devices & services*.
-3. Open "Mixmaker" in the sidebar (admins only).
-
-Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-larder) 7.9 or newer (action `larder.get_stock`); see *With and without Larder* above. Larder 7.15.1 adds opened date, prices, weights and the gram deduction, 7.16 undo, live changes, barcodes and pictures.
 
 ## Development
 
