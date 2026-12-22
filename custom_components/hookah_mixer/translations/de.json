@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Hookah Mixer",
+        "title": "Mixmaker – Hookah Mixer",
         "description": "Mix-Vorschläge und Grammberechnung für Shisha-Tabak. Es gibt noch nichts einzustellen."
       }
     },
     "abort": {
-      "single_instance_allowed": "Hookah Mixer ist bereits eingerichtet."
+      "single_instance_allowed": "Mixmaker ist bereits eingerichtet."
     }
   },
   "entity": {

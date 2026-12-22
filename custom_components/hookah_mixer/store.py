@@ -64,6 +64,8 @@ MAX_EANS = 2000
 MAX_TEMPLATES = 20
 MAX_TEMPLATE_NAME = 40
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
+MIXER_VIEWS = ("smoke", "bowl")  # how the panel draws a mix
+MIXER_VIEWS = ("smoke", "bowl")
 
 
 def _number(value: Any) -> bool:
@@ -112,6 +114,7 @@ class HookahStore:
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.low_g = DEFAULT_LOW_G
+        self.mixer_view = MIXER_VIEWS[0]  # how the panel draws a mix
         self.todo_list = ""  # to-do list for the shopping, when Larder cannot do it
         self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
@@ -220,7 +223,7 @@ class HookahStore:
         owned, eans = data.get("owned"), data.get("eans")
         settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
         areas, low = settings.get("areas"), settings.get("low_g")
-        todo = str(settings.get("todo_list") or "")
+        todo, view = str(settings.get("todo_list") or ""), settings.get("mixer_view")
         return {
             "owned": sorted({str(i) for i in owned}) if isinstance(owned, list) else [],
             "custom": cls._clean_custom(data.get("custom")),
@@ -236,6 +239,7 @@ class HookahStore:
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "todo_list": todo if todo.startswith("todo.") else "",
+                "mixer_view": view if view in MIXER_VIEWS else MIXER_VIEWS[0],
             },
         }
 
@@ -250,6 +254,7 @@ class HookahStore:
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
         self.todo_list = data["settings"]["todo_list"]
+        self.mixer_view = data["settings"]["mixer_view"]
 
     def user_data(self) -> dict[str, Any]:
         """Everything the user entered, as plain data."""
@@ -268,6 +273,7 @@ class HookahStore:
                 "areas": self.areas,
                 "low_g": self.low_g,
                 "todo_list": self.todo_list,
+                "mixer_view": self.mixer_view,
             },
         }
 
@@ -298,6 +304,11 @@ class HookahStore:
     def set_todo_list(self, entity_id: str) -> None:
         """The to-do list that takes the shopping when Larder does not."""
         self.todo_list = entity_id
+        self._save(notify=False)
+
+    def set_mixer_view(self, view: str) -> None:
+        """How the panel draws a mix: with smoke or as a bowl."""
+        self.mixer_view = view
         self._save(notify=False)
 
     # ---- own recipe templates ----

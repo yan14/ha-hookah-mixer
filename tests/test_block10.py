@@ -166,6 +166,14 @@ async def test_shopping_list_without_larder(hass, hass_ws_client, ready) -> None
     assert (await call(client, "state"))["result"]["todo_list"] == "todo.shop"
 
 
+async def test_mixer_view_is_kept(hass, ready, hass_ws_client) -> None:  # noqa: F811
+    client = await hass_ws_client(hass)
+    assert (await call(client, "state"))["result"]["mixer_view"] == "smoke"
+    assert not (await call(client, "set_view", view="cube"))["success"]
+    assert (await call(client, "set_view", view="bowl"))["success"]
+    assert (await call(client, "state"))["result"]["mixer_view"] == "bowl"
+
+
 async def diary(client) -> list[dict]:
     mixes = (await call(client, "state"))["result"]["mixes"]
     return next((m["diary"] for m in mixes if m["key"] == KEY), [])

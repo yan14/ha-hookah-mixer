@@ -1,10 +1,12 @@
-# Hookah Mixer
+# Mixmaker – Hookah Mixer
 
 [🇬🇧 English](README.md) · 🇩🇪 Deutsch
 
 Eine Home-Assistant-Integration für Shisha-Mixe: Du wählst einen Geschmack und siehst, was dazu passt, lässt dir einen Überraschungsmix zusammenstellen und bekommst die Gramm für deinen Kopf. Sie ergänzt [Home Assistant Larder](https://github.com/yan14/ha-larder), das deinen Bestand und die Einkaufsliste führt.
 
-> **Stand: frühe Version (0.22.0).** Der Mix-Kern und das Dashboard (Seitenleiste „Mixmaker“, nur für Administratoren) stehen. Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
+> **Nur für Erwachsene (18+).** Mixmaker verkauft nichts und wirbt nicht für Tabak. Rauchen schadet deiner Gesundheit.
+
+**Version 1.0.0.** Das Dashboard findest du in der Seitenleiste als „Mixmaker“ (nur für Administratoren). Dein Bestand kann aus Larder (ab 7.9) gelesen werden; ohne Larder hakst du im Reiter *Regal* ab, was du hast.
 
 ## Mit und ohne Larder
 
@@ -40,11 +42,14 @@ Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack,
 - **Tagebuch beim Abbuchen:** Auf Wunsch entsteht beim Abbuchen in Larder gleich ein Tagebucheintrag mit Menge und Kosten.
 - **Liste exportieren:** „Regal → Liste exportieren“ speichert alle Sorten (nicht deinen Bestand, keine Preise, keine Mixe) als Datei, die ein anderer Mixmaker importieren kann.
 - **Backup und Wiederherstellen:** „Mehr → Backup und Wiederherstellen“ sichert alles, was du eingetragen hast (eigenes Regal, eigene und geänderte Tabake, Mixe mit Tagebuch, Vorlagen, Köpfe, Preise, Verlauf, Einstellungen), in einer Datei. Beim Einspielen siehst du zuerst, was in der Datei steckt; ersetzt wird erst nach deiner Bestätigung. Der Bestand in Larder bleibt unberührt.
+- **Regler:** Je Tabak ein Regler, mit Finger, Maus oder Tastatur. Die anderen ziehen mit, damit die Summe bei 100 % bleibt, und die Gramm ändern sich beim Schieben. Einen genauen Anteil kannst du weiterhin eintippen.
+- **Mixer-Ansicht:** „Mehr → Mixer-Ansicht“ wechselt zwischen dem Rauch in den Farben der Aromen und dem Tabakkopf von oben.
+- **Regal als Karten:** Ein Ring je Tabak zeigt, wie voll deine Packungen sind. Ein Tipp auf die Karte öffnet Aromen, Packungsdaten und alles, was du damit tun kannst; „Im Regal“, „Alle Sorten“, „Offen“ und „Fast leer“ sind einen Tipp entfernt.
 - **Gramm:** Du gibst die benötigte Menge ein und bekommst die Gramm pro Tabak mit einer Nachkommastelle. Die Summe stimmt immer.
 - **Köpfe und Pods:** Speichere Profile mit den Gramm pro Stück (eine Schale oder ein Pod mit etwa 12 g) und der Anzahl, die du meist nutzt. Zwei gleiche Pods ergeben einen Mix mit 24 g: Du wählst Profil und Anzahl, die Gramm werden eingetragen. Ein Profil kann das Standardprofil sein. Weitere Runden (ein zweiter Kopf, Gäste) werden addiert, die Mengen je Tabak gelten für die ganze Runde zusammen.
 - **Meine Mixe:** Bei einem Mix „Gemixt“ drücken, ihn mit Sternen bewerten oder als Favorit markieren und später wieder öffnen. Verworfene Mixe stehen dort nicht. Gute Bewertungen machen die Tabake und Paare eines Mixes bei Mix and Match und in den Vorschlägen etwas wahrscheinlicher.
-- **Dashboard:** folgt deinem Home-Assistant-Theme (hell und dunkel), passt sich Handy- bis Desktop-Breite an und zeigt auf dem Handy einen eigenen Menüknopf zum Öffnen der Seitenleiste.
-- **Auswahl:** Markenkacheln, ein Suchfeld (Name, Marke, Aroma auf Deutsch oder Englisch) und Filter (Kategorie, Tabakblatt, Aroma, nur mein Regal) im Reiter Regal und bei der Tabakauswahl im Mixer. Die Filter merkt sich dein Browser.
+- **Dashboard:** Jeder Tabak hat die Farbe seines Hauptaromas. Hell und dunkel folgen Home Assistant, die Schrift ist dabei, und nichts wird von außen geladen. Es passt sich Handy- bis Desktop-Breite an und zeigt auf dem Handy einen eigenen Menüknopf zum Öffnen der Seitenleiste.
+- **Auswahl:** Markenkacheln, ein Suchfeld (Name, Marke, Aroma auf Deutsch oder Englisch) und Filter (Kategorie, Tabakblatt, Aroma, Stärke, Herkunft) im Reiter Regal und bei der Tabakauswahl im Mixer. Die Filter merkt sich dein Browser.
 - **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Ohne Larder hakst du das Regal selbst ab. Mit [Larder ab 7.9](https://github.com/yan14/ha-larder) wird der Bestand über die öffentliche Aktion `larder.get_stock` gelesen (Bereich „Genuss / Hobby“): Ein Tabak gilt als vorhanden, wenn er im Bestand liegt, die Gramm werden gegen den Mix geprüft, und du wählst, welche Larder-Orte zählen: ein Bereich oder ein Fach darin (z. B. heute nur „Reisetasche“, morgen nur „Keller Regal 1“). Bei einem Fach werden dessen Packungen genau zusammengezählt (ab Larder 7.13; ältere Versionen nennen nur eine Obergrenze). Larder-Produkte, die der Datensatz nicht kennt, erscheinen ohne Noten, damit du sie ergänzen kannst. Von allein wird Larder nur gelesen; entnommen oder geöffnet wird nur, was du mit einem Klick bestätigst. Fehlt Larder oder antwortet nicht, gilt dein eigenes Regal.
 - **Geschmacksdaten:** Im Repository liegt ein kleiner offener Datensatz (`custom_components/hookah_mixer/data/flavors.json`: Marke, Sorte, Noten, Tabakbasis). Im Dashboard korrigierst du die Noten jedes Tabaks oder legst eigene an. Ergänzungen zum Datensatz sind als Pull Request oder Issue willkommen.
 - **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten mixt, welche Tabake in deinem Regal du nie mixt, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
@@ -62,7 +67,7 @@ Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack,
 - **Stärke und Herkunft:** zwei optionale Felder pro Tabak (Editor, Import), mit Filtern und Sortierung in der Auswahl. Sie sind nur Information und ändern die Bewertung nicht.
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
 - **Dein Geschmack und Ersatz:** „Meine Mixe“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
-- **Mehr-Seite:** Der Eintrag „Mehr“ in der unteren Leiste öffnet eine Seite mit Statistik, Einkaufshinweis, Profilen, Rezeptvorlagen und Backup.
+- **Mehr-Seite:** Der Eintrag „Mehr“ in der unteren Leiste öffnet eine Seite mit Statistik, Einkaufshinweis, Reisetasche, Mixer-Ansicht, Profilen, Rezeptvorlagen und Backup.
 
 ## Sensoren und Aktionen
 
@@ -88,19 +93,19 @@ Die Entitäts-IDs richten sich nach der Sprache deines Home Assistant; du findes
 
 ## Screenshots
 
-Mit Beispieldaten erstellt (der eingebaute Datensatz, keine persönlichen Daten). Die Oberfläche folgt der Sprache von Home Assistant, die Bilder sind englisch.
+Mit erfundenen Tabaken und Beispieldaten erstellt. Die Oberfläche folgt der Sprache von Home Assistant, die Bilder sind englisch. Der Mixer auf dem Handy, hell, dunkel und mit der Kopf-Ansicht:
 
-| Mixer | Meine Mixe | Regal |
-| --- | --- | --- |
-| ![Mixer am großen Bildschirm](docs/images/mixer-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) | ![Regal](docs/images/shelf-desktop.png) |
+<img src="docs/images/mixer-phone.png" alt="Mixer am Handy, hell" width="260"> <img src="docs/images/mixer-phone-dark.png" alt="Mixer am Handy, dunkel" width="260"> <img src="docs/images/bowl-phone.png" alt="Mixer mit der Kopf-Ansicht" width="260">
+
+![Mixer am großen Bildschirm](docs/images/mixer-desktop.png)
+
+| Regal | Meine Mixe |
+| --- | --- |
+| ![Regal](docs/images/shelf-desktop.png) | ![Meine Mixe](docs/images/my-mixes-desktop.png) |
 
 | Statistik | Mix teilen |
 | --- | --- |
 | ![Statistik](docs/images/statistics-desktop.png) | ![Mix teilen](docs/images/share-desktop.png) |
-
-Auf dem Handy sitzt die Leiste unten, der Menü-Knopf bleibt in der oberen Leiste:
-
-<img src="docs/images/mixer-phone.png" alt="Mixer am Handy" width="320">
 
 ## So funktioniert es
 
@@ -109,7 +114,7 @@ Das Geschmackswissen (Familien, Noten, welche Kombinationen passen) ist eigens f
 ## Installation
 
 1. In HACS ein benutzerdefiniertes Repository hinzufügen: `https://github.com/yan14/ha-hookah-mixer`, Kategorie *Integration*.
-2. „Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
+2. „Mixmaker – Hookah Mixer“ installieren, Home Assistant neu starten und die Integration unter *Einstellungen → Geräte & Dienste* hinzufügen.
 3. „Mixmaker“ in der Seitenleiste öffnen (nur Administratoren).
 
 Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-larder) ab 7.9 (Aktion `larder.get_stock`); siehe *Mit und ohne Larder* oben. Mit Larder 7.15.1 kommen Öffnungsdatum, Preise, Gewichte und das Abbuchen der Gramm dazu, mit 7.16 Rückgängig, sofortige Änderungen, Strichcodes und Bilder.
@@ -126,4 +131,4 @@ Die Mix-Logik liegt in `custom_components/hookah_mixer/engine/` und kommt ohne H
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). Tabakwaren sind nur für Erwachsene; dieses Projekt hilft nur bei der Planung und verkauft oder bewirbt sie nicht.
+MIT, siehe [LICENSE](LICENSE). Die Schrift [Outfit](https://github.com/Outfitio/Outfit-Fonts) im Ordner `frontend` steht unter der SIL Open Font License 1.1 (`outfit-LICENSE.txt`).

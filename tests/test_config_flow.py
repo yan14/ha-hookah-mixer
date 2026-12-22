@@ -11,7 +11,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], user_input={})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["title"] == "Hookah Mixer"
+    assert result["title"] == "Mixmaker"
 
 
 async def test_only_one_entry(hass: HomeAssistant) -> None:

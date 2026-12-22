@@ -2,12 +2,12 @@
   "config": {
     "step": {
       "user": {
-        "title": "Hookah Mixer",
+        "title": "Mixmaker – Hookah Mixer",
         "description": "Mix suggestions and gram calculation for hookah tobacco. Nothing to configure yet."
       }
     },
     "abort": {
-      "single_instance_allowed": "Hookah Mixer is already set up."
+      "single_instance_allowed": "Mixmaker is already set up."
     }
   },
   "entity": {

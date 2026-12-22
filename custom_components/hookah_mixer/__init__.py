@@ -59,6 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         sidebar_title="Mixmaker",
         sidebar_icon="mdi:smoke",
         require_admin=True,
+        config={"static_url": STATIC_URL},  # where the font is
     )
 
     coordinator = MixmakerCoordinator(hass, entry, store)

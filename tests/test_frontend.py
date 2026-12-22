@@ -72,8 +72,33 @@ def test_changing_a_share_rebalances_the_others_to_100() -> None:
 
 def test_mixer_filters_have_no_second_shelf_checkbox() -> None:
     source = PANEL.read_text(encoding="utf-8")
-    assert 'ctx === "mix" ? "" : `<label' in source  # the top checkbox is the only one in the mixer
+    assert 'data-k="shelfOnly"' not in source  # the checkbox on top of the mixer and the shelf buttons do this
     assert 'f.shelfOnly && ctx !== "mix"' in source  # an old stored value cannot hide tobaccos
+
+
+def test_font_comes_with_the_integration() -> None:
+    folder, source = PANEL.parent, PANEL.read_text(encoding="utf-8")
+    for name in ("outfit-latin.woff2", "outfit-latin-ext.woff2"):
+        assert (folder / name).read_bytes()[:4] == b"wOF2"
+        assert name in source
+    assert "SIL Open Font License" in (folder / "outfit-LICENSE.txt").read_text(encoding="utf-8")
+    assert "fonts.googleapis" not in source and "@import" not in source  # nothing is loaded from elsewhere
+
+
+def test_design_works_with_keyboard_and_reduced_motion() -> None:
+    source = PANEL.read_text(encoding="utf-8")
+    assert 'type="range"' in source  # real sliders, not drawn ones
+    assert ":focus-visible" in source and "prefers-reduced-motion" in source
+    assert ":host(.dark)" in source and "darkMode" in source
+
+
+def test_every_flavour_has_a_colour() -> None:
+    from custom_components.hookah_mixer.engine.taxonomy import NOTES, family_of
+
+    source = PANEL.read_text(encoding="utf-8")
+    block = source[source.index("const FAMILY_COLOR") : source.index("const NO_COLOR")]
+    colours = dict(re.findall(r'(\w+): "(#[0-9A-F]{6})"', block))
+    assert not [n for n in NOTES if n not in colours and family_of(n) not in colours]
 
 
 def _run_parsers(script: str):
@@ -137,7 +162,7 @@ def test_documented_example_files_are_readable() -> None:
 def test_mix_name_and_note_in_the_panel() -> None:
     source = PANEL.read_text(encoding="utf-8")
     assert 'id="mname"' in source and 'id="mnote"' in source and 'id="mq"' in source
-    assert source.count("mxName:") == 2 and source.count("mxNote:") == 2 and source.count("mxSearch:") == 2
+    assert source.count("mxTitle:") == 2 and source.count("mxNote:") == 2 and source.count("mxSearch:") == 2
 
 
 def test_round_and_session_grams() -> None:

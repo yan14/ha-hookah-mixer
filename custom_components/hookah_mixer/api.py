@@ -60,7 +60,16 @@ from .larder_source import (
 from .mixing import label, make_mix, use_up_reasons, usual_bowl
 from .share import decode as decode_share, share_text
 from .stats import RANGE_DAYS, build_stats
-from .store import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE, MAX_TEMPLATE_NAME, HookahStore, mix_key
+from .store import (
+    DIARY_DEVICES,
+    DIARY_HEADS,
+    MAX_NAME,
+    MAX_NOTE,
+    MAX_TEMPLATE_NAME,
+    MIXER_VIEWS,
+    HookahStore,
+    mix_key,
+)
 
 MAX_SELECTION = 6
 
@@ -203,6 +212,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_shopping,
         ws_shopping_add,
         ws_set_todo_list,
+        ws_set_view,
         ws_bag,
         ws_backup_export,
         ws_backup_preview,
@@ -253,6 +263,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "strengths": list(STRENGTHS),
             "bowl_g": usual_bowl(store),
             "todo_list": store.todo_list,
+            "mixer_view": store.mixer_view,
             "bag": store.bag,
         },
     )
@@ -948,6 +959,17 @@ async def ws_shopping_add(hass: HomeAssistant, connection: websocket_api.ActiveC
 def ws_set_todo_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Choose the to-do list for the shopping when Larder does not do it."""
     _store(hass).set_todo_list(msg["entity_id"])
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/set_view", vol.Required("view"): vol.In(MIXER_VIEWS)}
+)
+@websocket_api.require_admin
+@callback
+def ws_set_view(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose how the panel draws a mix."""
+    _store(hass).set_mixer_view(msg["view"])
     connection.send_result(msg["id"], {})
 
 
