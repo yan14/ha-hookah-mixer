@@ -41,10 +41,12 @@ def snapshot(store: HookahStore) -> dict[str, Any]:
         day_mix.update(title="", score=daily["score"], date=daily["date"])
     low = None
     if store.larder_active():
+        tobaccos = sorted(store.tobaccos(), key=lambda t: t.stock_g or 0)
+        infos, lasts = store.infos(), store.lasts(tobaccos, dt_util.utcnow())
         low = [
-            {"id": t.id, "name": label(t), "grams": t.stock_g}
-            for t in sorted(store.tobaccos(), key=lambda t: t.stock_g or 0)
-            if t.available and t.stock_g is not None and t.stock_g < store.low_g
+            {"id": t.id, "name": label(t), "grams": t.stock_g, "lasts_days": lasts.get(t.id)}
+            for t in tobaccos
+            if store.is_low(t, infos.get(t.id))
         ][:MAX_LOW]
     return {"last_mix": last_mix, "mix_of_the_day": day_mix, "almost_empty": low, "low_g": store.low_g}
 

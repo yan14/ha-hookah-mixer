@@ -19,12 +19,15 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import SIGNAL_STOCK
-from .engine import LarderItem, parse_stock, stock_features
+from .engine import Booking, LarderItem, parse_history, parse_stock, stock_features
 
 _LOGGER = logging.getLogger(__name__)
 
 LARDER_DOMAIN = "larder"
 SERVICE = "get_stock"
+SERVICE_HISTORY = "get_history"
+MAX_HISTORY = 10000  # the most Larder gives at once
+HISTORY_SECONDS = 600.0
 CACHE_SECONDS = 20.0
 
 
@@ -36,6 +39,8 @@ class LarderSnapshot:
     items: list[LarderItem] = field(default_factory=list)
     fetched: float = 0.0
     features: frozenset[str] = frozenset()  # see engine.larder.stock_features
+    history: list[Booking] = field(default_factory=list)  # what was taken out (7.16), newest first
+    history_fetched: float = 0.0
 
 
 async def async_read_larder(hass: HomeAssistant) -> LarderSnapshot:
@@ -52,6 +57,29 @@ async def async_read_larder(hass: HomeAssistant) -> LarderSnapshot:
     )
 
 
+async def _async_history(hass: HomeAssistant, now: LarderSnapshot, before: LarderSnapshot | None) -> None:
+    """Fill in what was taken out: read again after a change and from time to time."""
+    if not now.ok or "history" not in now.features:
+        return
+    if (
+        before is not None
+        and before.history_fetched
+        and before.items == now.items
+        and now.fetched - before.history_fetched < HISTORY_SECONDS
+    ):
+        now.history, now.history_fetched = before.history, before.history_fetched
+        return
+    try:
+        response = await hass.services.async_call(
+            LARDER_DOMAIN, SERVICE_HISTORY, {"limit": MAX_HISTORY}, blocking=True, return_response=True
+        )
+    except (HomeAssistantError, vol.Invalid) as err:
+        _LOGGER.debug("Larder history not available: %s", err)
+        now.history = before.history if before is not None else []
+        return
+    now.history, now.history_fetched = parse_history(response), now.fetched
+
+
 async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> None:
     """Update ``store.larder`` (at most every few seconds unless ``force``)."""
     if not store.use_larder:
@@ -65,7 +93,9 @@ async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> N
     ):
         return
     before = store.larder
-    store.larder = await async_read_larder(hass)
+    snapshot = await async_read_larder(hass)
+    await _async_history(hass, snapshot, before)
+    store.larder = snapshot
     store.learn_eans()
     store.track_stock()
     store.notify()

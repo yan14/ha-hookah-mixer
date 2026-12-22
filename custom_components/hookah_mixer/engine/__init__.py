@@ -11,10 +11,18 @@ from .catalog import (
     parse_flag,
     tobacco_id,
 )
+from .consumption import (
+    Booking,
+    in_places,
+    lasts_days,
+    parse_history,
+    summarize_history,
+)
 from .grams import default_shares, split_grams, stock_shortages
-from .importer import plan_import, summarize
+from .importer import export_items, plan_import, summarize
 from .larder import (
     LarderContainer,
+    LarderInfo,
     LarderItem,
     match_items,
     parse_stock,
@@ -44,6 +52,13 @@ from .templates import (
 )
 
 __all__ = [
+    "Booking",
+    "LarderInfo",
+    "in_places",
+    "lasts_days",
+    "parse_history",
+    "summarize_history",
+    "export_items",
     "repeated_notes",
     "TEMPLATES",
     "Ratings",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -20,11 +21,13 @@ from .engine import (
     NOTES,
     STRENGTHS,
     TEMPLATES,
+    LarderInfo,
     Mix,
     Tobacco,
     assign_roles,
     build_mix,
     default_shares,
+    export_items,
     family_of,
     label_of,
     missing_in_mixes,
@@ -36,6 +39,7 @@ from .engine import (
     substitutes,
     suggest,
     summarize,
+    summarize_history,
     taste_profile,
     template_from_mix,
     template_json,
@@ -84,6 +88,16 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
         "stock_estimate": store.is_estimate(tobacco.id),
         "custom": store.is_custom(tobacco.id),
         "allrounder": tobacco.is_allrounder,
+    }
+
+
+def _info_json(info: LarderInfo) -> dict[str, Any]:
+    """Minimum stock and prices of a product, as Larder knows them."""
+    return {
+        "min_packs": info.min_packs,
+        "min_g": info.min_amount,
+        "stores": [{"store": p.store, "price": p.price, "day": p.day} for p in info.store_prices],
+        "history": [{"store": p.store, "price": p.price, "day": p.day} for p in info.price_history],
     }
 
 
@@ -164,6 +178,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_grams,
         ws_import_preview,
         ws_import_apply,
+        ws_tobaccos_export,
         ws_used_up,
         ws_opened,
         ws_take_grams,
@@ -201,11 +216,17 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     """Everything the panel needs to start."""
     store = _store(hass)
     await async_refresh(hass, store, force=True)
-    tobaccos = [_tobacco_json(store, t) for t in store.tobaccos()]
+    known = store.tobaccos()
+    tobaccos = [_tobacco_json(store, t) for t in known]
+    infos, lasts = store.infos(), store.lasts(known, dt_util.utcnow())
+    for tobacco, data in zip(known, tobaccos, strict=True):
+        data["low"] = store.is_low(tobacco, infos.get(tobacco.id))
+        data["lasts_days"] = lasts.get(tobacco.id)
     connection.send_result(
         msg["id"],
         {
             "tobaccos": tobaccos,
+            "products": {tid: _info_json(info) for tid, info in infos.items()},
             "larder": _larder_json(store, tobaccos),
             "notes": [
                 {"key": key, "family": family_of(key), "de": label_of(key, "de"), "en": label_of(key, "en")}
@@ -435,6 +456,19 @@ async def ws_import_preview(
 def ws_import_apply(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Apply the entries the user ticked."""
     connection.send_result(msg["id"], _store(hass).import_entries(msg["items"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/tobaccos_export"})
+@websocket_api.require_admin
+@callback
+def ws_tobaccos_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """All tobaccos we know, for the import of another Mixmaker.
+
+    Products that only come from Larder's stock are left out: they would tell what is on the shelf.
+    """
+    store = _store(hass)
+    items = export_items(t for t in store.tobaccos() if not store.is_placeholder(t.id))
+    connection.send_result(msg["id"], {"tobaccos": items})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/used_up", vol.Required("tobacco_id"): str})
@@ -933,10 +967,20 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     """Most mixed, never used, best rated, favourite brands and what got used up."""
     store = _store(hass)
     await async_refresh(hass, store)
-    connection.send_result(
-        msg["id"],
-        build_stats(list(store.mixes.values()), store.events, store.tobaccos(), dt_util.utcnow(), msg["range"]),
-    )
+    now = dt_util.utcnow()
+    stats = build_stats(list(store.mixes.values()), store.events, store.tobaccos(), now, msg["range"])
+    if store.larder_can("history"):
+        days = RANGE_DAYS[msg["range"]]
+        bookings, tobacco_of = store.bookings_of()
+        stats["real"] = summarize_history(
+            bookings,
+            tobacco_of,
+            store.pack_data(),
+            store.infos(),
+            dt_util.get_default_time_zone(),
+            cutoff=now - timedelta(days=days) if days else None,
+        )
+    connection.send_result(msg["id"], stats)
 
 
 def _share_items(

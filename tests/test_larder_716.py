@@ -97,6 +97,7 @@ def test_features_from_the_list_and_new_pack_values() -> None:
         "strict",
         "undo",
         "events",
+        "history",
     }
     values = {"use_by": True, "filled_at": "2026-12-01T10:00:00", "ean": "4 000-1", "pack_grams": 25}
     raw = product(

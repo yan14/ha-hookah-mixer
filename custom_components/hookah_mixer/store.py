@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from math import isfinite
 import re
 from typing import Any
@@ -17,12 +17,16 @@ from homeassistant.util import dt as dt_util
 
 from .engine import (
     BASES,
+    Booking,
+    LarderInfo,
     Template,
     Tobacco,
     clean_notes,
     clean_origin,
     clean_strength,
     entry_to_tobacco,
+    in_places,
+    lasts_days,
     load_catalog,
     match_items,
     parse_template,
@@ -471,6 +475,7 @@ class HookahStore:
         ``larder`` names the fields that came from Larder, so the dashboard can show them read-only.
         """
         out: dict[str, dict[str, Any]] = {tid: dict(e) for tid, e in self.extras.items()}
+        infos = self.infos()
         for tid, packs in self.packs().items():
             found: dict[str, Any] = {}
             days = sorted(p["opened_on"] for p in packs if p["opened_on"])
@@ -484,11 +489,66 @@ class HookahStore:
             sized = priced if priced and priced["pack_g"] else next((p for p in packs if p["pack_g"]), None)
             if sized:
                 found["pack_g"] = sized["pack_g"]
+            elif tid in infos and infos[tid].pack_g:
+                found["pack_g"] = infos[tid].pack_g
             if found:
                 entry = {**out.get(tid, {}), **found, "larder": sorted(found)}
                 if priced:
                     entry.update({k: priced[k] for k in ("price_source", "store") if priced[k]})
                 out[tid] = entry
+        return out
+
+    def infos(self) -> dict[str, LarderInfo]:
+        """What Larder knows per tobacco as a product: minimum stock, prices (7.16). Call after ``tobaccos``."""
+        out: dict[str, LarderInfo] = {}
+        for tid, lines in self._lines.items() if self.larder_active() else ():
+            # the same tobacco under two names: the line that says more counts
+            out[tid] = max(
+                (line.info for line in lines),
+                key=lambda i: (i.low, i.min_amount is not None, i.min_packs, len(i.store_prices), len(i.price_history)),
+            )
+        return out
+
+    def is_low(self, tobacco: Tobacco, info: LarderInfo | None = None) -> bool:
+        """Almost empty: below the product's own minimum in Larder, else below the threshold here.
+
+        A minimum in grams says it all. One in packs does not notice that the last pack is nearly
+        empty, so the threshold counts as well.
+        """
+        if not self.larder_active() or not tobacco.available:
+            return False
+        if info is not None and info.min_amount is not None:
+            return info.low
+        if info is not None and info.min_packs and info.low:
+            return True
+        return tobacco.stock_g is not None and tobacco.stock_g < self.low_g
+
+    def bookings_of(self, tobaccos: list[Tobacco] | None = None) -> tuple[list[Booking], dict[tuple[str, str], str]]:
+        """What was taken out of the chosen places, and which tobacco a product (name, brand) is."""
+        if not self.larder_active() or self.larder is None or not self.larder.history:
+            return [], {}
+        found = in_places(self.larder.history, self.selected_places())
+        items = {(b.product, b.brand): b.item for b in found}
+        matched, _ = match_items(items.values(), self.tobaccos() if tobaccos is None else tobaccos, self.eans)
+        return found, {(i.product, i.brand): tid for tid, lines in matched.items() for i in lines}
+
+    def lasts(self, tobaccos: list[Tobacco], now: datetime) -> dict[str, int]:
+        """For how many days the stock lasts: from the grams taken out, else what Larder says."""
+        bookings, tobacco_of = self.bookings_of(tobaccos)
+        by_id: dict[str, list[Booking]] = {}
+        for b in bookings:
+            if tid := tobacco_of.get((b.product, b.brand)):
+                by_id.setdefault(tid, []).append(b)
+        packs, infos = self.pack_data(), self.infos()
+        out: dict[str, int] = {}
+        for t in tobaccos:
+            if not t.available:
+                continue
+            days = lasts_days(by_id.get(t.id, ()), t.stock_g, (packs.get(t.id) or {}).get("pack_g"), now)
+            if days is None and t.id in infos:
+                days = infos[t.id].lasts_days
+            if days is not None:
+                out[t.id] = days
         return out
 
     def larder_line(self, tobacco_id_: str) -> LarderItem | None:

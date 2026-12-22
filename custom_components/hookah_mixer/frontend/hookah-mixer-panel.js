@@ -26,6 +26,13 @@ const TEXT = {
     onlyShelf: "Nur mein Regal", add: "Dazu", remove: "Entfernen",
     score: "Passung", mix: "Dein Mix", grams: "Gramm gesamt", perTobacco: "Menge je Tabak",
     share: "Anteil %", resetShares: "Anteile zurücksetzen", g: "g",
+    lastsN: "reicht noch etwa {n} Tage", lasts1: "reicht noch etwa einen Tag", lastsLong: "reicht noch über ein Jahr", minG: "Mindestbestand {n} g", minP: "Mindestbestand {n} Packungen", minHint: "Der Mindestbestand kommt aus Larder. Ohne eigenen gilt die Grenze oben.",
+    costBowl: "je Kopf", costMissing: "Kosten unbekannt, Preis oder Packungsgröße fehlt bei",
+    prStores: "Preise je Laden", prBest: "am günstigsten", prHistory: "Preisverlauf",
+    buyLow: "Geht zur Neige", buyLowHint: "Unter dem Mindestbestand oder unter deiner Grenze für fast leer.",
+    realTitle: "Wirklich geraucht", realHint: "Aus den Entnahmen in Larder, bis zu zwei Jahre zurück. Weggeworfenes zählt nicht mit. Kosten mit dem Preis, der damals galt, sonst mit dem heutigen.", realNone: "In diesem Zeitraum wurde in Larder nichts entnommen.",
+    realMonths: "Je Monat", realTob: "Meistgeraucht", realMixes: "Meistgerauchte Mixe", realMixHint: "Zählt Mixe, die du mit Mixmaker ab 0.19.0 in Larder abgebucht hast.", realThrown: "{g} g weggeworfen.", realNoG: "{n} Entnahmen ohne bekanntes Gewicht fehlen hier.", realPartly: "Bei Beträgen mit „ab“ fehlt für einen Teil der Preis.", costFrom: "ab",
+    expBtn: "Liste exportieren", expHint: "Alle Sorten als Datei für den Import in einem anderen Mixmaker, ohne Bestand, Preise und Mixe", expDone: "{n} Tabake exportiert. In der Datei stehen nur die Sorten, nicht dein Bestand. Gib sie bitte nur privat weiter.", expErr: "Der Export hat nicht geklappt",
     moreShopping: "Einkaufshinweis", moreTemplates: "Rezeptvorlagen", moreBackup: "Backup und Wiederherstellen",
     buyIntro: "Was deinem Regal am meisten bringt. Gerechnet wird mit den Aromen, nicht mit Preisen oder Verfügbarkeit.",
     buyMissing: "Fehlt für deine Lieblingsmixe", buyMissingNone: "Für deine gut bewerteten Mixe ist alles da.",
@@ -149,6 +156,13 @@ const TEXT = {
     onlyShelf: "My shelf only", add: "Add", remove: "Remove",
     score: "Match", mix: "Your mix", grams: "Total grams", perTobacco: "Amount per tobacco",
     share: "Share %", resetShares: "Reset shares", g: "g",
+    lastsN: "lasts about {n} more days", lasts1: "lasts about one more day", lastsLong: "lasts more than a year", minG: "Minimum stock {n} g", minP: "Minimum stock {n} packs", minHint: "The minimum stock comes from Larder. Without one the limit above counts.",
+    costBowl: "per bowl", costMissing: "Cost unknown, price or pack size is missing for",
+    prStores: "Prices per shop", prBest: "cheapest", prHistory: "Price history",
+    buyLow: "Running low", buyLowHint: "Below the minimum stock or below your limit for almost empty.",
+    realTitle: "Really smoked", realHint: "From what was taken out in Larder, up to two years back. Thrown away tobacco does not count. Costs use the price of that day, else the one of today.", realNone: "Nothing was taken out in Larder in this time.",
+    realMonths: "Per month", realTob: "Most smoked", realMixes: "Most smoked mixes", realMixHint: "Counts mixes you deducted in Larder with Mixmaker 0.19.0 or newer.", realThrown: "{g} g thrown away.", realNoG: "{n} bookings without a known weight are missing here.", realPartly: "Amounts with “from” lack the price for a part.", costFrom: "from",
+    expBtn: "Export list", expHint: "All tobaccos as a file for the import of another Mixmaker, without stock, prices and mixes", expDone: "{n} tobaccos exported. The file holds the tobaccos only, not your stock. Please pass it on privately only.", expErr: "The export did not work",
     moreShopping: "What to buy", moreTemplates: "Recipe templates", moreBackup: "Backup and restore",
     buyIntro: "What adds the most to your shelf. It looks at the flavours, not at prices or availability.",
     buyMissing: "Missing for your favourite mixes", buyMissingNone: "Everything for your well rated mixes is there.",
@@ -501,6 +515,9 @@ input[type=number] { width:76px; }
 .heart.on { color:#c62828; }
 .statrow { display:flex; align-items:center; gap:8px; margin:3px 0; }
 .statrow .n { flex:1; min-width:0; }
+.statrow.wrapit { flex-wrap:wrap; gap:0 8px; } .statrow.wrapit .n { flex:1 1 200px; }
+.mbar { display:grid; grid-template-columns:58px minmax(40px,1fr) 112px; gap:10px; align-items:center; margin:5px 0; font-size:14px; }
+.mbar .tt { height:12px; border-radius:6px; background:var(--mx-soft); overflow:hidden; } .mbar .tf { display:block; height:100%; border-radius:6px; background:var(--primary-color); }
 .shbox { width:100%; box-sizing:border-box; min-height:120px; font-family:inherit; font-size:14px; padding:8px; border-radius:8px; border:1px solid var(--mx-line); background:var(--card-background-color); color:var(--primary-text-color); }
 .hist { font-size:13px; margin:2px 0; }
 .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin:12px 0; }
@@ -770,6 +787,7 @@ class HookahMixerPanel extends HTMLElement {
       if (m) { s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; if (m.total_g) this._setTotal(m.total_g); s.tab = "mix"; s.matchMsg = ""; this._refresh(); }
     }
     else if (a === "delMix") this._ws("mix_delete", { key: el.dataset.k }).then(() => this._reloadMixes());
+    else if (a === "expList") this._exportList();
     else if (a === "impPick") this.shadowRoot.getElementById("impfile")?.click();
     else if (a === "impCancel") { s.imp = null; this._render(); }
     else if (a === "impAll" || a === "impNone") this._impSelect(el.dataset.v, a === "impAll");
@@ -1122,7 +1140,7 @@ class HookahMixerPanel extends HTMLElement {
     return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
         <label class="muted"><input type="checkbox" id="usel" ${L.enabled ? "checked" : ""}> ${esc(t.srcLarder)}</label></div>
       <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}
-      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label>` : ""}</div>`;
+      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label>${Object.values(this._s.data.products || {}).some((p) => p.min_g || p.min_packs) ? `<p class="muted" style="margin:4px 0 0">${esc(t.minHint)}</p>` : ""}` : ""}</div>`;
   }
 
   async _setOwned(ids, owned) {
@@ -1171,6 +1189,7 @@ class HookahMixerPanel extends HTMLElement {
       const mixName = (m) => m.name || m.ids.map((id) => this._label(id)).join(" + ");
       const tot = st.totals;
       body = tot.mixes || tot.shelf ? `<p>${esc(t.stTotals.replace("{m}", tot.mixes).replace("{c}", tot.mixed).replace("{s}", tot.shelf).replace("{u}", tot.unused))}</p>` : `<p class="muted">${esc(t.stEmpty)}</p>`;
+      body += this._realHtml(st.real, list, line);
       body += list(t.stMost, st.most_mixed.map((x) => line(x.label, `${x.count}×`)));
       body += list(t.stBest, st.best_rated.map((x) => line(mixName(x), `${"★".repeat(x.rating)} · ${x.count}×`)));
       body += list(t.stBrands, st.brands.map((x) => line(x.brand, `${x.count}×`)));
@@ -1179,6 +1198,35 @@ class HookahMixerPanel extends HTMLElement {
       body += list(t.stAdded, st.added.map((x) => line(x.label, this._date(x.ts))));
     }
     return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>`;
+  }
+
+  // what Larder says was really taken out: per month, per tobacco, per mix
+  _realHtml(real, list, line) {
+    const t = this._t;
+    if (!real) return "";
+    const gr = (v) => `${v.toLocaleString(this._lang === "de" ? "de-DE" : "en", { maximumFractionDigits: v < 100 ? 1 : 0 })} ${t.g}`;
+    const cost = (x) => (x.cost == null ? "" : `${x.partly ? `${t.costFrom} ` : ""}${this._money(x.cost)}`);
+    const both = (x) => [gr(x.grams), cost(x)].filter(Boolean).join(" · ");
+    const notes = [real.thrown_g ? t.realThrown.replace("{g}", real.thrown_g) : "", real.without_grams ? t.realNoG.replace("{n}", real.without_grams) : "", [real.total, ...real.months, ...real.tobaccos, ...real.mixes].some((x) => x.partly) ? t.realPartly : ""].filter(Boolean).join(" ");
+    const foot = notes ? `<p class="muted">${esc(notes)}</p>` : "";
+    const head = `<h3 style="margin:12px 0 4px">${esc(t.realTitle)}${real.total.grams ? ` <span class="muted">${esc(both(real.total))}</span>` : ""}</h3>`;
+    if (!real.total.grams) return `${head}<p class="muted">${esc(t.realNone)}</p>${foot}`;
+    const max = Math.max(...real.months.map((m) => m.grams), 1);
+    const month = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString(this._lang === "de" ? "de-DE" : "en", { month: "short", year: "2-digit" });
+    const months = real.months.map((m) => `<div class="mbar"><span>${esc(month(m.month))}</span><span class="tt"><span class="tf pos" style="width:${(m.grams / max) * 100}%"></span></span><span class="muted">${esc(both(m))}</span></div>`);
+    const name = (x) => (x.id && this._by[x.id] ? this._label(x.id) : x.label || x.id);
+    return `${head}<p class="muted">${esc(t.realHint)}</p>${list(t.realMonths, months)}${list(t.realTob, real.tobaccos.map((x) => line(name(x), both(x))))}
+      ${list(t.realMixes, real.mixes.map((x) => line(x.name, `${x.count}× · ${both(x)}`)))}${real.mixes.length ? `<p class="muted">${esc(t.realMixHint)}</p>` : ""}${foot}`;
+  }
+
+  async _exportList() {
+    const s = this._s, t = this._t;
+    try {
+      const r = await this._ws("tobaccos_export");
+      this._saveFile(JSON.stringify(r.tobaccos, null, 1), `mixmaker-tobaccos-${new Date().toLocaleDateString("sv-SE")}.json`, "application/json");
+      s.impMsg = t.expDone.replace("{n}", r.tobaccos.length);
+    } catch (err) { s.impMsg = `${t.expErr}: ${err?.message || ""}`; }
+    this._render();
   }
 
   async _share(key) {
@@ -1606,7 +1654,12 @@ class HookahMixerPanel extends HTMLElement {
         <div class="b">${x.mixes.slice(0, 3).map((m) => esc(m.name || names(m.ids))).join(" · ")}</div></div></div>`).join("");
       const useful = b.useful.filter((x) => this._by[x.id]).map((x) => `<div class="item"><div class="main"><div class="t">${esc(this._label(x.id))}</div>${this._chips(this._by[x.id].notes)}
         <div class="b">${esc(t.buyPairs.replace("{n}", x.pairs).replace("{m}", b.shelf))}, ${esc(t.buyWith)} ${esc(x.partners.map((i) => this._label(i)).join(", "))}${x.new_notes.length ? ` · ${esc(t.buyNew)} (${esc(x.new_notes.map((n) => this._noteName(n)).join(", "))})` : ""}</div></div></div>`).join("");
-      body = `<h3>${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
+      const low = s.data.tobaccos.filter((x) => this._isLow(x)).sort((x, y) => (x.lasts_days ?? 9999) - (y.lasts_days ?? 9999) || (x.stock_g ?? 0) - (y.stock_g ?? 0)).map((x) => {
+        const best = (this._product(x.id).stores || [])[0];
+        const bits = [x.stock_g != null ? t.leftG.replace("{g}", x.stock_g) : "", this._lastsText(x.id), this._minText(x.id), best ? `${best.store} ${this._money(best.price)}` : ""].filter(Boolean);
+        return `<div class="item"><div class="main"><div class="t">${esc(this._label(x.id))}</div><div class="b">${esc(bits.join(" · "))}</div></div></div>`;
+      }).join("");
+      body = `${low ? `<h3>${esc(t.buyLow)}</h3><p class="muted">${esc(t.buyLowHint)}</p>${low}` : ""}<h3 style="margin-top:16px">${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
         <h3 style="margin-top:16px">${esc(t.buyUseful)}</h3><p class="muted">${esc(useful ? t.buyUsefulHint : t.buyFew)}</p>${useful}`;
     }
     return `${this._back()}<div class="card"><h2>${esc(t.moreShopping)}</h2><p class="muted">${esc(t.buyIntro)}</p>${body}</div>`;
@@ -1867,7 +1920,7 @@ class HookahMixerPanel extends HTMLElement {
         <div class="row sp"><h2>${esc(t.mix)}${s.usedTemplate ? ` <small>· ${esc(t.tplUsed)}: ${esc(this._tplName(s.usedTemplate))}</small>` : ""}</h2><span class="score big ${this._scoreCls(s.mix.score)}" title="${esc(t.score)}">${s.mix.score.toFixed(1)}</span></div>
         ${this._rateBar(s.selected, this._mixKey(s.selected))}
         ${this._nameBar(s.selected)}
-        ${this._costLine(s.selected, s.grams)}${this._dryWarn(s.selected)}
+        ${this._costLine(s.selected, s.grams, s.rounds.reduce((a, x) => a + (Number(x.count) || 1), 0), true)}${this._dryWarn(s.selected)}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}
         ${this._roundRows()}
         <div class="row" style="margin:10px 0 0">
@@ -1923,13 +1976,32 @@ class HookahMixerPanel extends HTMLElement {
     try { return new Intl.NumberFormat(this._lang === "de" ? "de-DE" : undefined, { ...(cur ? { style: "currency", currency: cur } : {}), minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v); }
     catch (err) { return v.toFixed(digits); }
   }
-  _isLow(x) { const L = this._s.data.larder; return L.status === "ok" && x.owned && x.stock_g !== null && x.stock_g < L.low_g; }
+  _isLow(x) { return !!x.low; }
+  _product(id) { return (this._s.data.products || {})[id] || {}; }
+  _lastsText(id) {
+    const t = this._t, d = this._by[id]?.lasts_days;
+    if (d == null) return "";
+    return d > 365 ? t.lastsLong : d <= 1 ? t.lasts1 : t.lastsN.replace("{n}", d);
+  }
+  _minText(id) {
+    const t = this._t, p = this._product(id);
+    return [p.min_g ? t.minG.replace("{n}", p.min_g) : "", p.min_packs ? t.minP.replace("{n}", p.min_packs) : ""].filter(Boolean).join(" · ");
+  }
+  // last price per shop (cheapest first) and how the price changed
+  _pricesHtml(id) {
+    const t = this._t, p = this._product(id), g = this._extra(id).pack_g;
+    const stores = p.stores || [], hist = p.history || [];
+    const per = (v) => (g ? ` · ${this._money(v / g, 3)} ${t.exPerG}` : "");
+    const rows = stores.map((x, i) => `<div class="statrow wrapit"><span class="n">${esc(x.store)}${i === 0 && stores.length > 1 && x.price < stores[stores.length - 1].price ? ` <span class="chip add">${esc(t.prBest)}</span>` : ""}</span><span class="muted">${esc(this._money(x.price) + per(x.price))}${x.day ? ` · ${esc(this._date(x.day))}` : ""}</span></div>`).join("");
+    const line = hist.length > 1 ? `<div class="muted" style="margin-top:4px">${esc(t.prHistory)} ${hist.map((x) => `<span title="${esc([x.day ? this._date(x.day) : "", x.store].filter(Boolean).join(" · "))}">${esc(this._money(x.price))}</span>`).join(" → ")}</div>` : "";
+    return rows || line ? `<h2 style="margin-top:14px">${esc(t.prStores)}</h2>${rows}${line}` : "";
+  }
 
   // opened since, what is left and the fill level of the opened pack, in one line
   _packLine(id) {
     const t = this._t, d = this._daysOpen(id);
     const open = ((this._s.data.packs || {})[id] || []).find((p) => p.opened);
-    const bits = [d != null ? this._openText(d) : "", open?.left_g != null ? t.leftG.replace("{g}", open.left_g) : "", open?.fill != null ? `${t.fillL} ${open.fill} %` : ""].filter(Boolean);
+    const bits = [d != null ? this._openText(d) : "", open?.left_g != null ? t.leftG.replace("{g}", open.left_g) : "", open?.fill != null ? `${t.fillL} ${open.fill} %` : "", this._lastsText(id)].filter(Boolean);
     return bits.length ? `<div class="muted" style="font-size:12px">${esc(bits.join(" · "))}</div>` : "";
   }
 
@@ -1962,9 +2034,13 @@ class HookahMixerPanel extends HTMLElement {
     for (let i = 0; i < ids.length; i++) { const p = this._perGram(ids[i]); if (p == null) return null; sum += p * grams[i]; }
     return sum;
   }
-  _costLine(ids, grams) {
-    const c = this._mixCost(ids, grams);
-    return c == null ? "" : `<div class="muted" title="${esc(this._t.costHint)}">${esc(this._t.costLine)} ${esc(this._money(c))}</div>`;
+  // ``bowls``: how many heads or pods the grams are for; ``ask``: say what is missing for the cost
+  _costLine(ids, grams, bowls = 1, ask = false) {
+    const t = this._t, c = this._mixCost(ids, grams);
+    if (c != null) return `<div class="muted" title="${esc(t.costHint)}">${esc(t.costLine)} ${esc(this._money(c))}${bowls > 1 ? ` · ${esc(this._money(c / bowls))} ${esc(t.costBowl)}` : ""}</div>`;
+    const lacks = ids.filter((id) => this._perGram(id) == null);
+    // only a hint for those who use prices at all
+    return ask && lacks.length && lacks.length < ids.length ? `<div class="muted">${esc(t.costMissing)} ${esc(lacks.map((id) => this._label(id)).join(", "))}</div>` : "";
   }
   _dryWarn(ids) {
     return ids.map((id) => [id, this._daysOpen(id)]).filter(([, d]) => d != null && d >= FRESH_DAYS)
@@ -1975,10 +2051,10 @@ class HookahMixerPanel extends HTMLElement {
     const ed = this._s.editing, t = this._t;
     if (!ed || !ed.id) return "";
     const e = this._extra(ed.id), days = this._daysOpen(ed.id), pg = this._perGram(ed.id);
-    const info = [days != null ? this._openText(days) : "", pg != null ? `${this._money(pg, 3)} ${t.exPerG}` : ""].filter(Boolean).join(" · ");
+    const info = [days != null ? this._openText(days) : "", pg != null ? `${this._money(pg, 3)} ${t.exPerG}` : "", this._lastsText(ed.id), this._minText(ed.id)].filter(Boolean).join(" · ");
     const fromL = (f) => (e.larder || []).includes(f);
     const field = (f, label, type, attrs, value) => `<label class="muted">${esc(label)}${fromL(f) ? ` (${esc(t.fromLarder)})` : ""} <input type="${type}" ${attrs} data-a="extra" data-f="${f}" value="${esc(value ?? "")}" ${fromL(f) ? "disabled" : ""}></label>`;
-    return `${this._packsHtml(ed.id)}<h2 style="margin-top:14px">${esc(t.extraTitle)}</h2><div class="row">
+    return `${this._packsHtml(ed.id)}${this._pricesHtml(ed.id)}<h2 style="margin-top:14px">${esc(t.extraTitle)}</h2><div class="row">
       ${field("opened", t.exOpened, "date", "", e.opened)}
       ${field("price", t.exPrice, "number", 'min="0" step="0.01" style="width:90px"', e.price)}
       ${field("pack_g", t.exPack, "number", 'min="0" step="1" style="width:90px"', e.pack_g)}</div>
@@ -2108,6 +2184,7 @@ class HookahMixerPanel extends HTMLElement {
         <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="markAll"><ha-icon icon="mdi:check-all"></ha-icon>${esc(t.markAll)}</button>
         <button class="btn sec" data-a="markNone"><ha-icon icon="mdi:checkbox-blank-off-outline"></ha-icon>${esc(t.markNone)}</button>`}
         <button class="btn sec" data-a="impPick"><ha-icon icon="mdi:file-import-outline"></ha-icon>${esc(t.imp)}</button>
+        <button class="btn sec" data-a="expList" title="${esc(t.expHint)}"><ha-icon icon="mdi:file-export-outline"></ha-icon>${esc(t.expBtn)}</button>
         <input type="file" id="impfile" accept=".json,.csv,.xml,application/json,text/csv,text/xml,application/xml" hidden>
         <button class="btn" data-a="new"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.newTobacco)}</button></div></div>
       ${s.impMsg ? `<div class="warn" style="color:var(--primary-color)">${esc(s.impMsg)}</div>` : ""}${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${rows}${pk.more}</div>`;

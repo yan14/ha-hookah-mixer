@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from functools import lru_cache
 import re
 from typing import Any
 
@@ -22,7 +23,12 @@ FUZZY_CUTOFF = 0.93
 
 def norm(text: Any) -> str:
     """Lower case, umlauts spelled out, only letters and digits."""
-    return re.sub(r"[^a-z0-9]+", "", str(text or "").casefold().translate(_UMLAUTS))
+    return _norm(str(text or ""))
+
+
+@lru_cache(maxsize=16384)
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.casefold().translate(_UMLAUTS))
 
 
 @dataclass(frozen=True)
@@ -63,6 +69,28 @@ class LarderArea:
     containers: tuple[LarderContainer, ...] = ()
 
 
+@dataclass(frozen=True)
+class LarderPrice:
+    """A price per pack: in a shop, or on a day."""
+
+    price: float
+    day: str = ""  # ISO date
+    store: str = ""
+
+
+@dataclass(frozen=True)
+class LarderInfo:
+    """What Larder knows about the product as a whole (7.16), over all its places."""
+
+    min_packs: int = 0  # minimum stock in packs, 0 = none
+    min_amount: float | None = None  # minimum stock in grams
+    low: bool = False  # below one of them
+    lasts_days: int | None = None  # worked out by Larder from whole packs
+    pack_g: float | None = None
+    store_prices: tuple[LarderPrice, ...] = ()  # the last price per shop, cheapest first
+    price_history: tuple[LarderPrice, ...] = ()  # oldest first
+
+
 PLACE_SEP = "|"
 
 
@@ -78,6 +106,7 @@ class LarderItem:
     product: str
     brand: str
     areas: tuple[LarderArea, ...]
+    info: LarderInfo = LarderInfo()
 
     def amount_ex(self, selected: Iterable[str] | None = None) -> tuple[int, float | None, bool]:
         """Packs, grams and whether the amount is only an upper bound, in the selected places.
@@ -128,8 +157,35 @@ class LarderItem:
         return packs, grams
 
 
-def _number(value: Any) -> float | None:
+def number(value: Any) -> float | None:
+    """A number, or ``None`` for anything else."""
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _prices(raw: Any) -> tuple[LarderPrice, ...]:
+    out = []
+    for p in raw if isinstance(raw, (list, tuple)) else ():
+        price = number(p.get("price")) if isinstance(p, Mapping) else None
+        if price and price > 0:
+            out.append(LarderPrice(price, _iso_day(p.get("day")), str(p.get("store") or "").strip()[:80]))
+    return tuple(out)
+
+
+def _info(line: Mapping[str, Any]) -> LarderInfo:
+    """Minimum stock, use and prices of a product; older versions simply do not send them."""
+    usage = line.get("usage")
+    least = number(line.get("min"))
+    lasts = number(usage.get("lasts_days")) if isinstance(usage, Mapping) else None
+    amount = number(line.get("min_amount"))
+    return LarderInfo(
+        min_packs=int(least) if least and least > 0 else 0,
+        min_amount=amount if amount and amount > 0 else None,
+        low=line.get("low") is True,
+        lasts_days=int(lasts) if lasts is not None and lasts >= 0 else None,
+        pack_g=number(line.get("pack_grams")),
+        store_prices=tuple(sorted((p for p in _prices(line.get("store_prices")) if p.store), key=lambda p: p.price)),
+        price_history=tuple(sorted(_prices(line.get("price_history")), key=lambda p: p.day)),
+    )
 
 
 def _iso_day(value: Any) -> str:
@@ -149,7 +205,7 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
     for c in raw if isinstance(raw, (list, tuple)) else ():
         if not isinstance(c, Mapping):
             continue
-        packs, fill, price = _number(c.get("packs")), _number(c.get("fill_level")), _number(c.get("price"))
+        packs, fill, price = number(c.get("packs")), number(c.get("fill_level")), number(c.get("price"))
         out.append(
             LarderContainer(
                 device_id=str(c.get("device_id") or ""),
@@ -161,13 +217,13 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
                 price=price if price and price > 0 else None,
                 price_source=str(c.get("price_source") or ""),
                 store=str(c.get("store") or ""),
-                tare_g=_number(c.get("tare_grams")),
-                net_g=_number(c.get("net_grams")),
-                gross_g=_number(c.get("gross_grams")),
-                left_g=_number(c.get("left_grams")),
+                tare_g=number(c.get("tare_grams")),
+                net_g=number(c.get("net_grams")),
+                gross_g=number(c.get("gross_grams")),
+                left_g=number(c.get("left_grams")),
                 fill=int(fill) if fill is not None else None,
-                grams=_number(c.get("grams")),
-                pack_g=_number(c.get("pack_grams")),
+                grams=number(c.get("grams")),
+                pack_g=number(c.get("pack_grams")),
                 ean=re.sub(r"\D", "", str(c.get("ean") or ""))[:20],
                 filled_at=_iso_day(c.get("filled_at")),
                 use_by=c.get("use_by") is True,
@@ -184,12 +240,13 @@ _FEATURE_NAMES = {
     "take_note": "note",
     "take_strict": "strict",
     "undo": "undo",
+    "get_history": "history",
     "event_stock_changed": "events",
 }
 
 
 def stock_features(response: Any) -> frozenset[str]:
-    """What this Larder can do: its own list (7.16: ``note``, ``strict``, ``undo``, ``events``), else the shape.
+    """What this Larder can do: its own list (7.16: ``note``, ``strict``, ``undo``, ``events``, ``history``), else the shape.
 
     ``open``: ``larder.mark_opened`` takes a product (7.13, packs are listed). ``grams``: ``larder.take``
     takes grams (7.15; recognised by the day of opening, 7.15.1).
@@ -223,7 +280,7 @@ def parse_stock(response: Any) -> list[LarderItem]:
                     area_id=str(area["area_id"]),
                     name=str(area.get("name") or area["area_id"]),
                     packs=int(packs) if isinstance(packs, (int, float)) else 0,
-                    grams=_number(area.get("grams")),
+                    grams=number(area.get("grams")),
                     compartments=tuple(
                         dict.fromkeys(
                             str(c).strip()
@@ -236,13 +293,28 @@ def parse_stock(response: Any) -> list[LarderItem]:
                     containers=_containers(area.get("containers")),
                 )
             )
-        items.append(LarderItem(str(line["product"]).strip(), str(line.get("brand") or "").strip(), tuple(areas)))
+        items.append(
+            LarderItem(str(line["product"]).strip(), str(line.get("brand") or "").strip(), tuple(areas), _info(line))
+        )
     return items
 
 
 def _same_brand(item_brand: str, tobacco_brand: str) -> bool:
     a, b = norm(item_brand), norm(tobacco_brand)
     return not a or not b or a == b or a in b or b in a
+
+
+def _closest(full: str, keys: Iterable[str]) -> str:
+    """The key that is nearly the same, or ``""``; the cheap upper bounds sort out almost all of them."""
+    best = (FUZZY_CUTOFF, "")
+    matcher = SequenceMatcher(None, "", full)
+    for key in keys:
+        if abs(len(key) - len(full)) > 3:
+            continue
+        matcher.set_seq1(key)
+        if matcher.real_quick_ratio() >= best[0] and matcher.quick_ratio() >= best[0]:
+            best = max(best, (matcher.ratio(), key))
+    return best[1]
 
 
 def match_items(
@@ -269,12 +341,8 @@ def match_items(
         if found is None and eans:
             found = next((by_id[eans[e]] for e in sorted(item.eans) if eans.get(e) in by_id), None)
         if found is None and full:
-            close = [
-                (SequenceMatcher(None, full, key).ratio(), key) for key in by_full if abs(len(key) - len(full)) <= 3
-            ]
-            best = max(close, default=(0.0, ""))
-            if best[0] >= FUZZY_CUTOFF:
-                found = by_full[best[1]]
+            key = _closest(full, by_full)
+            found = by_full[key] if key else None
         if found is None:
             unmatched.append(item)
         else:

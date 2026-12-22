@@ -107,3 +107,18 @@ def summarize(plan: Iterable[Mapping[str, Any]]) -> dict[str, int]:
     for entry in plan:
         counts[entry["status"]] += 1
     return counts
+
+
+def export_items(tobaccos: Iterable[Tobacco]) -> list[dict[str, Any]]:
+    """All tobaccos in the format the import reads; nothing about stock, prices or mixes."""
+    return [
+        {
+            "brand": t.brand,
+            "name": t.name,
+            "aromas": list(t.notes),
+            "base": t.base,
+            "strength": t.strength_level,
+            "origin": t.origin,
+        }
+        for t in tobaccos
+    ]
