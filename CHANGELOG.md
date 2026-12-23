@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 - 2026-12-23
+
+- Works with the pack sizes of Larder 7.23.1: `pack_grams` counts as the full pack, also for unusual sizes, and a missing value is never replaced by what is left.
+- Fixed: a pack counted in grams that had been used before the update to Larder 7.23.1 and is not marked as opened reported its rest as the full pack, so its ring would have been full again.
+
 ## 1.2.1 - 2026-12-23
 
 - Fixed: the rings on the shelf were full although little was left. Mixmaker took what Larder reports as the current content for the size of a full pack, both for tobacco counted in grams and for used packs that were weighed but not marked as opened. The size now comes from Larder only if it is one, else from what you entered at the tobacco.
