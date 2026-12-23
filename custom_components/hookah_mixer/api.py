@@ -127,6 +127,7 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
         "areas": store.larder_areas(),
         "selected": [a for a in store.areas if a in known],
         "low_g": store.low_g,
+        "pack_g": store.pack_g,
         "features": sorted(store.larder.features) if active and store.larder else [],
         "new": sum(1 for t in tobaccos if t["from_larder"]),
         "no_grams": [t["id"] for t in tobaccos if active and t["owned"] and t["stock_g"] is None],
@@ -823,6 +824,7 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("use_larder"): bool,
         vol.Optional("areas"): vol.All([str], vol.Length(max=200)),
         vol.Optional("low_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=1000)),
+        vol.Optional("pack_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=5000)),
     }
 )
 @websocket_api.require_admin
@@ -834,6 +836,8 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
         store.set_source(msg.get("use_larder"), msg.get("areas"))
     if "low_g" in msg:
         store.set_low(msg["low_g"])
+    if "pack_g" in msg:
+        store.set_pack(msg["pack_g"])
     await async_refresh(hass, store, force=True)
     connection.send_result(msg["id"], {})
 

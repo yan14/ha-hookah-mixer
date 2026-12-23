@@ -31,6 +31,11 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", text.casefold().translate(_UMLAUTS))
 
 
+# contents tobacco is sold in; a weighed pack that is close to none of them has already been used
+PACK_SIZES = (20, 25, 30, 40, 50, 65, 100, 125, 150, 200, 250, 500, 1000)
+SIZE_TOLERANCE = 0.02
+
+
 @dataclass(frozen=True)
 class LarderContainer:
     """One pack (or container) in an area; every value Larder does not know (or is too old for) is ``None``."""
@@ -55,6 +60,21 @@ class LarderContainer:
     filled_at: str = ""  # ISO date
     use_by: bool = False  # ``best_before`` is a use-by date
     image: str = ""
+    net_source: str = ""  # where the content comes from: amount, entered, calculated, own, package
+
+    @property
+    def size_g(self) -> float | None:
+        """The content of a full pack, or None when Larder only tells what is in it now.
+
+        A pack counted in grams has its rest as the content. A closed pack that was weighed may be a used one nobody
+        marked as opened: then its content only counts as the size if tobacco is sold like that.
+        """
+        size = self.pack_g or (None if self.net_source == "amount" else self.net_g)
+        if not size or self.opened or self.net_source not in ("entered", "calculated"):
+            return size or None
+        if size >= 200 or any(abs(size - usual) <= usual * SIZE_TOLERANCE for usual in PACK_SIZES):
+            return size
+        return None
 
 
 @dataclass(frozen=True)
@@ -199,6 +219,10 @@ def _image(value: Any) -> str:
     return text if len(text) <= 500 and re.match(r"https://|/(?!/)", text) else ""
 
 
+def _net_source(raw: Any) -> str:
+    return str(raw.get("net") or "") if isinstance(raw, Mapping) else ""
+
+
 def _containers(raw: Any) -> tuple[LarderContainer, ...]:
     """The packs of an area (Larder 7.13; weights since 7.15, day of opening and price since 7.15.1)."""
     out = []
@@ -228,6 +252,7 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
                 filled_at=_iso_day(c.get("filled_at")),
                 use_by=c.get("use_by") is True,
                 image=_image(c.get("image")),
+                net_source=_net_source(c.get("weights_source")),
             )
         )
     return tuple(out)

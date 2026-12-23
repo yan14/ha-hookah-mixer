@@ -70,7 +70,7 @@ const TEXT = {
     dev_hmd: "HMD", dev_chimney: "Kamin", dev_foil: "Alufolie", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Mehrloch", head_xkah: "Xkah", head_other: "Andere",
     dSetup: "Setup", dDevice: "Aufbau", dHead: "Kopf", dHeadDesc: "Beschreibung des Kopfs (z. B. Xkah pro)", dStart: "Anrauchen", dSmoke: "Rauchen", dCoalsF: "Kohlen (z. B. 2x 27, 1x 26)", dLayout: "Anordnung (z. B. Micky Maus)", dMinF: "Minuten", dDeg: "°C", dStepAdd: "Stufe hinzufügen", dStepDel: "Stufe entfernen",
     opBtn: "Angebrochen", opToday: "heute geöffnet", opHint: "Heute geöffnet: merkt das Datum (in Larder, sonst hier).", opAskLarder: "Eine Packung von „{n}“ in Larder als heute geöffnet markieren?", opAskOwn: "„{n}“ als heute geöffnet merken?", opDone: "als geöffnet vermerkt", opAlready: "Es ist schon eine Packung offen, nichts geändert.", opOwn: "Datum hier in Mixmaker gemerkt.",
-    hist_opened: "Geöffnet", hist_taken: "Aus Larder entnommen", hist_undone: "Entnahme rückgängig gemacht", hist_put_away: "In Larder eingeräumt", low: "fast leer", lowSet: "Fast leer unter", leftG: "noch {g} g übrig", fillL: "Füllstand",
+    hist_opened: "Geöffnet", hist_taken: "Aus Larder entnommen", hist_undone: "Entnahme rückgängig gemacht", hist_put_away: "In Larder eingeräumt", low: "fast leer", lowSet: "Fast leer unter", packSet: "Übliche Packungsgröße", packHint: "Gilt für die Ringe im Regal, wenn die Größe einer Packung nicht bekannt ist. Beim Tabak kannst du sie genau eintragen.", leftG: "noch {g} g übrig", fillL: "Füllstand",
     pkTitle: "Packungen in Larder", pkTare: "leer", pkNet: "Inhalt", pkGross: "gesamt", pkOpen: "offen seit {d}", pkOpenNo: "offen", pkBest: "haltbar bis", fromLarder: "aus Larder", src_receipt: "Kassenbon", src_own: "eigener Preis", src_openprices: "Open Prices",
     tkStrict: "Nur wenn alles reicht", tkStrictHint: "Fehlt von einem Tabak etwas, wird gar nichts abgebucht.", tkNothing: "Nichts abgebucht, es reicht nicht für alle Tabake", tkCanUndo: "Du kannst das danach rückgängig machen.", tkBooked: "Abgebucht am {d}: {g} g", tkUndo: "Rückgängig", tkUndoAsk: "Diese Mengen in Larder zurückbuchen?", tkUndone: "In Larder zurückgebucht",
     daAsk: "Dieser Mix wurde am {d} aus Larder abgebucht ({g} g). Was soll passieren?", daUndo: "Zurückbuchen und verwerfen", daOnly: "Nur verwerfen", daUndoErr: "Der Mix bleibt, weil Larder nicht alles zurückbuchen konnte", pkUseBy: "zu verbrauchen bis", pkFilled: "eingeräumt am",
@@ -90,7 +90,7 @@ const TEXT = {
     scanPick: "QR-Code einlesen", scanLive: "Mit Kamera scannen", scanHint: "Halte die Kamera auf den QR-Code.", scanNone: "Auf dem Bild habe ich keinen QR-Code gefunden. Geh näher heran oder nimm ein schärferes Bild.", scanOther: "Das ist kein QR-Code von Mixmaker.", scanCam: "Die Kamera lässt sich hier nicht öffnen. Nimm stattdessen „QR-Code einlesen“ und mach ein Foto.", scanBusy: "Ich lese das Bild ...",
     mxTitle: "Mix benennen", ofTen: "von 10", q_top: "passt super", q_good: "passt gut", q_ok: "geht so", q_bad: "passt kaum", yourMix: "Dein Mix", again: "Neu mischen",
     amountEdit: "Menge und Köpfe ändern", shareOf: "Anteil", whyTitle: "Warum das passt", optsTitle: "Auswahl und Wünsche", pickList: "Tabak aussuchen", startTitle: "Was soll es heute sein?", startHint: "Wähle unten einen Tabak oder lass dir einen Mix vorschlagen.",
-    shelfCount: "{n} Tabake im Regal", shelfLow: "{n} fast leer", shelfNone: "Noch kein Tabak im Regal", qk_own: "Im Regal", qk_open: "Offen", qk_low: "Fast leer", ringHint: "Füllstand deiner Packungen", ringNoSize: "Packungsgröße unbekannt", haveIt: "Habe ich",
+    shelfCount: "{n} Tabake im Regal", shelfLow: "{n} fast leer", shelfNone: "Noch kein Tabak im Regal", qk_own: "Im Regal", qk_open: "Offen", qk_low: "Fast leer", ringHint: "Füllstand deiner Packungen", ringGuess: "Packungsgröße unbekannt, {n} g angenommen", haveIt: "Habe ich",
     moreView: "Mixer-Ansicht", viewIntro: "So sieht dein Mix im Mixer aus. Die Regler sind in beiden Ansichten gleich.", view_smoke: "Rauch", viewDesc_smoke: "Die Farben der Aromen als Rauch im Hintergrund, die Bewertung groß daneben.", view_bowl: "Kopf", viewDesc_bowl: "Der Tabakkopf von oben, jede Sorte ein Stück davon.", viewErr: "Das konnte nicht gespeichert werden.", mixCount: "{n} gespeichert",
     tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
     profilesIntro: "Köpfe und Pods mit Gramm pro Stück und üblicher Anzahl. Im Mixer wählst du ein Profil und die Gramm werden eingetragen.",
@@ -222,7 +222,7 @@ const TEXT = {
     dev_hmd: "HMD", dev_chimney: "Chimney", dev_foil: "Aluminium foil", dev_ehmd: "E-HMD", head_phunnel: "Phunnel", head_vortex: "Vortex", head_multi: "Multi-hole", head_xkah: "Xkah", head_other: "Other",
     dSetup: "Setup", dDevice: "Heat setup", dHead: "Bowl", dHeadDesc: "Bowl description (e.g. Xkah pro)", dStart: "Heat-up", dSmoke: "Smoking", dCoalsF: "Coals (e.g. 2x 27, 1x 26)", dLayout: "Layout (e.g. Mickey Mouse)", dMinF: "Minutes", dDeg: "°C", dStepAdd: "Add step", dStepDel: "Remove step",
     opBtn: "Opened", opToday: "opened today", opHint: "Opened today: notes the date (in Larder, else here).", opAskLarder: "Mark one pack of “{n}” as opened today in Larder?", opAskOwn: "Note “{n}” as opened today?", opDone: "noted as opened", opAlready: "A pack is already open, nothing changed.", opOwn: "Date noted here in Mixmaker.",
-    hist_opened: "Opened", hist_taken: "Taken out in Larder", hist_undone: "Taking out undone", hist_put_away: "Put away in Larder", low: "almost empty", lowSet: "Almost empty below", leftG: "{g} g left", fillL: "Fill level",
+    hist_opened: "Opened", hist_taken: "Taken out in Larder", hist_undone: "Taking out undone", hist_put_away: "Put away in Larder", low: "almost empty", lowSet: "Almost empty below", packSet: "Usual pack size", packHint: "Used for the rings on the shelf when the size of a pack is not known. You can enter the exact size at the tobacco.", leftG: "{g} g left", fillL: "Fill level",
     pkTitle: "Packs in Larder", pkTare: "empty", pkNet: "content", pkGross: "total", pkOpen: "open since {d}", pkOpenNo: "open", pkBest: "best before", fromLarder: "from Larder", src_receipt: "receipt", src_own: "own price", src_openprices: "Open Prices",
     tkStrict: "Only if there is enough", tkStrictHint: "If any tobacco is short, nothing is deducted at all.", tkNothing: "Nothing deducted, there is not enough of every tobacco", tkCanUndo: "You can undo this afterwards.", tkBooked: "Deducted on {d}: {g} g", tkUndo: "Undo", tkUndoAsk: "Put these amounts back in Larder?", tkUndone: "Put back in Larder",
     daAsk: "This mix was deducted in Larder on {d} ({g} g). What should happen?", daUndo: "Put back and discard", daOnly: "Only discard", daUndoErr: "The mix stays because Larder could not put everything back", pkUseBy: "use by", pkFilled: "put away on",
@@ -242,7 +242,7 @@ const TEXT = {
     scanPick: "Read QR code", scanLive: "Scan with camera", scanHint: "Point the camera at the QR code.", scanNone: "I found no QR code in this picture. Go closer or take a sharper picture.", scanOther: "This is not a QR code of Mixmaker.", scanCam: "The camera cannot be opened here. Use \"Read QR code\" instead and take a photo.", scanBusy: "Reading the picture ...",
     mxTitle: "Name this mix", ofTen: "out of 10", q_top: "great match", q_good: "good match", q_ok: "so-so", q_bad: "hardly fits", yourMix: "Your mix", again: "Mix again",
     amountEdit: "Change amount and bowls", shareOf: "Share", whyTitle: "Why it fits", optsTitle: "Selection and wishes", pickList: "Choose a tobacco", startTitle: "What will it be today?", startHint: "Pick a tobacco below or let the mixer suggest something.",
-    shelfCount: "{n} tobaccos on the shelf", shelfLow: "{n} almost empty", shelfNone: "No tobacco on the shelf yet", qk_own: "On the shelf", qk_open: "Open", qk_low: "Almost empty", ringHint: "Fill level of your packs", ringNoSize: "Pack size unknown", haveIt: "I have it",
+    shelfCount: "{n} tobaccos on the shelf", shelfLow: "{n} almost empty", shelfNone: "No tobacco on the shelf yet", qk_own: "On the shelf", qk_open: "Open", qk_low: "Almost empty", ringHint: "Fill level of your packs", ringGuess: "Pack size unknown, {n} g assumed", haveIt: "I have it",
     moreView: "Mixer view", viewIntro: "How your mix looks in the mixer. The sliders are the same in both views.", view_smoke: "Smoke", viewDesc_smoke: "The colours of the flavours as smoke in the background, with the big score next to it.", view_bowl: "Bowl", viewDesc_bowl: "The bowl from above, one piece for every tobacco.", viewErr: "That could not be saved.", mixCount: "{n} saved",
     tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
     profilesIntro: "Heads and pods with grams per piece and the usual count. In the mixer you pick a profile and the grams are filled in.",
@@ -1287,6 +1287,10 @@ class HookahMixerPanel extends HTMLElement {
       const v = Math.max(1, Math.min(1000, Number(t.value) || 20));
       this._ws("set_source", { low_g: v }).then(() => this._load());
     }
+    else if (t.id === "packg") {
+      const v = Math.max(1, Math.min(5000, Number(t.value) || 200));
+      this._ws("set_source", { pack_g: v }).then(() => this._load());
+    }
     else if (t.id === "bkfile") this._bkFile(t.files?.[0]);
     else if (t.id === "tpldir") { s.td.direction = t.value; }
     else if (t.dataset.a === "tplrole") { s.td.slots[Number(t.dataset.i)].role = t.value; this._render(); }
@@ -1470,7 +1474,7 @@ class HookahMixerPanel extends HTMLElement {
     return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
         <label class="muted"><input type="checkbox" id="usel" ${L.enabled ? "checked" : ""}> ${esc(t.srcLarder)}</label></div>
       <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}
-      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label>${Object.values(this._s.data.products || {}).some((p) => p.min_g || p.min_packs) ? `<p class="muted" style="margin:4px 0 0">${esc(t.minHint)}</p>` : ""}` : ""}</div>`;
+      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label><label class="muted" style="display:block;margin-top:8px">${esc(t.packSet)} <input type="number" id="packg" min="1" max="5000" step="1" style="width:70px" value="${esc(L.pack_g)}"> ${esc(t.g)}</label><p class="muted" style="margin:4px 0 0">${esc(t.packHint)}</p>${Object.values(this._s.data.products || {}).some((p) => p.min_g || p.min_packs) ? `<p class="muted" style="margin:4px 0 0">${esc(t.minHint)}</p>` : ""}` : ""}</div>`;
   }
 
   async _setOwned(ids, owned) {
@@ -3015,22 +3019,22 @@ class HookahMixerPanel extends HTMLElement {
 
   // how full the open pack is; whole packs do not count, so two full ones are full
   _fill(x) {
-    const size = this._extra(x.id).pack_g;
+    const size = this._extra(x.id).pack_g || this._s.data.larder.pack_g;
     if (x.stock_g == null || !size) return null;
     return x.stock_g <= 0 ? 0 : x.stock_g / (size * Math.ceil(x.stock_g / size - 1e-6));
   }
 
   _shelfCard(x, fromLarder) {
     const s = this._s, t = this._t, open = s.cardOpen === x.id, low = this._isLow(x), days = x.owned ? this._daysOpen(x.id) : null;
-    const known = fromLarder && x.owned && x.stock_g != null, fill = known ? this._fill(x) : null;
+    const known = fromLarder && x.owned && x.stock_g != null, fill = known ? this._fill(x) : null, guess = known && !this._extra(x.id).pack_g ? t.ringGuess.replace("{n}", this._num(this._s.data.larder.pack_g, 0)) : "";
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
     const line = low ? `<small class="low">${esc(t.low)}</small>` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
-    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) : ""}${this._chips(x.notes)}
+    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}
         <div class="row" style="margin-top:10px;justify-content:center">
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
         ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}${this._jump(x.id, true)}</div></div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
-      <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? (fill == null ? t.ringNoSize : t.ringHint) : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
+      <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
         <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${line}</button>
       ${fromLarder ? "" : `<label class="have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.haveIt)}</label>`}${acts}</div>`;
   }

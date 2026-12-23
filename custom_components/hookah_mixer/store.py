@@ -68,6 +68,7 @@ MAX_GUESTS = 30
 MAX_GUEST_NAME = 40
 MAX_VARIANTS = 9  # with the same tobaccos, next to the original
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
+DEFAULT_PACK_G = 200.0  # a full pack when nobody knows its size (only for the rings on the shelf)
 MIXER_VIEWS = ("smoke", "bowl")  # how the panel draws a mix
 
 
@@ -126,6 +127,7 @@ class HookahStore:
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.low_g = DEFAULT_LOW_G
+        self.pack_g = DEFAULT_PACK_G
         self.mixer_view = MIXER_VIEWS[0]  # how the panel draws a mix
         self.todo_list = ""  # to-do list for the shopping, when Larder cannot do it
         self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
@@ -254,7 +256,7 @@ class HookahStore:
         """Read user data (from the storage or a backup file); whatever is unusable is dropped."""
         owned, eans = data.get("owned"), data.get("eans")
         settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
-        areas, low = settings.get("areas"), settings.get("low_g")
+        areas, low, pack = settings.get("areas"), settings.get("low_g"), settings.get("pack_g")
         todo, view = str(settings.get("todo_list") or ""), settings.get("mixer_view")
         return {
             "owned": sorted({str(i) for i in owned}) if isinstance(owned, list) else [],
@@ -271,6 +273,7 @@ class HookahStore:
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
+                "pack_g": float(pack) if _number(pack) and 1 <= pack <= 5000 else DEFAULT_PACK_G,
                 "todo_list": todo if todo.startswith("todo.") else "",
                 "mixer_view": view if view in MIXER_VIEWS else MIXER_VIEWS[0],
                 "avoid": list(clean_wishes(settings.get("avoid"))),
@@ -288,6 +291,7 @@ class HookahStore:
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
+        self.pack_g = data["settings"]["pack_g"]
         self.todo_list = data["settings"]["todo_list"]
         self.mixer_view = data["settings"]["mixer_view"]
 
@@ -308,6 +312,7 @@ class HookahStore:
                 "use_larder": self.use_larder,
                 "areas": self.areas,
                 "low_g": self.low_g,
+                "pack_g": self.pack_g,
                 "todo_list": self.todo_list,
                 "mixer_view": self.mixer_view,
                 "avoid": self.avoid,
@@ -578,7 +583,7 @@ class HookahStore:
                         "gross_g": c.gross_g,
                         "left_g": c.left_g,
                         "fill": c.fill,
-                        "pack_g": c.pack_g or c.net_g,
+                        "pack_g": c.size_g,
                         "filled_at": c.filled_at,
                         "use_by": c.use_by,
                         "image": c.image,
@@ -607,7 +612,7 @@ class HookahStore:
             sized = priced if priced and priced["pack_g"] else next((p for p in packs if p["pack_g"]), None)
             if sized:
                 found["pack_g"] = sized["pack_g"]
-            elif tid in infos and infos[tid].pack_g:
+            elif tid in infos and infos[tid].pack_g and infos[tid].pack_g not in self._only_rests(tid):
                 found["pack_g"] = infos[tid].pack_g
             if found:
                 entry = {**out.get(tid, {}), **found, "larder": sorted(found)}
@@ -615,6 +620,11 @@ class HookahStore:
                     entry.update({k: priced[k] for k in ("price_source", "store") if priced[k]})
                 out[tid] = entry
         return out
+
+    def _only_rests(self, tobacco_id_: str) -> set[float]:
+        """Pack sizes from Larder that are only what is left; it also reports them for the whole product."""
+        packs = [c for line in self._lines.get(tobacco_id_, ()) for _, c in line.containers()]
+        return {c.pack_g for c in packs if c.pack_g and c.size_g is None}
 
     def infos(self) -> dict[str, LarderInfo]:
         """What Larder knows per tobacco as a product: minimum stock, prices (7.16). Call after ``tobaccos``."""
@@ -684,6 +694,11 @@ class HookahStore:
     def set_low(self, grams: float) -> None:
         """From which amount on a tobacco counts as almost empty."""
         self.low_g = round(float(grams), 1)
+        self._save()
+
+    def set_pack(self, grams: float) -> None:
+        """How much a full pack holds when neither Larder nor the user says it."""
+        self.pack_g = round(float(grams), 1)
         self._save()
 
     def set_daily(self, daily: dict[str, Any]) -> None:
