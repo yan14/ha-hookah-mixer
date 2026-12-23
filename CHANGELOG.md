@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 - 2026-12-23
+
+Block B11 "Guests and variations".
+
+- Leave out flavours (#57): "Not today" in the mixer excludes flavours or whole families until midnight, "More → Guests and dislikes" excludes them for good. This counts for mix and match, templates, suggestions, stand-ins, the mix of the day and the action `hookah_mixer.generate_mix`, which also takes `without`. A tobacco you choose yourself may still go in; Mixmaker mentions it.
+- Guests (#58): a name with liked and disliked flavours. Tap who is there, disliked flavours are left out and liked ones preferred. The names are in the backup, but never in shared mixes, QR codes or exported lists.
+- Variations (#59): make a second version of a saved mix with other shares or another tobacco. Both have their own stars, name, note and diary. "Compare" shows them side by side with the differences and the winner.
+- Card for your own dashboards (#60): the mix of the day or the last mix with tobaccos, shares and grams, and a button that opens it in the mixer. Pick "Mixmaker" when you add a card, nothing has to be registered.
+- The sensors "Mix of the day" and "Last mix" also list the flavours (`notes`) of every tobacco.
+- For developers: new admin commands `hookah_mixer/set_avoid`, `guest_save`, `guest_delete` and `mix_variant`; `suggest`, `mix_and_match` and `substitutes` take `without` and `guests`; `mix_save` and `take_grams` take `key`. The key of a variation with the same tobaccos ends with `#` and a number.
+
 ## 1.1.0 - 2026-12-23
 
 Block B12 "Online demo".
