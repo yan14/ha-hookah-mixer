@@ -61,20 +61,26 @@ class LarderContainer:
     use_by: bool = False  # ``best_before`` is a use-by date
     image: str = ""
     net_source: str = ""  # where the content comes from: amount, entered, calculated, own, package
+    full_source: str = ""  # the same for the full pack of tobacco counted in grams (7.23.1), also: start
 
     @property
     def size_g(self) -> float | None:
-        """The content of a full pack, or None when Larder only tells what is in it now.
+        """The content of a full pack, or None when it is only known what is in it now.
 
-        A pack counted in grams has its rest as the content. A closed pack that was weighed may be a used one nobody
-        marked as opened: then its content only counts as the size if tobacco is sold like that.
+        Larder says it in ``pack_grams`` (7.23.1), but a pack that was already used by then has its rest as the first
+        amount, and a closed pack that was weighed may be a used one nobody marked as opened. Such a value only counts
+        if tobacco is sold like that.
         """
-        size = self.pack_g or (None if self.net_source == "amount" else self.net_g)
-        if not size or self.opened or self.net_source not in ("entered", "calculated"):
-            return size or None
-        if size >= 200 or any(abs(size - usual) <= usual * SIZE_TOLERANCE for usual in PACK_SIZES):
-            return size
-        return None
+        if self.net_source == "amount":
+            size = self.pack_g
+            sure = self.full_source not in ("", "start") or (not self.full_source and size != self.net_g)
+        else:
+            size = self.pack_g or self.net_g
+            sure = self.opened or self.net_source not in ("entered", "calculated")
+        if not size:
+            return None
+        usual = size >= 200 or any(abs(size - x) <= x * SIZE_TOLERANCE for x in PACK_SIZES)
+        return size if sure or usual else None
 
 
 @dataclass(frozen=True)
@@ -253,6 +259,7 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
                 use_by=c.get("use_by") is True,
                 image=_image(c.get("image")),
                 net_source=_net_source(c.get("weights_source")),
+                full_source=_net_source(c.get("full_source")),
             )
         )
     return tuple(out)

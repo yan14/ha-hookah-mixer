@@ -7,6 +7,30 @@ def weighed(name: str, grams: float, source: str, **extra):
     return pack(name, grams=grams, net_grams=grams, weights_source={"net": source}, **extra)
 
 
+def counted(now: float, size: float | None = None, source: str = "", **extra):
+    """A pack counted in grams as Larder 7.23.1 reports it."""
+    full = {"full_net_grams": size, "full_source": {"net": source}} if source else {}
+    return pack("x", grams=now, net_grams=now, weights_source={"net": "amount"}, **full, **extra)
+
+
+async def test_larder_7231(hass, hass_ws_client, ready) -> None:  # noqa: F811
+    packs = {
+        "Started": (counted(147.5, 200, "start", pack_grams=200), 200),
+        "Sized": (counted(20, 75, "package", pack_grams=75), 75),  # Larder knows it, so an unusual size counts
+        "Open": (counted(60, opened=True), None),  # no pack_grams: not known
+        "Used": (counted(18.8, pack_grams=18.8), None),  # used before the update, nobody marked it as opened
+        "Later": (counted(8.8, 18.8, "start", pack_grams=18.8), None),  # the same after the next bowl
+    }
+    lines = []
+    for name, (p, _) in packs.items():
+        line = product("Aino", name, p["grams"], p)
+        lines.append({**line, **({"pack_grams": p["pack_grams"]} if "pack_grams" in p else {})})
+    FakeLarder(hass, lines)
+    data = (await call(await hass_ws_client(hass), "state"))["result"]["pack_data"]
+    for name, (_, size) in packs.items():
+        assert data.get(f"aino-{name.lower()}", {}).get("pack_g") == size, name
+
+
 async def test_a_rest_is_never_the_pack_size(hass, hass_ws_client, ready) -> None:  # noqa: F811
     rest = product("Aino", "Weighed", 69.6, weighed("w", 69.6, "calculated", pack_grams=69.6, price=30.0))
     rest["pack_grams"] = 69.6  # Larder reports it for the product as well
