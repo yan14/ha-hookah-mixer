@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-23
+
+- Fixed: the rings on the shelf were full although little was left. Mixmaker took what Larder reports as the current content for the size of a full pack, both for tobacco counted in grams and for used packs that were weighed but not marked as opened. The size now comes from Larder only if it is one, else from what you entered at the tobacco.
+- If nobody knows the size, the ring assumes the usual pack size. It is 200 g and can be changed under "Shelf source". The opened card says when a size is assumed.
+- Fixed: the price per gram and the cost in the statistics used the same wrong size. Without a known size they are left out instead of guessed.
+
 ## 1.2.0 - 2026-12-23
 
 Block B11 "Guests and variations".
