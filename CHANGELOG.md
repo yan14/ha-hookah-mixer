@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 - 2026-12-23
+
+Block B14 "User test" (#65): a new user without knowledge of the code tried everything, and these are the small findings. The bigger ones are #71 to #78.
+
+- The QR code of a mix has the Mixmaker logo in the middle. Every picture is read again before it is shown; if that fails, it comes without the logo.
+- Nothing is deleted by accident: "Discard mix" and the bin in "My mixes" ask when a mix has a name, stars, a note or a diary, and "Only close it here" keeps it. Deleting an own tobacco or a profile asks as well.
+- Fixed: after changing a field the next one lost its focus, and what you typed there was gone (bowls, profiles, price and pack size).
+- Fixed: the dashboard card was sometimes not found by Home Assistant ("Custom element not found").
+- Fixed: "Cancel" in the tobacco editor kept a changed price or pack size. Both are now saved with "Save".
+- Fixed: with several rounds a mix was saved and shared with the amount of the first one only.
+- If nothing fits, the reason stands at the button: what is left out, which guests and template count, and which tobacco is held fixed.
+- Without Larder there is no error message any more.
+- "Data missing" also lists tobaccos without flavours and says when everything is complete.
+- Sharing says that the name and the note are in the text and the code. The share card closes when you go to another page or mix, and an import says that it worked.
+- Usable with the keyboard throughout: flavour chips, places and the heart.
+- An opened shelf card stays in view, "Edit" and "Open" start at the top, better contrast of placeholders, larger stars, numbers with a comma in German, singular forms, clearer import messages.
+- README: "The first five minutes", and corrected texts about saving, sharing and the shopping list.
+
 ## 1.2.4 - 2026-12-23
 
 - Fixed: when two tobaccos in Larder had the same barcode by mistake, one of them was shown and counted as the other, and that stayed so after the barcode was corrected. A barcode only decides now if the other tobacco is not there under its own name, a barcode on two tobaccos is not remembered, and a corrected one is forgotten. Nothing has to be reset.
