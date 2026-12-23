@@ -595,7 +595,8 @@ class HookahStore:
     def pack_data(self) -> dict[str, dict[str, Any]]:
         """Opened date, price and pack size that count: Larder's values first, else the own ones.
 
-        ``larder`` names the fields that came from Larder, so the dashboard can show them read-only.
+        ``larder`` names the fields that came from Larder, so the dashboard can show them read-only. ``rest_g`` is a
+        pack size from Larder that does not count because it is only what is left.
         """
         out: dict[str, dict[str, Any]] = {tid: dict(e) for tid, e in self.extras.items()}
         infos = self.infos()
@@ -607,15 +608,21 @@ class HookahStore:
             elif self.larder_can("grams") and not any(p["opened"] for p in packs):
                 found["opened"] = ""  # Larder knows that all packs are closed: an old own date does not count
             priced = next((p for p in packs if p["price"]), None)
+            history = [p for p in infos[tid].price_history if p.price] if tid in infos else []
             if priced:
                 found["price"] = priced["price"]
+            elif history and not out.get(tid, {}).get("price"):
+                found["price"] = history[-1].price  # the packs have none, but it was bought before
             sized = priced if priced and priced["pack_g"] else next((p for p in packs if p["pack_g"]), None)
             if sized:
                 found["pack_g"] = sized["pack_g"]
             elif tid in infos and infos[tid].pack_g and infos[tid].pack_g not in self._only_rests(tid):
                 found["pack_g"] = infos[tid].pack_g
-            if found:
+            rests = self._only_rests(tid) if "pack_g" not in found and not out.get(tid, {}).get("pack_g") else None
+            if found or rests:
                 entry = {**out.get(tid, {}), **found, "larder": sorted(found)}
+                if rests:
+                    entry["rest_g"] = max(rests)
                 if priced:
                     entry.update({k: priced[k] for k in ("price_source", "store") if priced[k]})
                 out[tid] = entry

@@ -682,6 +682,7 @@ def _note_booking(
     costs = []
     for b in booked:
         price, size = ((data.get(b["id"]) or {}).get(k) for k in ("price", "pack_g"))
+        size = size or store.pack_g
         if b["grams"] > 0:
             costs.append(b["grams"] / size * price if price and size else None)
     if key not in store.mixes:
@@ -1293,6 +1294,7 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             store.infos(),
             dt_util.get_default_time_zone(),
             cutoff=now - timedelta(days=days) if days else None,
+            usual_g=store.pack_g,
         )
     connection.send_result(msg["id"], stats)
 

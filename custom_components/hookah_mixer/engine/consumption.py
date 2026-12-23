@@ -141,8 +141,11 @@ def summarize_history(
     *,
     cutoff: datetime | None = None,
     limit: int = 8,
+    usual_g: float | None = None,
 ) -> dict[str, Any]:
     """Grams and costs per month, per tobacco and per mix.
+
+    ``usual_g`` is the pack size for the cost when a tobacco has none; ``assumed`` in the answer says it was used.
 
     ``tobacco_of`` maps (product, brand) to a tobacco id, ``packs`` holds price and pack size per tobacco.
     """
@@ -150,7 +153,7 @@ def summarize_history(
     months: dict[str, _Sum] = {}
     tobaccos: dict[tuple[str, str, str], _Sum] = {}
     mixes: dict[str, dict[str, Any]] = {}
-    thrown, unknown = 0.0, 0
+    thrown, unknown, assumed = 0.0, 0, False
     for b in sorted(bookings, key=lambda x: x.when):
         if cutoff is not None and b.when < cutoff:
             continue
@@ -169,7 +172,9 @@ def summarize_history(
             continue
         local = b.when.astimezone(zone)
         price = price_on(local.date(), infos.get(tid), data.get("price"))
-        cost = grams / pack_g * price if price and pack_g else None
+        size = pack_g or usual_g
+        cost = grams / size * price if price and size else None
+        assumed = assumed or (cost is not None and not pack_g)
         total.add(grams, cost)
         months.setdefault(local.strftime("%Y-%m"), _Sum()).add(grams, cost)
         tobaccos.setdefault((tid, "", "") if tid else ("", *name), _Sum()).add(grams, cost)
@@ -183,6 +188,7 @@ def summarize_history(
         "total": total.json(),
         "thrown_g": round(thrown, 1),
         "without_grams": unknown,
+        "assumed": assumed,
         "months": _month_rows(months),
         "tobaccos": [
             {"id": tid, "label": f"{brand} {product}".strip(), **s.json()}

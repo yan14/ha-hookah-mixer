@@ -57,3 +57,18 @@ async def test_a_rest_is_never_the_pack_size(hass, hass_ws_client, ready) -> Non
     own = data["pack_data"]["aino-weighed"]
     assert own["pack_g"] == 250 and "pack_g" not in own["larder"] and data["larder"]["pack_g"] == 100
     assert not (await call(client, "set_source", pack_g=0))["success"]
+
+
+async def test_prices_and_why_one_is_missing(hass, hass_ws_client, ready) -> None:  # noqa: F811
+    before = product("Aino", "Before", 60, counted(60, opened=True))
+    before["price_history"] = [{"price": 18.0, "day": "2026-01-01"}, {"price": 21.0, "day": "2026-06-01"}]
+    used = product("Aino", "Used", 18.8, counted(18.8, pack_grams=18.8, price=20.0))
+    FakeLarder(hass, [before, used, product("Aino", "Nothing", 50, counted(50, opened=True))])
+    client = await hass_ws_client(hass)
+    data = (await call(client, "state"))["result"]["pack_data"]
+    assert data["aino-before"]["price"] == 21 and "rest_g" not in data["aino-before"]  # paid before
+    assert (data["aino-used"]["price"], data["aino-used"]["rest_g"]) == (20, 18.8)  # says why the size is unknown
+    assert "aino-nothing" not in data
+    await call(client, "extra_save", tobacco_id="aino-used", pack_g=100)
+    data = (await call(client, "state"))["result"]["pack_data"]
+    assert data["aino-used"]["pack_g"] == 100 and "rest_g" not in data["aino-used"]

@@ -140,6 +140,9 @@ def test_history_adds_up() -> None:
     assert [(t["id"], t["grams"], t["cost"]) for t in result["tobaccos"]] == [("s", 252.0, 25.2), ("n", 8.0, None)]
     (mix,) = result["mixes"]
     assert (mix["name"], mix["count"], mix["grams"]) == ("Evening", 2, 30.0)  # two evenings, not three bookings
+    assert result["assumed"] is False
+    guessed = summarize_history(bookings, tobacco_of, {"s": {"price": 20.0}, "n": {}}, {}, UTC, usual_g=200)
+    assert guessed["assumed"] is True and guessed["total"]["cost"]
     recent = summarize_history(bookings, tobacco_of, packs, {}, UTC, cutoff=NOW - timedelta(days=30))
     assert recent["total"]["grams"] == 30 and recent["thrown_g"] == 50
 
