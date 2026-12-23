@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4 - 2026-12-23
+
+- Fixed: when two tobaccos in Larder had the same barcode by mistake, one of them was shown and counted as the other, and that stayed so after the barcode was corrected. A barcode only decides now if the other tobacco is not there under its own name, a barcode on two tobaccos is not remembered, and a corrected one is forgotten. Nothing has to be reset.
+- A tobacco is also recognised when its brand is part of the product name in Larder ("Ocean Iced Fuzz").
+
 ## 1.2.3 - 2026-12-23
 
 - The shelf shows the price per pack on every card. An opened card adds the pack size, the price per gram and the shop, and says why a pack size is not known, for example because Larder only reports what is left.
