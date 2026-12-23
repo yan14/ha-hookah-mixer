@@ -467,6 +467,10 @@ class HookahStore:
         """True while the shelf comes from Larder (switched on and Larder answered)."""
         return self.use_larder and self.larder is not None and self.larder.ok
 
+    def larder_missing(self) -> str:
+        """Why there is no Larder: ``missing`` = not installed, ``unavailable`` = installed, but no answer."""
+        return "unavailable" if self.larder is None or self.larder.installed else "missing"
+
     def larder_can(self, feature: str) -> bool:
         """True when the connected Larder offers ``open`` or ``grams`` (see ``engine.larder.stock_features``)."""
         return self.larder_active() and self.larder is not None and feature in self.larder.features

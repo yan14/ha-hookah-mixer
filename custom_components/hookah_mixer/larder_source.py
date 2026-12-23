@@ -36,6 +36,7 @@ class LarderSnapshot:
     """What Larder answered last."""
 
     ok: bool = False
+    installed: bool = True
     items: list[LarderItem] = field(default_factory=list)
     fetched: float = 0.0
     features: frozenset[str] = frozenset()  # see engine.larder.stock_features
@@ -46,7 +47,8 @@ class LarderSnapshot:
 async def async_read_larder(hass: HomeAssistant) -> LarderSnapshot:
     """Ask Larder for its stock; ``ok`` is False if that is not possible."""
     if not hass.services.has_service(LARDER_DOMAIN, SERVICE):
-        return LarderSnapshot(fetched=time.monotonic())
+        installed = bool(hass.config_entries.async_entries(LARDER_DOMAIN))
+        return LarderSnapshot(installed=installed, fetched=time.monotonic())
     try:
         response = await hass.services.async_call(LARDER_DOMAIN, SERVICE, {}, blocking=True, return_response=True)
     except HomeAssistantError as err:

@@ -4,9 +4,9 @@ const TEXT = {
   de: {
     title: "Mixmaker", menu: "Menü", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
     mxNote: "Notiz, z. B. nächstes Mal weniger Minze", mxSearch: "Mixe durchsuchen …",
-    mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine gespeicherten Mixe. Drücke bei einem Mix auf „Gemixt“ oder bewerte ihn.",
+    mxFav: "Favorit", mxOpen: "Öffnen", mxDelete: "Löschen", mxOnlyFav: "Nur Favoriten", mxEmpty: "Noch keine gespeicherten Mixe. Lass dir im Mixer einen Mix machen oder gib einem Mix Sterne oder einen Namen.",
     mxHint: "Gute Bewertungen machen die Tabake und Paare eines Mixes etwas wahrscheinlicher, schlechte etwas unwahrscheinlicher. Mix and Match und die Vorschläge berücksichtigen das.",
-    mxUsed: "mal gemixt", mxMixed: "Gemixt", mxMixedDone: "Gemixt ✓", mxDiscard: "Mix verwerfen", mxDiscardHint: "Löscht den gespeicherten Mix. Nur der Grundtabak bleibt in der Auswahl.", mxMixedHint: "Speichert den Mix unter „Meine Mixe“. Ohne Speichern bleibt er nicht erhalten.", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
+    mxUsed: "mal gemixt", tob1: "1 Tabak im Regal", res1: "1 Treffer", unk1: "1 unbekannter Tabak wird als eigener Tabak ohne Aromen angelegt (nicht im Regal).", there1: "1 davon steht schon im Regal.", used1: "1 mal gemixt", mxMixed: "Gemixt", mxMixedDone: "Gemixt ✓", mxDiscard: "Mix verwerfen", mxDiscardHint: "Löscht den gespeicherten Mix. Nur der Grundtabak bleibt in der Auswahl.", mxMixedHint: "Speichert den Mix unter „Meine Mixe“. Ohne Speichern bleibt er nicht erhalten.", mxGone: "nicht mehr vorhanden", pkByRating: "Bewertung",
     pickFirst: "Wähle einen Tabak, dann siehst du, was dazu passt.",
     search: "Suchen …", selected: "Auswahl", clear: "Leeren",
     srcPlaces: "Wo liegt es", srcUpTo: "bis zu", srcPlaceHint: "Diese Larder-Version nennt bei einem Fach nur die Menge des ganzen Bereichs. „Bis zu“ heißt deshalb: Obergrenze.",
@@ -31,7 +31,7 @@ const TEXT = {
     prStores: "Preise je Laden", prBest: "am günstigsten", prHistory: "Preisverlauf",
     buyLow: "Geht zur Neige", buyLowHint: "Unter dem Mindestbestand oder unter deiner Grenze für fast leer.",
     realTitle: "Wirklich geraucht", realHint: "Aus den Entnahmen in Larder, bis zu zwei Jahre zurück. Weggeworfenes zählt nicht mit. Kosten mit dem Preis, der damals galt, sonst mit dem heutigen.", realNone: "In diesem Zeitraum wurde in Larder nichts entnommen.",
-    realMonths: "Je Monat", realTob: "Meistgeraucht", realMixes: "Meistgerauchte Mixe", realMixHint: "Zählt Mixe, die du mit Mixmaker ab 0.19.0 in Larder abgebucht hast.", realThrown: "{g} g weggeworfen.", realNoG: "{n} Entnahmen ohne bekanntes Gewicht fehlen hier.", realPartly: "Bei Beträgen mit „ab“ fehlt für einen Teil der Preis.", costFrom: "ab",
+    realMonths: "Je Monat", realTob: "Meistgeraucht", realMixes: "Meistgerauchte Mixe", realMixHint: "Zählt Mixe, die du über Mixmaker in Larder abgebucht hast.", realThrown: "{g} g weggeworfen.", realNoG: "{n} Entnahmen ohne bekanntes Gewicht fehlen hier.", realPartly: "Bei Beträgen mit „ab“ fehlt für einen Teil der Preis.", costFrom: "ab",
     expHint: "Alle Sorten als Datei für den Import in einem anderen Mixmaker, ohne Bestand, Preise und Mixe", expDone: "{n} Tabake exportiert. In der Datei stehen nur die Sorten, nicht dein Bestand. Gib sie bitte nur privat weiter.", expErr: "Der Export hat nicht geklappt",
     useUp: "Aufbrauchen", useUpHint: "Bevorzugt Tabak, der lange offen ist, bald abläuft oder nur noch für einen Kopf reicht. Passen muss er trotzdem.", useUpTitle: "Sollte bald weg",
     uu_expired: "seit {n} Tagen abgelaufen", uu_expires: "läuft in {n} Tagen ab", uu_today: "läuft heute ab", uu_open: "seit {n} Tagen offen", uu_last: "nur noch {n} g",
@@ -58,10 +58,10 @@ const TEXT = {
     bkAsk: "Wirklich alle jetzigen Daten durch das Backup ersetzen?", bkDone: "Backup eingespielt.", bkErr: "Das Einspielen hat nicht geklappt",
     bk_shelf: "Tabake im eigenen Regal", bk_custom: "Eigene Tabake", bk_overrides: "Geänderte Tabake", bk_mixes: "Gespeicherte Mixe", bk_diary: "Tagebucheinträge", bk_templates: "Eigene Vorlagen", bk_heads: "Köpfe und Pods", bk_extras: "Preise und Öffnungsdaten", bk_events: "Verlaufseinträge",
     moreStats: "Statistik", statsTitle: "Statistik", rng30d: "30 Tage", rngYear: "Jahr", rngAll: "Alles",
-    stTotals: "{m} Mixe, {c}× gemixt. Im Regal: {s} Tabake, davon {u} nicht gemixt.", stEmpty: "Noch nichts zu zählen. Speichere Mixe mit „Gemixt“.",
+    stTotals: "{m} Mixe, {c}× gemixt. Im Regal: {s} Tabake, davon {u} nicht gemixt.", stEmpty: "Noch nichts zu zählen. Sobald du Mixe machst, steht hier mehr.",
     stMost: "Am häufigsten gemixt", stUnused: "Im Regal, aber nicht gemixt", stBest: "Beste Mixe", stBrands: "Lieblingsmarken", stUsedUp: "Zuletzt verbraucht", stAdded: "Zuletzt hinzugefügt",
     histTitle: "Verlauf", histNone: "Noch keine Einträge.", hist_added: "Ins Regal gelegt", hist_removed: "Aus dem Regal genommen", hist_used_up: "Verbraucht", hist_stock_in: "Im Larder-Bestand aufgetaucht", hist_stock_out: "Aus dem Larder-Bestand verschwunden",
-    shShare: "Teilen", shTitle: "Mix teilen", shCopyText: "Text kopieren", shCopyCode: "Code kopieren", shDownload: "Als Datei", shCopied: "Kopiert.", shClose: "Schließen", shHint: "Im Code stehen nur Tabaknamen, Anteile und Gramm, nichts von deinem Bestand.",
+    shShare: "Teilen", shTitle: "Mix teilen", shCopyText: "Text kopieren", shCopyCode: "Code kopieren", shDownload: "Als Datei", shCopied: "Kopiert.", shClose: "Schließen", shHint: "Text und Code enthalten Name, Notiz, Tabake, Anteile und Gramm, nichts von deinem Bestand.",
     shImportTitle: "Mix einlesen", shImportHint: "Füge einen geteilten Text oder Code ein oder wähle eine Datei.", shRead: "Einlesen", shFile: "Datei wählen", shSave: "Mix speichern", shSaveAdd: "Speichern und unbekannte Tabake anlegen",
     shUnknown: "{n} unbekannte Tabake werden als eigene Tabake ohne Aromen angelegt (nicht im Regal).", shKnown: "bekannt", shNew: "neu", shBad: "Das ist kein gültiger Mixmaker-Code.", shDone: "Mix gespeichert.", shErr: "Fehler",
     tobMixes: "Meine Mixe mit diesem Tabak", mixFilter: "Nach Tabak filtern", mixFilterPick: "Tabak wählen …", mixFilterClear: "Filter aufheben",
@@ -73,12 +73,12 @@ const TEXT = {
     hist_opened: "Geöffnet", hist_taken: "Aus Larder entnommen", hist_undone: "Entnahme rückgängig gemacht", hist_put_away: "In Larder eingeräumt", low: "fast leer", lowSet: "Fast leer unter", packSet: "Übliche Packungsgröße", packHint: "Gilt für die Ringe im Regal und die Kosten, wenn die Größe einer Packung nicht bekannt ist. Beim Tabak kannst du sie genau eintragen.", leftG: "noch {g} g übrig", fillL: "Füllstand",
     pkTitle: "Packungen in Larder", pkTare: "leer", pkNet: "Inhalt", pkGross: "gesamt", pkOpen: "offen seit {d}", pkOpenNo: "offen", pkBest: "haltbar bis", fromLarder: "aus Larder", src_receipt: "Kassenbon", src_own: "eigener Preis", src_openprices: "Open Prices",
     tkStrict: "Nur wenn alles reicht", tkStrictHint: "Fehlt von einem Tabak etwas, wird gar nichts abgebucht.", tkNothing: "Nichts abgebucht, es reicht nicht für alle Tabake", tkCanUndo: "Du kannst das danach rückgängig machen.", tkBooked: "Abgebucht am {d}: {g} g", tkUndo: "Rückgängig", tkUndoAsk: "Diese Mengen in Larder zurückbuchen?", tkUndone: "In Larder zurückgebucht",
-    daAsk: "Dieser Mix wurde am {d} aus Larder abgebucht ({g} g). Was soll passieren?", daUndo: "Zurückbuchen und verwerfen", daOnly: "Nur verwerfen", daUndoErr: "Der Mix bleibt, weil Larder nicht alles zurückbuchen konnte", pkUseBy: "zu verbrauchen bis", pkFilled: "eingeräumt am",
+    daAsk: "Dieser Mix wurde am {d} aus Larder abgebucht ({g} g). Was soll passieren?", daKeepAsk: "„{x}“ ist gespeichert, mit allem, was du dazu eingetragen hast. Was soll passieren?", daClose: "Nur hier schließen", daDelete: "Ganz löschen", mxDelAsk: "„{x}“ mit Sternen, Notiz und Tagebuch löschen? Das lässt sich nicht rückgängig machen.", delAsk: "„{x}“ löschen? Das lässt sich nicht rückgängig machen.", resetAsk: "Deine Änderungen an „{x}“ verwerfen?", daUndo: "Zurückbuchen und verwerfen", daOnly: "Nur verwerfen", daUndoErr: "Der Mix bleibt, weil Larder nicht alles zurückbuchen konnte", pkUseBy: "zu verbrauchen bis", pkFilled: "eingeräumt am",
     tkBtn: "Aus Larder abbuchen", tkHint: "Zieht die Gramm dieses Mixes vom Bestand in Larder ab. Passiert nie automatisch.", tkAsk: "Diese Mengen aus Larder abbuchen?", tkAgain: "Dieser Mix wurde gerade schon abgebucht. Wirklich noch einmal?", tkNoUndo: "Das lässt sich hier nicht rückgängig machen.", tkDone: "Aus Larder abgebucht", tkShort: "fehlten", tkOld: "Zum Abbuchen braucht es Larder 7.15.1 oder neuer.",
     moreBack: "Mehr", moreGroupEval: "Auswertung", moreGroupSetup: "Einrichtung", moreIntro: "Weitere Bereiche von Mixmaker.",
     moreGuests: "Gäste und Abneigungen", wishToday: "Heute ohne", wishAdd: "Aroma ausschließen ...", wishAll: "{x} (alle)", wishDel: "{x} entfernen", wishWho: "Wer ist da?", wishNever: "Nie im Mix", wishEdit: "Ändern", guestNone: "Gäste anlegen",
     neverHint: "Diese Aromen nimmt der Mixer nie, auch nicht beim Mix des Tages. Wählst du einen Tabak selbst aus, darf er trotzdem hinein.", neverAdd: "Aroma nie verwenden ...", guestsTitle: "Gäste", guestsHint: "Lege an, was deine Gäste mögen und was nicht. Im Mixer tippst du an, wer da ist. Die Namen bleiben in deinem Home Assistant.", guestNew: "Gast anlegen", guestName: "Name", guestLikes: "Mag gern", guestDislikes: "Mag nicht", guestAddLike: "Aroma, das gefällt ...", guestAddDislike: "Aroma, das nicht gefällt ...", guestDelQ: "{x} löschen?", guestEmpty: "Noch keine Vorlieben eingetragen", guestErr: "Der Gast konnte nicht gespeichert werden. Der Name darf nicht leer sein und nicht doppelt vorkommen.",
-    likesIt: "mag {x}", wLiked: "{x} freut sich über {n}.", wDisliked: "{x} mag das nicht so gern ({n}).", wUnwanted: "Eigentlich nicht gewünscht ({n}).", matchNoneW: "Mit diesen Wünschen passt gerade nichts zusammen. Nimm einen Ausschluss heraus oder wähle weniger Sorten.",
+    likesIt: "mag {x}", wLiked: "{x} freut sich über {n}.", wDisliked: "{x} mag das nicht so gern ({n}).", wUnwanted: "Eigentlich nicht gewünscht ({n}).", matchNow: "Gerade gilt", wishNot: "ohne {x}", matchNoneW: "Mit diesen Wünschen passt gerade nichts zusammen. Nimm einen Ausschluss heraus oder wähle weniger Sorten.",
     varTry: "Variante ausprobieren", varOf: "Variante von {x}", varHint: "Ändere die Regler oder tausche einen Tabak. Der ursprüngliche Mix bleibt, wie er ist.", varSave: "Variante speichern", varSame: "Ändere zuerst etwas, sonst ist es derselbe Mix.", varExists: "Diese Variante gibt es schon, oder es sind zu viele.", varName: "{x}, Variante {n}", varNameless: "Variante {n}", varCmp: "Vergleichen", varBack: "Meine Mixe", varOrig: "Original", varNew: "neu", varWin: "Gewinner", varTie: "Gleichstand", varRate: "Bewerte beide, dann siehst du hier den Gewinner.", varLast: "Zuletzt notiert", bk_guests: "Gäste",
     moreKinds: "Tabaksorten", kindsHint: "Alle Sorten, die Mixmaker kennt. Hier legst du neue an, änderst sie und gibst die Liste weiter. Was du zu Hause hast, steht im Regal.", kindNew: "Neue Sorte", kindImp: "Sorten importieren", kindExp: "Sorten exportieren", kindsCount: "{n} Sorten",
     putBtn: "Tabak ins Regal legen", putTitle: "Welchen Tabak hast du gekauft?", putHint: "Suche nach Name, Marke oder Aroma und tippe auf „Ins Regal“.", putGo: "Ins Regal", putThere: "Im Regal", putDone: "{x} liegt jetzt im Regal.", putNone: "Diese Sorte kennt Mixmaker noch nicht.", putMissing: "Nicht dabei?", putNew: "Als neue Sorte anlegen", putClose: "Fertig",
@@ -90,7 +90,7 @@ const TEXT = {
     scanPick: "QR-Code einlesen", scanLive: "Mit Kamera scannen", scanHint: "Halte die Kamera auf den QR-Code.", scanNone: "Auf dem Bild habe ich keinen QR-Code gefunden. Geh näher heran oder nimm ein schärferes Bild.", scanOther: "Das ist kein QR-Code von Mixmaker.", scanCam: "Die Kamera lässt sich hier nicht öffnen. Nimm stattdessen „QR-Code einlesen“ und mach ein Foto.", scanBusy: "Ich lese das Bild ...",
     mxTitle: "Mix benennen", ofTen: "von 10", q_top: "passt super", q_good: "passt gut", q_ok: "geht so", q_bad: "passt kaum", yourMix: "Dein Mix", again: "Neu mischen",
     amountEdit: "Menge und Köpfe ändern", shareOf: "Anteil", whyTitle: "Warum das passt", optsTitle: "Auswahl und Wünsche", pickList: "Tabak aussuchen", startTitle: "Was soll es heute sein?", startHint: "Wähle unten einen Tabak oder lass dir einen Mix vorschlagen.",
-    shelfCount: "{n} Tabake im Regal", shelfLow: "{n} fast leer", shelfNone: "Noch kein Tabak im Regal", qk_own: "Im Regal", qk_open: "Offen", qk_low: "Fast leer", qk_lacks: "Angaben fehlen", ringHint: "Füllstand deiner Packungen", ringGuess: "Packungsgröße unbekannt, {n} g angenommen", haveIt: "Habe ich",
+    shelfCount: "{n} Tabake im Regal", shelfLow: "{n} fast leer", shelfNone: "Noch kein Tabak im Regal", qk_own: "Im Regal", qk_open: "Offen", qk_low: "Fast leer", qk_lacks: "Angaben fehlen", lacksNone: "Alles vollständig, hier fehlt nichts mehr.", noAroma: "Aromen fehlen", nameNeeded: "Bitte gib einen Namen ein.", packBad: "Datum, Preis oder Gramm je Packung stimmen nicht. Es wurde nichts gespeichert.", headDelAsk: "Profil „{x}“ löschen?", matchFixed: "Fest dabei ist {x}.", shelfFirst: "Dein Regal ist noch leer. Lege zuerst unter „Regal“ ein paar Tabake hinein.", rated1: "1 bewerteter Mix", skipped: "{n} aus der Datei sind dort nicht als vorhanden markiert und bleiben weg.", ringHint: "Füllstand deiner Packungen", ringGuess: "Packungsgröße unbekannt, {n} g angenommen", haveIt: "Habe ich",
     moreView: "Mixer-Ansicht", viewIntro: "So sieht dein Mix im Mixer aus. Die Regler sind in beiden Ansichten gleich.", view_smoke: "Rauch", viewDesc_smoke: "Die Farben der Aromen als Rauch im Hintergrund, die Bewertung groß daneben.", view_bowl: "Kopf", viewDesc_bowl: "Der Tabakkopf von oben, jede Sorte ein Stück davon.", viewErr: "Das konnte nicht gespeichert werden.", mixCount: "{n} gespeichert",
     tabMore: "Mehr", moreProfiles: "Profile", profilesTitle: "Profile",
     profilesIntro: "Köpfe und Pods mit Gramm pro Stück und üblicher Anzahl. Im Mixer wählst du ein Profil und die Gramm werden eingetragen.",
@@ -98,7 +98,7 @@ const TEXT = {
     tasteHint: "Aus deinen bewerteten Mixen: drei Sterne sind neutral, ein Favorit ohne Sterne zählt wie fünf.",
     tasteFew: "Bewerte ein paar Mixe, dann zeigt sich hier dein Geschmack.", tasteRated: "bewertete Mixe",
     subMissing: "fehlt im Regal", subFind: "Ersatz suchen", subNone: "Kein passender Ersatz im Regal.", subSwap: "Tauschen",
-    subFit: "Passung", subSim: "Ähnlichkeit", subOpened: "Mit Ersatz geöffnet. Speichere ihn als neuen Mix, wenn er dir gefällt.",
+    subFit: "Passung", subSim: "Ähnlichkeit", subOpened: "Mit Ersatz geöffnet. Gib ihm Sterne oder einen Namen, dann ist er gespeichert.",
     headCustom: "Eigene Menge", headCount: "Anzahl", headManage: "Köpfe und Pods", headsTitle: "Köpfe und Pods",
     headsHint: "Gramm pro Stück und wie viele du meist nutzt. Zwei gleiche Pods ergeben zum Beispiel einen Mix in doppelter Menge.",
     headsNone: "Noch kein Profil. Lege zum Beispiel einen Pod mit 12 g an.", headNew: "Neues Profil", headName: "Name",
@@ -109,7 +109,7 @@ const TEXT = {
     shelfHint: "Hier steht, was du zu Hause hast. Lege oben den ersten Tabak ins Regal.",
     have: "Habe ich", markAll: "Alle angezeigten ins Regal", markNone: "Alle angezeigten aus dem Regal",
     brand: "Marke", name: "Sorte", notes: "Noten", base: "Tabakbasis", save: "Speichern", cancel: "Abbrechen",
-    reset: "Zurücksetzen", del: "Löschen", edit: "Bearbeiten", own: "eigener Eintrag", noNotes: "keine Noten",
+    reset: "Zurücksetzen", del: "Löschen", edit: "Bearbeiten", own: "eigener Eintrag", noNotes: "Aromen unbekannt",
     errorLoad: "Daten konnten nicht geladen werden.", notesMissing: "Ohne Noten kann ich nicht bewerten.",
     base_virginia: "Virginia", base_dark: "Dark Blend", base_honey: "Honey Blend", base_other: "Sonstige", base_: "unbekannt",
     fam_citrus: "Zitrus", fam_berry: "Beeren", fam_stone_fruit: "Steinobst", fam_tropical: "Tropisch",
@@ -120,7 +120,7 @@ const TEXT = {
     r_classic: "Klassiker", r_cooling_lift: "Kühle hebt die Frucht", r_sweet_tart_balance: "süß und spritzig",
     r_creamy_sweet: "cremig und süß", r_warm_spice: "warme Würze", r_floral_accent: "blumiger Akzent",
     r_good_match: "passt gut", r_okay: "geht in Ordnung", r_weak: "eher schwach", r_clash: "beißt sich",
-    r_neutral: "Noten unbekannt", r_same_family: "ähnlicher Geschmack",
+    r_neutral: "Aromen unbekannt", r_same_family: "ähnlicher Geschmack",
     w_duplicate: "Ein Tabak ist doppelt gewählt.", w_clash: "Zwei Sorten beißen sich.",
     w_two_coolants: "Zwei Kühl-Sorten: wird schnell zu viel Menthol.",
     w_one_sided: "Alle Sorten gehen in dieselbe Richtung: wirkt einseitig.",
@@ -134,7 +134,7 @@ const TEXT = {
     w_too_sharp: "Zu scharf: es fehlt etwas Süßes oder Rundes als Gegengewicht.",
     w_base_mix: "Dark Blend neben hellem Tabak: der dunkle überdeckt leicht den Rest.",
     srcTitle: "Quelle des Regals", srcLarder: "Bestand aus Larder lesen", srcAreas: "Bereiche", srcAll: "Alle",
-    srcOk: "Larder verbunden", srcOff: "Eigenes Regal", srcUnavailable: "Larder nicht erreichbar, es gilt das eigene Regal.",
+    srcOk: "Larder verbunden", srcOff: "Eigenes Regal", srcMissing: "Du führst dein Regal hier selbst. Mit der Integration Larder liest Mixmaker deinen Bestand von dort.", srcUnavailable: "Larder nicht erreichbar, es gilt das eigene Regal.",
     srcNew: "ohne Noten (aus Larder)", srcNewHint: "Neue Tabake aus Larder haben noch keine Noten. Tippe auf „Bearbeiten“, um welche zu vergeben.",
     srcNoGrams: "In Larder ist keine Grammzahl hinterlegt für", srcNoGramsTail: "– die Mengenprüfung entfällt dort.",
     srcHint: "Mit mehreren Bereichen zählt die Summe. Nichts wird in Larder verändert.",
@@ -148,7 +148,7 @@ const TEXT = {
     impNew: "Neu", impChanged: "Geändert", impSame: "Unverändert (nichts zu tun)", impApply: "Übernehmen",
     impAll: "Alle", impNone: "Keine", impUnknown: "nicht erkannt", impBase: "Tabakart",
     impNoNotes: "ohne erkannte Noten", impMore: "Mehr anzeigen", impDone: "Import fertig",
-    impAdded: "neu", impUpdated: "geändert", impBad: "Die Datei kann ich nicht lesen (JSON, CSV oder XML).",
+    impAdded: "neu", impUpdated: "geändert", impBad: "Darin finde ich keine Tabake. Die Datei (CSV, JSON oder XML) braucht mindestens eine Spalte oder ein Feld „name“, dazu am besten „brand“ und „aromas“.",
     impHint: "Bei geänderten Einträgen ersetzen die Noten aus der Datei deine bisherigen (grün ist neu, rot fällt weg). Es wird nie ein Tabak gelöscht. Ohne Haken ändert sich nichts.",
     impNewHint: "Neue Tabake landen nicht im Regal. Dort markierst du, was du hast.",
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
@@ -156,9 +156,9 @@ const TEXT = {
   en: {
     title: "Mixmaker", menu: "Menu", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
     mxNote: "Note, e.g. less mint next time", mxSearch: "Search mixes …",
-    mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No saved mixes yet. Press “Mixed” on a mix or rate it.",
+    mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No saved mixes yet. Let the mixer make one, or give a mix stars or a name.",
     mxHint: "Good ratings make the tobaccos and pairs of a mix a bit more likely, bad ratings a bit less likely. Mix and match and the suggestions take this into account.",
-    mxUsed: "times mixed", mxMixed: "Mixed", mxMixedDone: "Mixed ✓", mxDiscard: "Discard mix", mxDiscardHint: "Deletes the saved mix. Only the base tobacco stays in the selection.", mxMixedHint: "Saves the mix under “My mixes”. Without saving it is not kept.", mxGone: "no longer available", pkByRating: "Rating",
+    mxUsed: "times mixed", tob1: "1 tobacco on the shelf", res1: "1 result", unk1: "1 unknown tobacco will be added as an own tobacco without flavours (not on your shelf).", there1: "1 of them is on the shelf already.", used1: "mixed once", mxMixed: "Mixed", mxMixedDone: "Mixed ✓", mxDiscard: "Discard mix", mxDiscardHint: "Deletes the saved mix. Only the base tobacco stays in the selection.", mxMixedHint: "Saves the mix under “My mixes”. Without saving it is not kept.", mxGone: "no longer available", pkByRating: "Rating",
     pickFirst: "Pick a tobacco to see what goes with it.",
     search: "Search …", selected: "Selection", clear: "Clear",
     srcPlaces: "Where is it", srcUpTo: "up to", srcPlaceHint: "For a compartment this Larder version only gives the amount of the whole area, so \"up to\" means an upper limit.",
@@ -183,7 +183,7 @@ const TEXT = {
     prStores: "Prices per shop", prBest: "cheapest", prHistory: "Price history",
     buyLow: "Running low", buyLowHint: "Below the minimum stock or below your limit for almost empty.",
     realTitle: "Really smoked", realHint: "From what was taken out in Larder, up to two years back. Thrown away tobacco does not count. Costs use the price of that day, else the one of today.", realNone: "Nothing was taken out in Larder in this time.",
-    realMonths: "Per month", realTob: "Most smoked", realMixes: "Most smoked mixes", realMixHint: "Counts mixes you deducted in Larder with Mixmaker 0.19.0 or newer.", realThrown: "{g} g thrown away.", realNoG: "{n} bookings without a known weight are missing here.", realPartly: "Amounts with “from” lack the price for a part.", costFrom: "from",
+    realMonths: "Per month", realTob: "Most smoked", realMixes: "Most smoked mixes", realMixHint: "Counts mixes you deducted in Larder with Mixmaker.", realThrown: "{g} g thrown away.", realNoG: "{n} bookings without a known weight are missing here.", realPartly: "Amounts with “from” lack the price for a part.", costFrom: "from",
     expHint: "All tobaccos as a file for the import of another Mixmaker, without stock, prices and mixes", expDone: "{n} tobaccos exported. The file holds the tobaccos only, not your stock. Please pass it on privately only.", expErr: "The export did not work",
     useUp: "Use up", useUpHint: "Prefers tobacco that has been open for long, expires soon or is only enough for one more bowl. It still has to fit.", useUpTitle: "Should go soon",
     uu_expired: "expired {n} days ago", uu_expires: "expires in {n} days", uu_today: "expires today", uu_open: "open for {n} days", uu_last: "only {n} g left",
@@ -210,10 +210,10 @@ const TEXT = {
     bkAsk: "Really replace all current data by the backup?", bkDone: "Backup restored.", bkErr: "Restoring did not work",
     bk_shelf: "Tobaccos on the own shelf", bk_custom: "Own tobaccos", bk_overrides: "Changed tobaccos", bk_mixes: "Saved mixes", bk_diary: "Diary entries", bk_templates: "Own templates", bk_heads: "Heads and pods", bk_extras: "Prices and opening dates", bk_events: "History entries",
     moreStats: "Statistics", statsTitle: "Statistics", rng30d: "30 days", rngYear: "Year", rngAll: "All time",
-    stTotals: "{m} mixes, mixed {c}×. On your shelf: {s} tobaccos, {u} of them not mixed.", stEmpty: "Nothing to count yet. Save mixes with “Mixed”.",
+    stTotals: "{m} mixes, mixed {c}×. On your shelf: {s} tobaccos, {u} of them not mixed.", stEmpty: "Nothing to count yet. There is more here as soon as you make mixes.",
     stMost: "Mixed most often", stUnused: "On the shelf but not mixed", stBest: "Best mixes", stBrands: "Favourite brands", stUsedUp: "Used up lately", stAdded: "Added lately",
     histTitle: "History", histNone: "No entries yet.", hist_added: "Put on the shelf", hist_removed: "Taken off the shelf", hist_used_up: "Used up", hist_stock_in: "Appeared in the Larder stock", hist_stock_out: "Gone from the Larder stock",
-    shShare: "Share", shTitle: "Share mix", shCopyText: "Copy text", shCopyCode: "Copy code", shDownload: "As file", shCopied: "Copied.", shClose: "Close", shHint: "The code holds only tobacco names, shares and grams, nothing about your stock.",
+    shShare: "Share", shTitle: "Share mix", shCopyText: "Copy text", shCopyCode: "Copy code", shDownload: "As file", shCopied: "Copied.", shClose: "Close", shHint: "Text and code hold the name, the note, tobaccos, shares and grams, nothing about your stock.",
     shImportTitle: "Read a mix", shImportHint: "Paste a shared text or code, or pick a file.", shRead: "Read", shFile: "Pick a file", shSave: "Save mix", shSaveAdd: "Save and add unknown tobaccos",
     shUnknown: "{n} unknown tobaccos will be added as own tobaccos without notes (not on your shelf).", shKnown: "known", shNew: "new", shBad: "That is not a valid Mixmaker code.", shDone: "Mix saved.", shErr: "Error",
     tobMixes: "My mixes with this tobacco", mixFilter: "Filter by tobacco", mixFilterPick: "Pick a tobacco …", mixFilterClear: "Clear filter",
@@ -225,12 +225,12 @@ const TEXT = {
     hist_opened: "Opened", hist_taken: "Taken out in Larder", hist_undone: "Taking out undone", hist_put_away: "Put away in Larder", low: "almost empty", lowSet: "Almost empty below", packSet: "Usual pack size", packHint: "Used for the rings on the shelf and the cost when the size of a pack is not known. You can enter the exact size at the tobacco.", leftG: "{g} g left", fillL: "Fill level",
     pkTitle: "Packs in Larder", pkTare: "empty", pkNet: "content", pkGross: "total", pkOpen: "open since {d}", pkOpenNo: "open", pkBest: "best before", fromLarder: "from Larder", src_receipt: "receipt", src_own: "own price", src_openprices: "Open Prices",
     tkStrict: "Only if there is enough", tkStrictHint: "If any tobacco is short, nothing is deducted at all.", tkNothing: "Nothing deducted, there is not enough of every tobacco", tkCanUndo: "You can undo this afterwards.", tkBooked: "Deducted on {d}: {g} g", tkUndo: "Undo", tkUndoAsk: "Put these amounts back in Larder?", tkUndone: "Put back in Larder",
-    daAsk: "This mix was deducted in Larder on {d} ({g} g). What should happen?", daUndo: "Put back and discard", daOnly: "Only discard", daUndoErr: "The mix stays because Larder could not put everything back", pkUseBy: "use by", pkFilled: "put away on",
+    daAsk: "This mix was deducted in Larder on {d} ({g} g). What should happen?", daKeepAsk: "“{x}” is saved, with everything you entered for it. What should happen?", daClose: "Only close it here", daDelete: "Delete it for good", mxDelAsk: "Delete “{x}” with its stars, note and diary? This cannot be undone.", delAsk: "Delete “{x}”? This cannot be undone.", resetAsk: "Drop your changes to “{x}”?", daUndo: "Put back and discard", daOnly: "Only discard", daUndoErr: "The mix stays because Larder could not put everything back", pkUseBy: "use by", pkFilled: "put away on",
     tkBtn: "Deduct in Larder", tkHint: "Deducts the grams of this mix from the stock in Larder. Never happens on its own.", tkAsk: "Deduct these amounts in Larder?", tkAgain: "This mix was deducted just now. Really deduct it again?", tkNoUndo: "This cannot be undone here.", tkDone: "Deducted in Larder", tkShort: "missing", tkOld: "Deducting needs Larder 7.15.1 or newer.",
     moreBack: "More", moreGroupEval: "Evaluation", moreGroupSetup: "Setup", moreIntro: "More areas of Mixmaker.",
     moreGuests: "Guests and dislikes", wishToday: "Not today", wishAdd: "Leave out a flavour ...", wishAll: "{x} (all)", wishDel: "Remove {x}", wishWho: "Who is there?", wishNever: "Never in a mix", wishEdit: "Change", guestNone: "Add guests",
     neverHint: "The mixer never takes these flavours, not for the mix of the day either. A tobacco you choose yourself may still go in.", neverAdd: "Never use a flavour ...", guestsTitle: "Guests", guestsHint: "Note what your guests like and what they do not. In the mixer you tap who is there. The names stay in your Home Assistant.", guestNew: "Add a guest", guestName: "Name", guestLikes: "Likes", guestDislikes: "Dislikes", guestAddLike: "A flavour they like ...", guestAddDislike: "A flavour they dislike ...", guestDelQ: "Delete {x}?", guestEmpty: "No preferences yet", guestErr: "The guest could not be saved. The name must not be empty or used twice.",
-    likesIt: "{x} likes it", wLiked: "{x} will enjoy {n}.", wDisliked: "{x} does not like this much ({n}).", wUnwanted: "Actually not wanted ({n}).", matchNoneW: "Nothing goes together with these wishes right now. Allow a flavour again or choose fewer tobaccos.",
+    likesIt: "{x} likes it", wLiked: "{x} will enjoy {n}.", wDisliked: "{x} does not like this much ({n}).", wUnwanted: "Actually not wanted ({n}).", matchNow: "What counts now", wishNot: "no {x}", matchNoneW: "Nothing goes together with these wishes right now. Allow a flavour again or choose fewer tobaccos.",
     varTry: "Try a variation", varOf: "Variation of {x}", varHint: "Move the sliders or swap a tobacco. The original mix stays as it is.", varSave: "Save variation", varSame: "Change something first, otherwise it is the same mix.", varExists: "This variation exists already, or there are too many.", varName: "{x}, variation {n}", varNameless: "Variation {n}", varCmp: "Compare", varBack: "My mixes", varOrig: "Original", varNew: "new", varWin: "Winner", varTie: "It is a tie", varRate: "Rate both and you see the winner here.", varLast: "Last note", bk_guests: "Guests",
     moreKinds: "Tobacco kinds", kindsHint: "Every tobacco Mixmaker knows. Add new ones here, change them and pass the list on. What you have at home is on the shelf.", kindNew: "New tobacco kind", kindImp: "Import kinds", kindExp: "Export kinds", kindsCount: "{n} kinds",
     putBtn: "Put tobacco on the shelf", putTitle: "Which tobacco did you buy?", putHint: "Search for a name, brand or flavour and tap \"On the shelf\".", putGo: "On the shelf", putThere: "On the shelf already", putDone: "{x} is on the shelf now.", putNone: "Mixmaker does not know this tobacco yet.", putMissing: "Not in the list?", putNew: "Create as a new kind", putClose: "Done",
@@ -242,7 +242,7 @@ const TEXT = {
     scanPick: "Read QR code", scanLive: "Scan with camera", scanHint: "Point the camera at the QR code.", scanNone: "I found no QR code in this picture. Go closer or take a sharper picture.", scanOther: "This is not a QR code of Mixmaker.", scanCam: "The camera cannot be opened here. Use \"Read QR code\" instead and take a photo.", scanBusy: "Reading the picture ...",
     mxTitle: "Name this mix", ofTen: "out of 10", q_top: "great match", q_good: "good match", q_ok: "so-so", q_bad: "hardly fits", yourMix: "Your mix", again: "Mix again",
     amountEdit: "Change amount and bowls", shareOf: "Share", whyTitle: "Why it fits", optsTitle: "Selection and wishes", pickList: "Choose a tobacco", startTitle: "What will it be today?", startHint: "Pick a tobacco below or let the mixer suggest something.",
-    shelfCount: "{n} tobaccos on the shelf", shelfLow: "{n} almost empty", shelfNone: "No tobacco on the shelf yet", qk_own: "On the shelf", qk_open: "Open", qk_low: "Almost empty", qk_lacks: "Data missing", ringHint: "Fill level of your packs", ringGuess: "Pack size unknown, {n} g assumed", haveIt: "I have it",
+    shelfCount: "{n} tobaccos on the shelf", shelfLow: "{n} almost empty", shelfNone: "No tobacco on the shelf yet", qk_own: "On the shelf", qk_open: "Open", qk_low: "Almost empty", qk_lacks: "Data missing", lacksNone: "Everything is complete, nothing is missing.", noAroma: "flavours missing", nameNeeded: "Please enter a name.", packBad: "Date, price or grams per pack are not right. Nothing was saved.", headDelAsk: "Delete the profile “{x}”?", matchFixed: "{x} is held fixed.", shelfFirst: "Your shelf is still empty. Put some tobaccos on it first, under “Shelf”.", rated1: "1 rated mix", skipped: "{n} in the file are marked as not in stock and are left out.", ringHint: "Fill level of your packs", ringGuess: "Pack size unknown, {n} g assumed", haveIt: "I have it",
     moreView: "Mixer view", viewIntro: "How your mix looks in the mixer. The sliders are the same in both views.", view_smoke: "Smoke", viewDesc_smoke: "The colours of the flavours as smoke in the background, with the big score next to it.", view_bowl: "Bowl", viewDesc_bowl: "The bowl from above, one piece for every tobacco.", viewErr: "That could not be saved.", mixCount: "{n} saved",
     tabMore: "More", moreProfiles: "Profiles", profilesTitle: "Profiles",
     profilesIntro: "Heads and pods with grams per piece and the usual count. In the mixer you pick a profile and the grams are filled in.",
@@ -250,7 +250,7 @@ const TEXT = {
     tasteHint: "From your rated mixes: three stars are neutral, a favourite without stars counts as five.",
     tasteFew: "Rate a few mixes and your taste shows up here.", tasteRated: "rated mixes",
     subMissing: "not on your shelf", subFind: "Find a stand-in", subNone: "No fitting stand-in on your shelf.", subSwap: "Swap",
-    subFit: "Fit", subSim: "Similarity", subOpened: "Opened with the stand-in. Save it as a new mix if you like it.",
+    subFit: "Fit", subSim: "Similarity", subOpened: "Opened with the stand-in. Give it stars or a name and it is saved.",
     headCustom: "Own amount", headCount: "Count", headManage: "Heads and pods", headsTitle: "Heads and pods",
     headsHint: "Grams per piece and how many you usually use. Two identical pods give a mix of double the amount, for example.",
     headsNone: "No profile yet. Add a pod with 12 g, for example.", headNew: "New profile", headName: "Name",
@@ -261,7 +261,7 @@ const TEXT = {
     shelfHint: "This is what you have at home. Put the first tobacco on the shelf with the button above.",
     have: "Own it", markAll: "Put all listed on the shelf", markNone: "Take all listed off the shelf",
     brand: "Brand", name: "Flavour", notes: "Notes", base: "Leaf base", save: "Save", cancel: "Cancel",
-    reset: "Reset", del: "Delete", edit: "Edit", own: "own entry", noNotes: "no notes",
+    reset: "Reset", del: "Delete", edit: "Edit", own: "own entry", noNotes: "flavours unknown",
     errorLoad: "Could not load data.", notesMissing: "Without notes I cannot rate it.",
     base_virginia: "Virginia", base_dark: "Dark blend", base_honey: "Honey blend", base_other: "Other", base_: "unknown",
     fam_citrus: "Citrus", fam_berry: "Berries", fam_stone_fruit: "Stone fruit", fam_tropical: "Tropical",
@@ -286,7 +286,7 @@ const TEXT = {
     w_too_sharp: "Too sharp: it lacks something sweet or round to balance it.",
     w_base_mix: "Dark blend next to a light leaf: the dark one easily covers the rest.",
     srcTitle: "Shelf source", srcLarder: "Read stock from Larder", srcAreas: "Areas", srcAll: "All",
-    srcOk: "Larder connected", srcOff: "Own shelf", srcUnavailable: "Larder is not reachable, your own shelf is used.",
+    srcOk: "Larder connected", srcOff: "Own shelf", srcMissing: "You keep your shelf here yourself. With the integration Larder, Mixmaker reads your stock from there.", srcUnavailable: "Larder is not reachable, your own shelf is used.",
     srcNew: "no notes yet (from Larder)", srcNewHint: "New tobaccos from Larder have no notes yet. Tap Edit to add some.",
     srcNoGrams: "Larder has no grams for", srcNoGramsTail: "– the stock check is skipped for it.",
     srcHint: "With several areas the amounts are added up. Nothing is changed in Larder.",
@@ -300,7 +300,7 @@ const TEXT = {
     impNew: "New", impChanged: "Changed", impSame: "Unchanged (nothing to do)", impApply: "Apply",
     impAll: "All", impNone: "None", impUnknown: "not recognised", impBase: "Leaf",
     impNoNotes: "no recognised notes", impMore: "Show more", impDone: "Import done",
-    impAdded: "new", impUpdated: "changed", impBad: "I cannot read this file (JSON, CSV or XML).",
+    impAdded: "new", impUpdated: "changed", impBad: "I find no tobaccos in it. The file (CSV, JSON or XML) needs at least a column or field “name”, and best “brand” and “aromas” as well.",
     impHint: "For changed entries the notes from the file replace your current ones (green is new, red drops out). No tobacco is ever deleted. Nothing changes without a tick.",
     impNewHint: "New tobaccos are not put on your shelf. Mark what you own there.",
     impLoading: "Comparing …", impEmptyChanged: "No changes to existing tobaccos.",
@@ -366,9 +366,29 @@ const qrLibs = {};
 const qrMaker = (base) => (qrLibs.make ||= import(`${base}/qr/qrcode.js`).then((m) => m.default).catch((err) => { delete qrLibs.make; throw err; }));
 const qrReader = (base) => (qrLibs.read ||= import(`${base}/qr/jsQR.js`).then(() => globalThis.jsQR).catch((err) => { delete qrLibs.read; throw err; }));
 
-// a picture to pass on: black on white in light and dark, with the lines of `title` below the code
-function qrPicture(make, text, title) {
-  const code = make(0, text.length > 700 ? "L" : "M");
+// how much of the code may be covered or dirty: more where the logo is in the middle, less for a very long text
+const qrLevel = (text, logo) => (text.length > 700 ? "L" : logo && text.length <= 300 ? "Q" : "M");
+// the logo covers this many modules (odd, so it sits exactly in the middle), about 4 % of the code
+const qrLogo = (n) => { const k = Math.round(n * 0.21); return k % 2 ? k : k + 1; };
+
+// the logo of Mixmaker: three colours that mix
+function drawLogo(ctx, x, y, size) {
+  const u = size / 256, circles = [["#B565C9", 102, 107], ["#3498DB", 154, 107], ["#3FB970", 128, 158]];
+  ctx.save();
+  ctx.fillStyle = "#1F2937";
+  ctx.beginPath();
+  ctx.moveTo(x + 56 * u, y);
+  for (const [ax, ay, bx, by] of [[256, 0, 256, 256], [256, 256, 0, 256], [0, 256, 0, 0], [0, 0, 256, 0]]) ctx.arcTo(x + ax * u, y + ay * u, x + bx * u, y + by * u, 56 * u);
+  ctx.closePath();
+  ctx.fill();
+  ctx.globalAlpha = 0.78;
+  for (const [color, cx, cy] of circles) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + cx * u, y + cy * u, 60 * u, 0, 2 * Math.PI); ctx.fill(); }
+  ctx.restore();
+}
+
+// a picture to pass on: black on white in light and dark, the logo in the middle and the lines of `title` below the code
+function qrPicture(make, text, title, logo = true) {
+  const code = make(0, qrLevel(text, logo));
   code.addData(text, "Byte");
   code.make();
   const n = code.getModuleCount(), px = Math.max(5, Math.floor(1000 / (n + 8))), size = px * (n + 8);
@@ -392,6 +412,13 @@ function qrPicture(make, text, title) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#000000";
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (code.isDark(y, x)) ctx.fillRect((x + 4) * px, (y + 4) * px, px, px);
+  if (logo) {
+    const k = qrLogo(n), at = (4 + (n - k) / 2) * px;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(at, at, k * px, k * px);
+    drawLogo(ctx, at + px * 0.6, at + px * 0.6, (k - 1.2) * px);
+    ctx.fillStyle = "#000000";
+  }
   ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -415,6 +442,8 @@ function qrText(read, source, width, height, sizes) {
 }
 
 // how full: `part` from 0 to 1, null when it is not known
+const attrEsc = (v) => String(v).replace(/["\\]/g, "\\$&");
+
 function ringSvg(color, part, size = 92, width = 11) {
   const rad = (size - width) / 2, u = 2 * Math.PI * rad, c = size / 2;
   const line = (col, extra = "") => `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" stroke="${col}" stroke-width="${width}" ${extra}/>`;
@@ -668,6 +697,8 @@ input[type=number] { width:76px; }
 .smoke { position:absolute; inset:-40px -40px 60px; filter:blur(38px); opacity:.72; } :host(.dark) .smoke { opacity:.5; }
 .mxtop { padding:10px 8px 14px; }
 input[type=text].titlein { width:100%; background:transparent; border:none; border-radius:12px; padding:2px 6px; margin:0 -6px; font-size:34px; line-height:1.15; font-weight:600; letter-spacing:-.6px; color:var(--mx-fg); text-overflow:ellipsis; }
+::placeholder { color:var(--mx-mute); opacity:1; }
+input[type=date] { font:inherit; min-height:40px; box-sizing:border-box; padding:4px 10px; border:none; border-radius:12px; background:var(--mx-soft); color:var(--mx-fg); color-scheme:light; } :host(.dark) input[type=date] { color-scheme:dark; }
 .titlein::placeholder { color:var(--mx-fg); opacity:.72; }
 .bigscore { display:flex; align-items:flex-end; gap:12px; margin:14px 0 8px; } .bigscore b { font-size:76px; line-height:.86; font-weight:300; letter-spacing:-3px; } .bigscore span { font-size:15px; line-height:1.25; } .bigscore strong { font-weight:600; font-size:17px; }
 .bowl { position:relative; width:236px; height:236px; margin:14px auto 8px; } .bowl text { font:600 13px Outfit, sans-serif; } .hub { position:absolute; inset:66px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
@@ -702,7 +733,8 @@ input[type=checkbox]:checked { border-color:var(--mx-btn); background:var(--mx-b
 input[type=checkbox]:focus-visible { outline:3px solid var(--mx-accent); outline-offset:2px; } input[type=checkbox]:disabled { opacity:.5; }
 .acts2 { margin:12px 0 4px; } .facts { margin-top:10px; }
 .quicks { margin:16px 0 12px; }
-.tcards { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin:12px 0; }
+.tcard, button, input, select, [role=button] { scroll-margin:70px 0 96px; }
+.tcards { grid-auto-flow:dense; display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px; margin:12px 0; }
 .tcard { background:var(--mx-card); border-radius:var(--mx-radius); display:flex; flex-direction:column; min-width:0; } .tcard.open { grid-column:1 / -1; }
 .tcard .face { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:14px 8px 12px; background:none; border:none; border-radius:var(--mx-radius); color:inherit; cursor:pointer; text-align:center; font-size:14px; }
 .tcard .face strong { font-size:17px; font-weight:600; margin-top:6px; overflow-wrap:anywhere; } .tcard .face > span:not(.ring), .tcard small { color:var(--mx-mute); font-size:13.5px; } .tcard small.low { color:var(--mx-low); font-weight:600; }
@@ -717,7 +749,7 @@ input[type=checkbox]:focus-visible { outline:3px solid var(--mx-accent); outline
 .vpic { flex:none; width:92px; height:92px; border-radius:20px; display:grid; place-items:center; } .vpic b { font-size:30px; font-weight:300; }
 .fam { margin-top:12px; font-size:12px; color:var(--secondary-text-color); }
 .err { color:var(--error-color); }
-.stars { display:inline-flex; } .stars .star { background:none; border:none; padding:4px 2px; cursor:pointer; color:var(--mx-mute); --mdc-icon-size:26px; line-height:0; border-radius:8px; }
+.stars { display:inline-flex; } .stars .star { background:none; border:none; padding:7px; cursor:pointer; color:var(--mx-mute); --mdc-icon-size:26px; line-height:0; border-radius:8px; }
 .stars .star.on { color:var(--mx-accent); }
 .heart { display:inline-flex; cursor:pointer; color:var(--mx-mute); --mdc-icon-size:26px; }
 .heart.on { color:var(--mx-low); }
@@ -760,7 +792,20 @@ class HookahMixerPanel extends HTMLElement {
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
-    this.shadowRoot.addEventListener("change", (e) => this._onChange(e));
+    this.shadowRoot.addEventListener("change", (e) => {
+      // leaving a field must not rebuild the page before the next field or button got the tap
+      e.target.kept = e.target.value;
+      this._hold = true;
+      try { this._onChange(e); } finally { this._hold = false; }
+    });
+    this.shadowRoot.addEventListener("mousedown", () => { this._downUntil = Date.now() + 500; });
+    this.shadowRoot.addEventListener("mouseup", () => { this._downUntil = 0; });
+    this.shadowRoot.addEventListener("keydown", (e) => {
+      const el = e.target;
+      if ((e.key !== "Enter" && e.key !== " ") || !el.matches?.("[data-a][role=button]")) return;
+      e.preventDefault();
+      el.click();
+    });
   }
 
   set hass(hass) {
@@ -972,7 +1017,7 @@ class HookahMixerPanel extends HTMLElement {
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
     if (a === "menu") this._toggleMenu();
     else if (a === "tab") {
-      s.tab = el.dataset.v; s.editing = null; s.imp = null; s.adding = false; s.cmp = ""; s.impMsg = ""; this._render(); window.scrollTo(0, 0);
+      s.sharing = null; s.tab = el.dataset.v; s.editing = null; s.imp = null; s.adding = false; s.cmp = ""; s.impMsg = ""; this._render(); window.scrollTo(0, 0);
       if (s.tab === "mixes") this._reloadMixes(); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
@@ -1019,13 +1064,13 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "match") this._match();
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
-    else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; this._render(); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
+    else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
     else if (a === "new") { s.editBack = ""; s.editing = { shelf: el.dataset.v === "shelf", id: null, brand: "", name: el.dataset.v === "shelf" ? s.f.add.q.trim().slice(0, 80) : "", notes: [], base: "virginia", strength: "", origin: "", own: true }; this._render(); window.scrollTo(0, 0); }
     else if (a === "cancel") { this._editDone(); this._render(); }
     else if (a === "addRound") { if (s.rounds.length < 8) { const h = this._head(s.rounds[0].headId); s.rounds.push({ headId: h ? h.id : null, count: s.rounds[0].count, g: s.rounds[0].g }); this._refresh(); } }
     else if (a === "delRound") { s.rounds.splice(Number(el.dataset.i), 1); this._syncTotal(); this._refresh(); }
     else if (a === "roundsToggle") { s.roundsOpen = !(s.roundsOpen || s.rounds.length > 1 || s.headsEdit); s.headsEdit = s.roundsOpen && s.headsEdit; this._render(); }
-    else if (a === "card") { s.cardOpen = s.cardOpen === id ? "" : id; this._render(); }
+    else if (a === "card") { s.cardOpen = s.cardOpen === id ? "" : id; this._render(); this.shadowRoot.querySelector(".tcard.open")?.scrollIntoView({ block: "nearest" }); }
     else if (a === "srcToggle") { s.srcOpen = !s.srcOpen; this._render(); }
     else if (a === "quick") this._quick(el.dataset.v);
     else if (a === "setView") this._setView(el.dataset.v);
@@ -1046,7 +1091,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "headEdit") { const h = this._head(id); if (h) { s.headDraft = { ...h }; this._render(); } }
     else if (a === "headCancel") { s.headDraft = null; this._render(); }
     else if (a === "headSave") this._headSave();
-    else if (a === "headDel") this._headDelete(id);
+    else if (a === "headDel") { if (window.confirm(this._t.headDelAsk.replace("{x}", this._head(id)?.name || ""))) this._headDelete(id); }
     else if (a === "usedUp") this._usedUp(id);
     else if (a === "opened") this._opened(id);
     else if (a === "takeGrams") this._takeGrams();
@@ -1065,9 +1110,13 @@ class HookahMixerPanel extends HTMLElement {
     else if (a === "pick") this._pickAction(el);
     else if (a === "rate" || a === "fav") this._rateClick(el);
     else if (a === "discard") this._discard();
-    else if (a === "mixed") this._saveMix(s.selected, { mixed: true }, s.shares, s.total);
+    else if (a === "discardClose") this._discard("close");
+    else if (a === "mixed") this._saveMix(s.selected, { mixed: true }, s.shares, this._amount());
     else if (a === "openMix") this._openMix(el.dataset.k);
-    else if (a === "delMix") this._ws("mix_delete", { key: el.dataset.k }).then(() => this._reloadMixes());
+    else if (a === "delMix") {
+      const m = (s.data.mixes || []).find((x) => x.key === el.dataset.k);
+      if (m && (this._pristine(m) || window.confirm(this._t.mxDelAsk.replace("{x}", this._mixName(m))))) this._ws("mix_delete", { key: m.key }).then(() => this._reloadMixes());
+    }
     else if (a === "expList") this._exportList(el.dataset.v);
     else if (a === "put") { s.adding = true; s.addMsg = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
     else if (a === "putGo") this._putOnShelf(id);
@@ -1221,7 +1270,7 @@ class HookahMixerPanel extends HTMLElement {
     const cur = (s.data.mixes || []).find((x) => x.key === key);
     const fromMixer = key === this._curKey();
     const patch = el.dataset.a === "fav" ? { favorite: !cur?.favorite } : { rating: cur?.rating === Number(el.dataset.n) ? 0 : Number(el.dataset.n) };
-    this._saveMix(fromMixer ? s.selected : ids, patch, fromMixer ? s.shares : null, fromMixer ? s.total : null, key);
+    this._saveMix(fromMixer ? s.selected : ids, patch, fromMixer ? s.shares : null, fromMixer ? this._amount() : null, key);
   }
 
   async _reloadMixes() {
@@ -1304,7 +1353,7 @@ class HookahMixerPanel extends HTMLElement {
     else if (t.id === "mname" || t.id === "mnote") {
       const m = this._mixEntry(s.selected);
       if ((m?.[t.id === "mname" ? "name" : "note"] || "") !== t.value.trim() && s.selected.length >= 2) {
-        this._saveMix(s.selected, { [t.id === "mname" ? "name" : "note"]: t.value }, s.shares, s.total);
+        this._saveMix(s.selected, { [t.id === "mname" ? "name" : "note"]: t.value }, s.shares, this._amount());
       }
     }
     else if (t.id === "only") { s.onlyShelf = t.checked; this._refresh(); }
@@ -1345,7 +1394,7 @@ class HookahMixerPanel extends HTMLElement {
       if (s.impMode === "shelf") {
         const p = await this._ws("shelf_import", { items });
         const plan = [...p.put.map((x) => ({ ...x, status: "put" })), ...p.unknown.map((x) => ({ ...x, status: "new" }))];
-        s.imp = { shelf: true, items, file: file.name, plan, there: p.there.length, sel: new Set(p.put.map((x) => x.key)), q: "", limit: 150 };
+        s.imp = { shelf: true, items, skipped: items.filter((x) => /^(no|nein|false|0|n)$/i.test(String(x.on_stock ?? ""))).length, file: file.name, plan, there: p.there.length, sel: new Set(p.put.map((x) => x.key)), q: "", limit: 150 };
         this._render();
         return;
       }
@@ -1396,18 +1445,26 @@ class HookahMixerPanel extends HTMLElement {
     s.vd = null; s.varKey = m.variant ? m.key : "";
     s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null;
     if (m.total_g) this._setTotal(m.total_g);
-    s.tab = "mix"; s.matchMsg = "";
+    s.tab = "mix"; s.matchMsg = ""; s.sharing = null;
     this._refresh();
+    window.scrollTo(0, 0);
   }
+  _usedText(m) { return esc(m.count === 1 ? this._t.used1 : `${m.count} ${this._t.mxUsed}`); }
+  // all rounds together
+  _amount() { return sessionGrams(this._s.rounds) || this._s.total; }
   _pristine(m) { return !!m && (m.count || 0) <= 1 && !m.rating && !m.favorite && !m.name && !m.note && !(m.diary || []).length && !this._booking(m.key); }
 
   // Every mix from Mix and Match is saved at once; "Discard mix" deletes it and keeps only the base tobacco.
   async _discard(sure = false) {
-    const s = this._s, m = this._mixEntry(s.selected);
+    const s = this._s;
+    let m = this._mixEntry(s.selected);
     // deducted in Larder a moment ago: ask what happens to the grams (an old booking was really smoked)
     const b = this._booking(this._curKey());
     if (!sure && b && this._hoursAgo(b.ts) < 24) { s.discAsk = b.id; this._render(); return; }
+    // a mix with a name, stars, a note or a diary is worth a question
+    if (!sure && m && !this._pristine(m)) { s.discAsk = "keep"; this._render(); return; }
     s.discAsk = "";
+    if (sure === "close") m = null;
     const base = s.base && s.selected.includes(s.base) ? s.base : s.selected[0];
     try {
       if (m) await this._ws("mix_delete", { key: m.key });
@@ -1433,7 +1490,7 @@ class HookahMixerPanel extends HTMLElement {
         ...(s.selected[0] ? { start: s.selected[0] } : {}),
         ...(s.useUp ? { use_up: true } : {}), ...this._wishes(),
       });
-      if (!r.mix) { s.matchMsg = this._wishing() ? this._t.matchNoneW : this._t.matchNone; this._render(); return; }
+      if (!r.mix) { s.matchMsg = this._noMatchText(); this._render(); return; }
       s.vd = null; s.varKey = "";
       s.matchMsg = "";
       s.usedTemplate = r.template || "";
@@ -1443,7 +1500,7 @@ class HookahMixerPanel extends HTMLElement {
       await this._refresh();
       if (s.selected.length >= 2) {
         s.autoKey = this._curKey();
-        await this._saveMix(s.selected, { mixed: true }, s.shares, s.total);
+        await this._saveMix(s.selected, { mixed: true }, s.shares, this._amount());
       }
     } catch (err) { s.matchMsg = this._t.errorLoad; this._render(); }
   }
@@ -1470,7 +1527,7 @@ class HookahMixerPanel extends HTMLElement {
 
   _sourceCard() {
     const L = this._s.data.larder, t = this._t;
-    const status = L.status === "ok" ? t.srcOk : L.status === "unavailable" ? t.srcUnavailable : t.srcOff;
+    const status = L.status === "ok" ? t.srcOk : L.status === "unavailable" ? t.srcUnavailable : L.status === "missing" ? t.srcMissing : t.srcOff;
     const chips = this._placeChips();
     const gaps = L.no_grams.length ? `<div class="warn">${esc(t.srcNoGrams)} ${esc(L.no_grams.map((id) => this._label(id)).join(", "))} ${esc(t.srcNoGramsTail)}</div>` : "";
     const fresh = L.new ? `<div class="muted" style="margin-top:6px">${L.new} ${esc(t.srcNew)}. ${esc(t.srcNewHint)}</div>` : "";
@@ -1618,7 +1675,7 @@ class HookahMixerPanel extends HTMLElement {
     const ids = cur ? [...s.selected] : m ? m.ids : [];
     if (ids.length < 2) return;
     const shares = cur ? (s.shares || (s.mix && s.mix.shares)) : m?.shares;
-    const total = cur ? s.total : m?.total_g;
+    const total = cur ? this._amount() : m?.total_g;
     const payload = { ids, lang: this._lang, name: m?.name || "", note: m?.note || "" };
     if (shares && shares.length === ids.length) payload.shares = shares;
     if (total) payload.total_g = Number(total);
@@ -1647,7 +1704,16 @@ class HookahMixerPanel extends HTMLElement {
     try {
       const make = await qrMaker(this._static);
       try { await document.fonts?.load("600 40px Outfit"); } catch (err) { /* any other font does as well */ }
-      const canvas = qrPicture(make, kind === "code" ? x.qr_code : x.qr_link, x.name ? [x.name] : x.labels);
+      const text = kind === "code" ? x.qr_code : x.qr_link, title = x.name ? [x.name] : x.labels;
+      // with the logo only if it can be read again
+      let canvas = text.length > 700 ? null : qrPicture(make, text, title);
+      if (canvas) {
+        try {
+          const read = await qrReader(this._static), w = canvas.width, img = canvas.getContext("2d").getImageData(0, 0, w, w);
+          if (read(img.data, w, w)?.data !== text) canvas = null;
+        } catch (err) { canvas = null; }
+      }
+      canvas ||= qrPicture(make, text, title, false);
       x.qr = { kind, url: canvas.toDataURL("image/png"), blob: await new Promise((ok) => canvas.toBlob(ok, "image/png")) };
       s.shMsg = "";
     } catch (err) { s.shMsg = this._t.qrErr; }
@@ -1764,7 +1830,7 @@ class HookahMixerPanel extends HTMLElement {
       const rows = p.items.map((i) => `<div class="statrow"><span class="n">${esc(`${i.brand} ${i.name}`.trim())}</span><span class="muted">${i.share == null ? "" : esc(i.share + " %")} · ${esc(i.id ? t.shKnown : t.shNew)}</span></div>`).join("");
       const head = `${p.name ? `<b>${esc(p.name)}</b>` : ""}${p.total_g ? ` <span class="muted">${esc(p.total_g)} ${esc(t.g)}</span>` : ""}`;
       preview = `<div class="why" style="margin-top:8px">${head}${rows}${p.note ? `<div class="muted">${esc(p.note)}</div>` : ""}
-        ${p.unknown ? `<p class="muted">${esc(t.shUnknown.replace("{n}", p.unknown))}</p>` : ""}
+        ${p.unknown ? `<p class="muted">${esc(p.unknown === 1 ? t.unk1 : t.shUnknown.replace("{n}", p.unknown))}</p>` : ""}
         <div class="row"><button class="btn" data-a="shSave" data-v="${p.unknown ? "add" : ""}"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(p.unknown ? t.shSaveAdd : t.shSave)}</button>
           <button class="btn sec" data-a="shCancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button></div></div>`;
     }
@@ -1776,7 +1842,7 @@ class HookahMixerPanel extends HTMLElement {
         ${window.isSecureContext && navigator.mediaDevices?.getUserMedia ? `<button class="btn sec" data-a="scanLive"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(t.scanLive)}</button>` : ""}</div>
       <input type="file" id="scanfile" accept="image/*" hidden>
       <input type="file" id="shfile" accept=".txt,.mixmaker,text/plain" hidden>
-      ${s.shMsg && !s.sharing ? `<p class="muted">${esc(s.shMsg)}</p>` : ""}${preview}</div>`;
+      ${s.shMsg && !s.sharing ? `<p class="${s.shMsg.startsWith(t.shDone) ? "okmsg" : "warn"}" id="shmsg" role="status">${esc(s.shMsg)}</p>` : ""}${preview}</div>`;
   }
 
   async _shFile(file) {
@@ -1797,10 +1863,12 @@ class HookahMixerPanel extends HTMLElement {
     const s = this._s, t = this._t;
     try {
       await this._ws("mix_import", { text: s.shText, add_unknown: !!addUnknown });
-      s.shPrev = null; s.shText = ""; s.shMsg = t.shDone;
+      const name = s.shPrev?.name;
+      s.shPrev = null; s.shText = ""; s.shMsg = `${t.shDone}${name ? ` „${name}“.` : ""}`;
       await this._load();
     } catch (err) { s.shMsg = `${t.shErr}: ${err?.message || ""}`; }
     this._render();
+    this.shadowRoot.getElementById("shmsg")?.scrollIntoView({ block: "center" });
   }
 
   async _usedUp(id) {
@@ -1836,7 +1904,7 @@ class HookahMixerPanel extends HTMLElement {
   _hoursAgo(ts) { return (Date.now() - new Date(ts).getTime()) / 3600000; }
   // the latest deduction of a mix that Larder can still take back
   _booking(key) { return (this._s.data.bookings || []).find((b) => b.key === key); }
-  _bookingText(text, b) { return text.replace("{d}", this._date(b.ts)).replace("{g}", b.items.reduce((n, i) => n + i.grams, 0).toFixed(1)); }
+  _bookingText(text, b) { return text.replace("{d}", this._date(b.ts)).replace("{g}", this._num(b.items.reduce((n, i) => n + i.grams, 0))); }
   _lines(rows) { return rows.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join(""); }
 
   _takeBar() {
@@ -1858,7 +1926,7 @@ class HookahMixerPanel extends HTMLElement {
     if (s.taking || !items.length) return;
     const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
     const again = (s.took && s.took.key === key && s.took.booked) || (last && this._hoursAgo(last.ts) < 1) ? `${t.tkAgain}\n\n` : "";
-    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${x.grams.toFixed(1)} ${t.g}`).join("\n");
+    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${this._num(x.grams)} ${t.g}`).join("\n");
     if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${strict ? `${t.tkStrictHint} ` : ""}${this._can("undo") ? t.tkCanUndo : t.tkNoUndo}`)) return;
     if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
     s.taking = true; this._render();
@@ -1867,7 +1935,7 @@ class HookahMixerPanel extends HTMLElement {
       const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
       s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,
-        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : `${x.taken.toFixed(1)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${x.short.toFixed(1)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
+        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : `${this._num(x.taken)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${this._num(x.short)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
       })) };
       if (r.diary) s.took.lines.push({ bad: false, text: t.tkDiaryDone });
     } catch (err) { s.took = { key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
@@ -1883,7 +1951,7 @@ class HookahMixerPanel extends HTMLElement {
     try {
       const r = await this._ws("undo_take", { booking: b.id });
       ok = r.results.every((x) => !x.error);
-      s.took = { key: b.key, title: t.tkUndone, lines: r.results.map((x) => ({ bad: !!x.error, text: `${this._label(x.id)}: ${x.grams.toFixed(1)} ${t.g}${x.error ? ` · ${x.error}` : ""}` })) };
+      s.took = { key: b.key, title: t.tkUndone, lines: r.results.map((x) => ({ bad: !!x.error, text: `${this._label(x.id)}: ${this._num(x.grams)} ${t.g}${x.error ? ` · ${x.error}` : ""}` })) };
       if (!ok && s.discAsk) s.took.title = t.daUndoErr;
     } catch (err) { s.took = { key: b.key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
     s.taking = false;
@@ -1893,13 +1961,20 @@ class HookahMixerPanel extends HTMLElement {
   async _undoTake(id) {
     const t = this._t, b = (this._s.data.bookings || []).find((x) => x.id === id);
     if (!b || this._s.taking) return;
-    const list = b.items.map((x) => `${this._label(x.id)}: ${x.grams.toFixed(1)} ${t.g}`).join("\n");
+    const list = b.items.map((x) => `${this._label(x.id)}: ${this._num(x.grams)} ${t.g}`).join("\n");
     if (!window.confirm(`${t.tkUndoAsk}\n\n${list}`)) return;
     await this._undoBooking(b);
     await this._load();
   }
 
   _discardAsk() {
+    if (this._s.discAsk === "keep" && this._mixEntry(this._s.selected)) {
+      const t = this._t;
+      return `<div class="why" id="discask"><p style="margin:4px 0">${esc(t.daKeepAsk.replace("{x}", this._mixName(this._mixEntry(this._s.selected))))}</p><div class="row">
+        <button class="btn" data-a="discardClose"><ha-icon icon="mdi:close"></ha-icon>${esc(t.daClose)}</button>
+        <button class="btn sec" data-a="discardOnly"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.daDelete)}</button>
+        <button class="btn sec" data-a="discardStop">${esc(t.cancel)}</button></div></div>`;
+    }
     const s = this._s, t = this._t, b = s.discAsk && this._booking(this._curKey());
     if (!b || b.id !== s.discAsk) return "";
     return `<div class="why" id="discask"><p style="margin:4px 0">${esc(this._bookingText(t.daAsk, b))}</p><div class="row">
@@ -1917,12 +1992,18 @@ class HookahMixerPanel extends HTMLElement {
     if (ok) await this._discard(true);
   }
 
-  _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom }; }
+  _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom, was: JSON.stringify([t.brand, t.name, t.notes, t.base || "", t.strength || "", t.origin || ""]) }; }
 
   async _save() {
     const ed = this._s.editing;
-    if (!ed.name.trim()) return;
-    await this._ws("save", { ...(ed.id ? { tobacco_id: ed.id } : { on_shelf: !!ed.shelf }), brand: ed.brand.trim(), name: ed.name.trim(), notes: ed.notes, base: ed.base, strength: ed.strength, origin: ed.origin });
+    if (!ed.name.trim()) { this.shadowRoot.getElementById("ename")?.focus(); this._s.edMsg = this._t.nameNeeded; this._render("ename"); return; }
+    this._s.edMsg = "";
+    if (ed.id && ed.extra) {
+      try { await this._ws("extra_save", { tobacco_id: ed.id, ...ed.extra }); } catch (err) { this._s.edMsg = this._t.packBad; this._render(); return; }
+    }
+    // only the pack data changed: the tobacco itself stays as it is
+    const same = ed.id && ed.was === JSON.stringify([ed.brand, ed.name, ed.notes, ed.base, ed.strength, ed.origin]);
+    if (!same) await this._ws("save", { ...(ed.id ? { tobacco_id: ed.id } : { on_shelf: !!ed.shelf }), brand: ed.brand.trim(), name: ed.name.trim(), notes: ed.notes, base: ed.base, strength: ed.strength, origin: ed.origin });
     this._editDone();
     if (ed.shelf) { this._s.adding = false; this._s.impMsg = this._t.putDone.replace("{x}", `${ed.brand} ${ed.name}`.trim()); }
     await this._load();
@@ -1930,7 +2011,7 @@ class HookahMixerPanel extends HTMLElement {
 
   async _delete() {
     const ed = this._s.editing;
-    if (!ed.id) return;
+    if (!ed.id || !window.confirm(this._t[ed.own ? "delAsk" : "resetAsk"].replace("{x}", `${ed.brand} ${ed.name}`.trim()))) return;
     try { await this._ws("delete", { tobacco_id: ed.id }); } catch (err) { /* nothing to reset */ }
     this._editDone();
     await this._load();
@@ -2033,7 +2114,7 @@ class HookahMixerPanel extends HTMLElement {
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">
         <button class="btn sec" data-a="pick" data-c="${ctx}" data-k="open"><ha-icon icon="mdi:filter-variant"></ha-icon>${esc(t.pkFilters)}${active ? ` (${active})` : ""}</button>
         ${active || f.q ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.pkReset)}</button>` : ""}
-      </div>${panel}${tiles}<p class="muted" style="margin:4px 0">${items.length} ${esc(t.pkResults)}</p>`;
+      </div>${panel}${tiles}<p class="muted" style="margin:4px 0">${esc(items.length === 1 ? t.res1 : `${items.length} ${t.pkResults}`)}</p>`;
     const shown = items.slice(0, f.limit);
     const more = items.length > shown.length ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="more">${esc(t.pkMore)}</button></div>` : "";
     return { controls, items: shown, more, empty: items.length === 0 };
@@ -2199,7 +2280,7 @@ class HookahMixerPanel extends HTMLElement {
     const s = this._s, t = this._t;
     if (s.selected.length < 2 || !s.shares || this._draftSame()) { s.vd.msg = t.varSame; this._render(); return false; }
     try {
-      const r = await this._ws("mix_variant", { of: s.vd.of, ids: s.selected, shares: s.shares, name: s.vd.name.trim().slice(0, 60), ...(s.total ? { total_g: Number(s.total) } : {}) });
+      const r = await this._ws("mix_variant", { of: s.vd.of, ids: s.selected, shares: s.shares, name: s.vd.name.trim().slice(0, 60), total_g: this._amount() });
       s.vd = null; s.varKey = r.mix.variant ? r.mix.key : "";
       return true;
     } catch (err) { s.vd.msg = t.varExists; this._render(); return false; }
@@ -2229,7 +2310,7 @@ class HookahMixerPanel extends HTMLElement {
       return `<div class="card cmp ${win ? "win" : ""}"><div class="tag">${win ? `<ha-icon icon="mdi:trophy-outline"></ha-icon>${esc(t.varWin)}` : m === root ? esc(t.varOrig) : "&nbsp;"}</div>
         <span class="mini big">${bowlSvg(colors, m.shares || m.ids.map(() => 1), null, 110)}</span><h2>${esc(this._mixName(m))}</h2>
         <div class="row rate">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}</div>${rows}
-        <p class="muted">${esc(m.count)} ${esc(t.mxUsed)}</p>${last ? `<p class="muted">${esc(t.varLast)}<br>${esc(last.result)}</p>` : ""}
+        <p class="muted">${this._usedText(m)}</p>${last ? `<p class="muted">${esc(t.varLast)}<br>${esc(last.result)}</p>` : ""}
         <button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button></div>`;
     };
     return `${back}<div class="ptitle"><h1>${esc(t.varCmp)}</h1><p class="sub">${esc(!done ? t.varRate : best.length > 1 ? t.varTie : `${t.varWin} ${this._mixName(best[0])}`)}</p></div><div class="cmps">${list.map(col).join("")}</div>`;
@@ -2243,6 +2324,14 @@ class HookahMixerPanel extends HTMLElement {
   _saveToday() { try { localStorage.setItem("hookah_mixer_today", JSON.stringify({ day: new Date().toDateString(), ...this._s.today })); } catch (err) { /* storage is optional */ } }
   _here() { return (this._s.data?.guests || []).filter((g) => this._s.today.guests.includes(g.id)); }
   _wishes() { return { without: this._s.today.without, guests: this._here().map((g) => g.id) }; }
+  // nothing found: name the wishes that count right now
+  _noMatchText() {
+    const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
+    const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
+    now.push(...this._here().map((g) => g.name), ...(tpl ? [tpl] : []));
+    const fixed = s.selected[0] ? ` ${t.matchFixed.replace("{x}", this._label(s.selected[0]))}` : "";
+    return now.length ? `${t.matchNoneW} ${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
+  }
   _wishing() { const x = this._wishes(); return x.without.length + x.guests.length + (this._s.data.avoid || []).length > 0; }
   _wishName(w) { return w.startsWith("fam:") ? this._t.wishAll.replace("{x}", this._t["fam_" + w.slice(4)] || w.slice(4)) : this._noteName(w); }
   // the same rule as in the engine (wishes.py)
@@ -2418,7 +2507,7 @@ class HookahMixerPanel extends HTMLElement {
   _bagCopy() {
     const s = this._s, t = this._t, b = s.bag;
     const mixes = s.data.mixes.filter((m) => b.bowls[m.key]).map((m) => `${b.bowls[m.key]}× ${this._mixTitle(m)}`);
-    this._copy([t.moreBag, ...mixes, "", ...s.bagRes.rows.map((x) => `- ${this._label(x.id)}: ${x.grams.toFixed(1)} ${t.g}`)].join("\n"));
+    this._copy([t.moreBag, ...mixes, "", ...s.bagRes.rows.map((x) => `- ${this._label(x.id)}: ${this._num(x.grams)} ${t.g}`)].join("\n"));
   }
 
   _renderBag() {
@@ -2430,10 +2519,10 @@ class HookahMixerPanel extends HTMLElement {
         <input type="number" min="0" max="99" step="1" inputmode="numeric" style="width:64px" aria-label="${esc(t.bagBowls)}" data-a="bagN" data-k="${esc(m.key)}" value="${esc(b.bowls[m.key] || "")}" placeholder="0"></div>`).join("");
     let out = `<p class="muted">…</p>`;
     if (r) {
-      out = r.error ? `<div class="warn">${esc(t.errorLoad)}</div>` : !r.rows.length ? `<p class="muted">${esc(t.bagEmpty)}</p>` : `<p>${esc(t.bagTotal.replace("{n}", r.bowls).replace("{g}", r.total_g.toFixed(1)))}</p>
+      out = r.error ? `<div class="warn">${esc(t.errorLoad)}</div>` : !r.rows.length ? `<p class="muted">${esc(t.bagEmpty)}</p>` : `<p>${esc(t.bagTotal.replace("{n}", r.bowls).replace("{g}", this._num(r.total_g)))}</p>
         ${r.rows.map((x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div>
-          <div class="${x.missing_g ? "warn" : "b"}">${esc(x.missing_g == null ? t.bagUnknown : x.missing_g ? t.bagShort.replace("{g}", x.missing_g.toFixed(1)) : t.bagOk)}</div></div>
-          <b style="white-space:nowrap">${x.grams.toFixed(1)} ${esc(t.g)}</b>${x.missing_g ? this._cart(x.id) : ""}</div>`).join("")}
+          <div class="${x.missing_g ? "warn" : "b"}">${esc(x.missing_g == null ? t.bagUnknown : x.missing_g ? t.bagShort.replace("{g}", this._num(x.missing_g)) : t.bagOk)}</div></div>
+          <b style="white-space:nowrap">${this._num(x.grams)} ${esc(t.g)}</b>${x.missing_g ? this._cart(x.id) : ""}</div>`).join("")}
         <div class="row" style="margin-top:10px"><button class="btn sec" data-a="bagCopy"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.bagCopy)}</button>
           <button class="btn sec" data-a="bagClear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.bagClear)}</button></div>`;
     }
@@ -2611,7 +2700,7 @@ class HookahMixerPanel extends HTMLElement {
     const body = p.liked.length || p.disliked.length
       ? `${p.liked.length ? `<h3 style="margin:8px 0 2px">${esc(t.tasteLiked)}</h3>${bars(p.liked, "up")}` : ""}${p.disliked.length ? `<h3 style="margin:10px 0 2px">${esc(t.tasteDisliked)}</h3>${bars(p.disliked, "down")}` : ""}`
       : `<p class="muted">${esc(t.tasteFew)}</p>`;
-    return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${p.rated} ${esc(t.tasteRated)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
+    return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${esc(p.rated === 1 ? t.rated1 : `${p.rated} ${t.tasteRated}`)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
   }
 
   // a line per missing tobacco of a saved mix, with stand-ins on request
@@ -2623,7 +2712,7 @@ class HookahMixerPanel extends HTMLElement {
       if (r === "loading") body = `<span class="muted">…</span>`;
       else if (Array.isArray(r)) {
         body = r.length ? r.map((x) => `<div class="row" style="margin:4px 0 0"><span class="t" style="font-size:14px">${esc(this._label(x.id))}</span>
-          <span class="muted">${esc(t.subFit)} ${esc(x.score.toFixed(1))} · ${esc(t.subSim)} ${Math.round(x.similarity * 100)} %</span>
+          <span class="muted">${esc(t.subFit)} ${esc(this._num(x.score))} · ${esc(t.subSim)} ${Math.round(x.similarity * 100)} %</span>
           <button class="btn sec" data-a="subSwap" data-k="${esc(m.key)}" data-m="${esc(id)}" data-id="${esc(x.id)}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.subSwap)}</button></div>`).join("")
           : `<span class="muted">${esc(t.subNone)}</span>`;
       } else body = `<button class="btn sec" data-a="subFind" data-k="${esc(m.key)}" data-id="${esc(id)}"><ha-icon icon="mdi:swap-horizontal-bold"></ha-icon>${esc(t.subFind)}</button>`;
@@ -2676,7 +2765,7 @@ class HookahMixerPanel extends HTMLElement {
     const rows = list.map((m) => `<div class="item wrapit"><span class="mini">${bowlSvg(this._colors(m.ids), m.shares || m.ids.map(() => 1), null, 60)}</span><div class="main">
         <div class="t">${m.name ? `${esc(m.name)} <small class="muted">· ` : ""}${m.ids.map((id) => esc(this._label(id))).join(" + ")}${m.name ? "</small>" : ""}</div>
         ${origin(m) ? `<div class="b">${esc(t.varOf.replace("{x}", this._mixName(origin(m))))}</div>` : ""}${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}${this._mixRowCost(m)}${this._bowlsHtml(m.ids, m.shares)}
-        <div class="b">${m.total_g ? esc(m.total_g.toFixed(1)) + " " + esc(t.g) + " · " : ""}${m.count} ${esc(t.mxUsed)}</div>
+        <div class="b">${m.total_g ? esc(this._num(m.total_g)) + " " + esc(t.g) + " · " : ""}${this._usedText(m)}</div>
         <div class="row">${this._stars(m.rating || 0, `data-k="${esc(m.key)}"`)}
           <span class="heart ${m.favorite ? "on" : ""}" data-a="fav" data-k="${esc(m.key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span></div></div>
         <button class="btn sec" data-a="shareMix" data-k="${esc(m.key)}" title="${esc(t.shShare)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon></button>
@@ -2720,12 +2809,12 @@ class HookahMixerPanel extends HTMLElement {
       <div class="row sp"><h2>${esc(mixed ? t.optsTitle : t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clear)}</button>` : ""}</div>
       ${sel || `<p class="muted" style="margin:8px 0 0">${esc(t.pickFirst)}</p>`}
       <div class="row" style="margin-top:14px">
-        ${mixed ? "" : `<button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>`}
+        ${mixed ? "" : `<button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>${shelfCount ? "" : `<span class="muted">${esc(t.shelfFirst)}</span>`}`}
         <label class="muted">${esc(t.matchSize)}
           <select id="size" ${s.template ? "disabled" : ""}>${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
         <label class="muted" title="${esc(t.useUpHint)}"><input type="checkbox" id="useup" ${s.useUp ? "checked" : ""}> ${esc(t.useUp)}</label>
       </div>${this._wishBox()}${this._templateBox()}
-      ${s.matchMsg ? `<div class="warn">${esc(s.matchMsg)}</div>` : ""}${places}
+      ${s.matchMsg && s.selected.length < 2 ? `<div class="warn" role="status">${esc(s.matchMsg)}</div>` : ""}${places}
     </div>`;
     const fitsCard = `<div class="card">
       <div class="row sp"><h2>${esc(s.selected.length ? t.fitsNow : t.pickList)}</h2>
@@ -2751,7 +2840,7 @@ class HookahMixerPanel extends HTMLElement {
         ${this._costLine(s.selected, s.grams, s.rounds.reduce((a, x) => a + (Number(x.count) || 1), 0))}
         <div class="acts"><button class="btn big" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button>
           <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon><span>${esc(t.resetShares)}</span></button>
-          ${this._mixEntry(s.selected) ? `<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>` : ""}</div>${this._discardAsk()}
+          ${this._mixEntry(s.selected) ? `<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>` : ""}</div>${s.matchMsg ? `<div class="warn" id="matchmsg" role="status">${esc(s.matchMsg)}<div class="row" style="margin-top:6px"><button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clear)}</button></div></div>` : ""}${this._discardAsk()}
         ${(s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
         ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._dryWarn(s.selected)}${this._wishNotes(s.selected)}
         ${this._takeBar()}
@@ -2845,7 +2934,7 @@ class HookahMixerPanel extends HTMLElement {
   _packsHtml(id) {
     const t = this._t, packs = (this._s.data.packs || {})[id] || [];
     if (!packs.length) return "";
-    const w = (label, v) => (v == null ? "" : `${label} ${v} ${t.g}`);
+    const w = (label, v) => (v == null ? "" : `${label} ${this._num(v, v % 1 ? 1 : 0)} ${t.g}`);
     return `<h2 style="margin-top:14px">${esc(t.pkTitle)}</h2>${packs.map((p) => {
       const place = [p.area, p.compartment].filter(Boolean).join(" · ");
       const weights = [w(t.pkTare, p.tare_g), w(t.pkNet, p.net_g ?? p.pack_g), w(t.pkGross, p.gross_g)].filter(Boolean).join(" · ");
@@ -2864,7 +2953,7 @@ class HookahMixerPanel extends HTMLElement {
   _packSize(id) { const g = this._extra(id).pack_g; return { g: g || this._s.data.larder.pack_g, guess: !g }; }
   _usesPrices() { return Object.values(this._s.data.pack_data || {}).some((e) => e.price); }
   // a tobacco without its price or without a known pack size
-  _lacksPack(id) { const e = this._extra(id); return !e.price || !e.pack_g; }
+  _lacksPack(id) { const e = this._extra(id); return !this._by[id]?.notes.length || (this._usesPrices() && (!e.price || !e.pack_g)); }
   _perGram(id) { const e = this._extra(id); return e.price ? e.price / this._packSize(id).g : null; }
   // why the size is not known, and what counts instead
   _sizeWhy(id) {
@@ -2903,7 +2992,7 @@ class HookahMixerPanel extends HTMLElement {
   _extraHtml() {
     const ed = this._s.editing, t = this._t;
     if (!ed || !ed.id) return "";
-    const e = this._extra(ed.id), days = this._daysOpen(ed.id), pg = this._perGram(ed.id);
+    const e = { ...this._extra(ed.id), ...ed.extra }, days = this._daysOpen(ed.id), size = e.pack_g || this._packSize(ed.id).g, pg = e.price ? e.price / size : null;
     const info = [days != null ? this._openText(days) : "", pg != null ? `${this._money(pg, 3)} ${t.exPerG}` : "", this._lastsText(ed.id), this._minText(ed.id)].filter(Boolean).join(" · ");
     const fromL = (f) => (e.larder || []).includes(f);
     const field = (f, label, type, attrs, value) => `<label class="muted">${esc(label)}${fromL(f) ? ` (${esc(t.fromLarder)})` : ""} <input type="${type}" ${attrs} data-a="extra" data-f="${f}" value="${esc(value ?? "")}" ${fromL(f) ? "disabled" : ""}></label>`;
@@ -2911,24 +3000,24 @@ class HookahMixerPanel extends HTMLElement {
       ${field("opened", t.exOpened, "date", "", e.opened)}
       ${field("price", t.exPrice, "number", 'min="0" step="0.01" style="width:90px"', e.price)}
       ${field("pack_g", t.exPack, "number", 'min="0" step="1" style="width:90px"', e.pack_g)}</div>
-      ${info ? `<p class="muted" style="margin:4px 0 0">${esc(info)}</p>` : ""}${e.price || e.rest_g ? `<p class="muted" style="margin:4px 0 0">${esc(this._sizeWhy(ed.id))}</p>` : ""}`;
+      ${info ? `<p class="muted" style="margin:4px 0 0">${esc(info)}</p>` : ""}${e.price || e.rest_g ? `<p class="muted" style="margin:4px 0 0">${esc(e.pack_g ? "" : this._sizeWhy(ed.id))}</p>` : ""}`;
   }
 
   // back to the mix that sent me here
   _editDone() {
     const s = this._s;
-    s.editing = null;
+    s.editing = null; s.edMsg = "";
     if (s.editBack) { s.tab = s.editBack; s.editBack = ""; window.scrollTo(0, 0); }
+    else if (s.editY != null) { const y = s.editY; setTimeout(() => window.scrollTo(0, y), 60); }
+    s.editY = null;
   }
 
   async _extraSave(el) {
     const s = this._s, id = s.editing && s.editing.id;
     if (!id) return;
     const f = el.dataset.f, v = el.value.trim();
-    try {
-      const r = await this._ws("extra_save", { tobacco_id: id, [f]: f === "opened" ? v : v === "" ? "" : Number(v) });
-      s.data.extras = r.extras; s.data.pack_data = r.pack_data;
-    } catch (err) { /* out of range: keep the old value */ }
+    if (el.validity && !el.validity.valid) { this._render(); return; }
+    (s.editing.extra ||= {})[f] = f === "opened" || v === "" ? v : Number(v);
     this._render();
   }
 
@@ -2974,7 +3063,7 @@ class HookahMixerPanel extends HTMLElement {
   _bookedText(b) {
     const t = this._t;
     if (!b) return "";
-    return [`${t.dBooked} ${b.grams.toFixed(1)} ${t.g}`, b.cost != null ? this._money(b.cost) : "", b.undone === "all" ? t.dUndone : b.undone === "part" ? t.dUndonePart : ""].filter(Boolean).join(" · ");
+    return [`${t.dBooked} ${this._num(b.grams)} ${t.g}`, b.cost != null ? this._money(b.cost) : "", b.undone === "all" ? t.dUndone : b.undone === "part" ? t.dUndonePart : ""].filter(Boolean).join(" · ");
   }
   // the last entry is only a deduction of today: what is entered now goes into it (the backend decides the same way)
   _fillsBooked(m) {
@@ -3067,7 +3156,7 @@ class HookahMixerPanel extends HTMLElement {
         ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}${this._jump(x.id, true)}</div></div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
       <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
-        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${line}</button>
+        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}</button>
       ${fromLarder ? "" : `<label class="have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.haveIt)}</label>`}${acts}</div>`;
   }
 
@@ -3079,8 +3168,8 @@ class HookahMixerPanel extends HTMLElement {
     if (s.adding) return this._renderAdd();
     const pool = quick === "open" ? own.filter((x) => this._hasOpen(x.id)) : quick === "low" ? own.filter((x) => this._isLow(x)) : quick === "lacks" ? own.filter((x) => this._lacksPack(x.id)) : own;
     const pk = this._picker("shelf", pool), low = own.filter((x) => this._isLow(x)).length;
-    const sub = own.length ? [t.shelfCount.replace("{n}", own.length), low ? t.shelfLow.replace("{n}", low) : ""].filter(Boolean).join(", ") : t.shelfNone;
-    const quicks = ["own", "open", ...(fromLarder ? ["low"] : []), ...(quick === "lacks" || (this._usesPrices() && own.some((x) => this._lacksPack(x.id))) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
+    const sub = own.length ? [own.length === 1 ? t.tob1 : t.shelfCount.replace("{n}", own.length), low ? t.shelfLow.replace("{n}", low) : ""].filter(Boolean).join(", ") : t.shelfNone;
+    const quicks = ["own", "open", ...(fromLarder ? ["low"] : []), ...(quick === "lacks" || own.some((x) => this._lacksPack(x.id)) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
     const srcOpen = s.srcOpen || L.status === "unavailable";
     return `<div class="ptitle"><h1>${esc(t.tabShelf)}</h1><p class="sub">${esc(sub)}</p></div>
       <button class="btn big putbtn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putBtn)}</button>
@@ -3089,7 +3178,7 @@ class HookahMixerPanel extends HTMLElement {
         <button class="btn sec" data-a="srcToggle" aria-expanded="${srcOpen}"><ha-icon icon="mdi:database-cog-outline"></ha-icon>${esc(t.srcTitle)}</button>${this._impInput()}</div>
       ${srcOpen ? `<div style="margin-top:12px">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
-      ${own.length ? `<div class="row quicks">${quicks}</div>${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
+      ${own.length ? `<div class="row quicks">${quicks}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
         : `<p class="muted" style="margin:16px 6px">${esc(t.shelfHint)}</p>`}`;
   }
 
@@ -3139,7 +3228,7 @@ class HookahMixerPanel extends HTMLElement {
       return `<div class="card"><div class="row sp"><h2>${esc(t.shelfImp)}</h2>
         <div class="row"><button class="btn" data-a="impApply" ${imp.sel.size ? "" : "disabled"}><ha-icon icon="mdi:check"></ha-icon>${esc(t.impApply)} (${imp.sel.size})</button>
         <button class="btn sec" data-a="impCancel">${esc(t.impBack)}</button></div></div>
-        <p class="muted">${esc(imp.file)}</p><p class="muted">${esc(imp.plan.length ? t.siHint : t.siNothing)} ${imp.there ? esc(t.siThere.replace("{n}", imp.there)) : ""}</p>
+        <p class="muted">${esc(imp.file)}</p><p class="muted">${esc(imp.plan.length ? t.siHint : t.siNothing)} ${imp.there ? esc(imp.there === 1 ? t.there1 : t.siThere.replace("{n}", imp.there)) : ""} ${imp.skipped ? esc(t.skipped.replace("{n}", imp.skipped)) : ""}</p>
         ${imp.plan.length ? `<input type="text" class="full" id="iq" placeholder="${esc(t.search)}" value="${esc(imp.q)}">` : ""}</div>
         ${n("put") ? this._impSection("put", t.siPut) : ""}${n("new") ? this._impSection("new", t.siNew, t.siNewHint) : ""}`;
     }
@@ -3169,17 +3258,33 @@ class HookahMixerPanel extends HTMLElement {
         <label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label>
         <label class="muted">${esc(t.strength)} <select id="estrength"><option value="" ${ed.strength ? "" : "selected"}>${esc(t.str_)}</option>${["light", "medium", "strong"].map((v) => `<option value="${v}" ${ed.strength === v ? "selected" : ""}>${esc(t["str_" + v])}</option>`).join("")}</select></label>
         <input type="text" id="eorigin" maxlength="40" placeholder="${esc(t.origin)}" value="${esc(ed.origin)}"></div>
-      <h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}${this._extraHtml()}
+      ${this._s.edMsg && (!ed.name.trim() || this._s.edMsg === t.packBad) ? `<div class="warn" role="alert">${esc(this._s.edMsg)}</div>` : ""}<h2 style="margin-top:14px">${esc(t.notes)}</h2>${fams}${this._extraHtml()}
       <div class="row" style="margin-top:16px"><button class="btn" data-a="save"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>
         <button class="btn sec" data-a="cancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
         ${ed.id ? `<button class="btn danger" data-a="delete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(ed.own ? t.del : t.reset)}</button>` : ""}</div>${this._histHtml()}</div>`;
   }
 
+  // how to find the same element again after the page was rebuilt
+  _pathOf(el) {
+    if (!el) return "";
+    if (el.id) return `[id="${attrEsc(el.id)}"]`;
+    return el.dataset?.a ? `${el.localName}${Object.entries(el.dataset).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${attrEsc(v)}"]`).join("")}` : "";
+  }
+
   _render(focusId) {
     const s = this._s, t = this._t;
+    if (this._hold || Date.now() < (this._downUntil || 0)) {
+      this._later = focusId || this._later || true;
+      clearTimeout(this._laterT);
+      this._laterT = setTimeout(() => this._later && this._render(this._later === true ? undefined : this._later), 20);
+      return;
+    }
+    this._later = null;
     const active = this.shadowRoot.activeElement;
-    const keep = focusId || (active && active.id && /^(pq-\w+|iq|mq|mname|mnote|ebrand|ename|eorigin|tplname|gname|s[lh]-\d)$/.test(active.id) ? active.id : null);
-    const caret = keep && this.shadowRoot.getElementById(keep)?.selectionStart;
+    const keep = focusId ? `[id="${attrEsc(focusId)}"]` : this._pathOf(active);
+    const old = keep && this.shadowRoot.querySelector(keep), caret = old?.selectionStart;
+    // typed but not taken over yet
+    const typed = old && /^(INPUT|TEXTAREA)$/.test(old.tagName) && !/^(checkbox|radio|range|file)$/.test(old.type) && old.value !== old.defaultValue && old.kept !== old.value ? old.value : null;
     // keep the page height while the content is replaced so the scroll position stays
     if (this.isConnected && this.offsetHeight) this.style.minHeight = `${this.offsetHeight}px`;
     let body;
@@ -3193,11 +3298,21 @@ class HookahMixerPanel extends HTMLElement {
       ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${s.data ? this._smoke() : ""}<div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">${body}</div>
       <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}${moreTab}</nav>`;
+    // tappable things that are no buttons work with the keyboard as well
+    this.shadowRoot.querySelectorAll("[data-a]:not(button,input,select,textarea,a,label)").forEach((el) => {
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      if (el.classList.contains("pick") || el.classList.contains("heart")) el.setAttribute("aria-pressed", String(el.classList.contains("on")));
+    });
     this._fitTiles();
     if (window.requestAnimationFrame) window.requestAnimationFrame(() => this._fitHeight());
     if (keep) {
-      const el = this.shadowRoot.getElementById(keep);
-      if (el) { el.focus(); if (caret != null && el.type === "text") el.setSelectionRange(caret, caret); }
+      const el = this.shadowRoot.querySelector(keep);
+      if (el) {
+        if (typed != null && el.value !== typed) el.value = typed;
+        el.focus({ preventScroll: !focusId });
+        if (caret != null && /^(text|textarea|search)$/.test(el.type)) el.setSelectionRange(caret, caret);
+      }
     }
   }
 }

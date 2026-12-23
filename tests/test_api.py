@@ -170,7 +170,7 @@ def _line(brand, product, **areas):
 async def test_larder_missing_falls_back_to_own_shelf(hass, hass_ws_client, ready) -> None:
     client = await hass_ws_client(hass)
     state = (await call(client, "state"))["result"]
-    assert state["larder"]["status"] == "unavailable" and not any(t["owned"] for t in state["tobaccos"])
+    assert state["larder"]["status"] == "missing" and not any(t["owned"] for t in state["tobaccos"])
     ids = [t["id"] for t in state["tobaccos"]][:2]
     await call(client, "set_owned", ids=ids, owned=True)
     state = (await call(client, "state"))["result"]

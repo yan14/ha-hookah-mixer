@@ -44,17 +44,21 @@ def share_text(
 ) -> str:
     """A short readable text with the code on the last line."""
     words = _LABELS.get(lang, _LABELS["en"])
+
+    def number(value: float) -> str:
+        return _fmt(value).replace(".", ",") if lang == "de" else _fmt(value)
+
     lines = [name or words["mix"]]
     for brand, tobacco_name, share in items:
         label = f"{brand} {tobacco_name}".strip()
         if share is None:
             lines.append(f"- {label}")
         elif total_g:
-            lines.append(f"- {label}: {_fmt(share)} % · {_fmt(round(total_g * share / 100, 1))} g")
+            lines.append(f"- {label}: {number(share)} % · {number(round(total_g * share / 100, 1))} g")
         else:
-            lines.append(f"- {label}: {_fmt(share)} %")
+            lines.append(f"- {label}: {number(share)} %")
     if total_g:
-        lines.append(f"{words['total']}: {_fmt(total_g)} g")
+        lines.append(f"{words['total']}: {number(total_g)} g")
     if note:
         lines.append(note)
     lines.append(f"{words['code']}: {encode(items, name, note, total_g)}")

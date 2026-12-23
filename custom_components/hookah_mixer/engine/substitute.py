@@ -73,7 +73,7 @@ def substitutes(
     kept_ids = [t.id for t in others]
     ranked: list[tuple[float, Substitute]] = []
     for candidate in candidates:
-        if candidate.id in skip or not candidate.available:
+        if candidate.id in skip or not candidate.available or not candidate.notes:
             continue
         sim = similarity(missing, candidate)
         if sim < MIN_SIMILARITY:

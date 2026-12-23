@@ -185,8 +185,15 @@ class MixmakerCard extends HTMLElement {
   }
 }
 
-if (!customElements.get("mixmaker-card")) {
-  customElements.define("mixmaker-card", MixmakerCard);
+// Home Assistant replaces the element registry while it starts: what was defined before that gets lost.
+// So wait until its own app element is there, and define the card only then.
+function define(tries = 0) {
+  if (customElements.get("mixmaker-card")) return;
+  if (customElements.get("home-assistant") || tries > 600) customElements.define("mixmaker-card", MixmakerCard);
+  else setTimeout(() => define(tries + 1), 50);
+}
+define();
+if (!(window.customCards || []).some((x) => x.type === "mixmaker-card")) {
   const t = TEXT[(navigator.language || "en").startsWith("de") ? "de" : "en"];
   window.customCards = window.customCards || [];
   window.customCards.push({ type: "mixmaker-card", name: "Mixmaker", description: t.desc, preview: true, documentationURL: "https://github.com/yan14/ha-hookah-mixer" });

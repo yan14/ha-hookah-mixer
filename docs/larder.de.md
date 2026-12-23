@@ -14,7 +14,7 @@ Mixmaker funktioniert für sich allein. Führst du deinen Bestand in [Home Assis
 | Abbuchung rückgängig machen | ja, bis zu 30 Tage (`larder.undo`, ab Larder 7.16) | - |
 | Änderungen im Bestand | sofort (Ereignis `larder_stock_changed`, ab Larder 7.16), sonst alle 15 Minuten | - |
 | Öffnungsdatum, Preis, Gewichte | aus Larder (ab 7.15.1) | Datum, Preis und Packungsgröße trägst du selbst ein |
-| Einkaufsliste | bleibt Sache von Larder | keine |
+| Einkaufsliste | Larder führt seine eigene; „Auf die Einkaufsliste“ nutzt eine To-do-Liste von Home Assistant | „Auf die Einkaufsliste“ nutzt eine To-do-Liste von Home Assistant |
 | Wenn Larder nicht antwortet | dein eigenes Regal wird genutzt | - |
 
 Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack, Statistik, Teilen) funktioniert in beiden Fällen gleich. Mixmaker nutzt nur die öffentlichen Aktionen von Larder und schaut nie in dessen Innenleben.

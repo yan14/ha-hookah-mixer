@@ -123,7 +123,7 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
     known = store.known_places()
     return {
         "enabled": store.use_larder,
-        "status": "off" if not store.use_larder else ("ok" if active else "unavailable"),
+        "status": "off" if not store.use_larder else ("ok" if active else store.larder_missing()),
         "areas": store.larder_areas(),
         "selected": [a for a in store.areas if a in known],
         "low_g": store.low_g,

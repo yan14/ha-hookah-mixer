@@ -136,3 +136,26 @@ def test_qr_code_can_be_read_again(text: str | None) -> None:
 def test_qr_libraries_come_with_their_licences() -> None:
     assert "Apache License" in (FRONTEND / "qr" / "jsQR-LICENSE.txt").read_text(encoding="utf-8")
     assert "MIT license" in (FRONTEND / "qr" / "qrcode.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("filler", "level"), [(0, "Q"), (330, "M")])
+def test_qr_code_can_be_read_with_the_logo(filler: int, level: str) -> None:
+    """The logo covers the middle (`qrLogo` modules wide): the rest is enough to read the code."""
+    code = encode([("A", "Mint", 60.0), ("B", "Größe", 40.0)], "Abend", "", 20.0)
+    text = f"{SHARE_URL}#{code}" + "x" * filler
+    source = (FRONTEND / "hookah-mixer-panel.js").read_text(encoding="utf-8")
+    helpers = "\n".join(x for x in source.splitlines() if x.startswith(("const qrLevel", "const qrLogo")))
+    libs = (FRONTEND / "qr").as_uri()
+    out = node(f"""
+      const make = (await import("{libs}/qrcode.js")).default; const read = (await import("{libs}/jsQR.js")).default;
+      {helpers}
+      const text = {json.dumps(text)}, level = qrLevel(text, true), code = make(0, level);
+      code.addData(text, "Byte"); code.make();
+      const n = code.getModuleCount(), k = qrLogo(n), from = (n - k) / 2, px = 4, size = (n + 8) * px;
+      const data = new Uint8ClampedArray(size * size * 4).fill(255), logo = (v) => v >= from && v < from + k;
+      for (let y = 0; y < n * px; y++) for (let x = 0; x < n * px; x++) {{
+        const r = Math.floor(y / px), c = Math.floor(x / px);
+        if (logo(r) && logo(c) ? true : code.isDark(r, c)) data.set([0, 0, 0], ((y + 4 * px) * size + x + 4 * px) * 4);
+      }}
+      console.log(JSON.stringify({{ level, odd: k % 2, text: read(data, size, size)?.data ?? "" }}));""")
+    assert out == {"level": level, "odd": 1, "text": text}

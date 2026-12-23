@@ -64,7 +64,7 @@ def test_code_round_trip() -> None:
 
 def test_text_has_grams_and_the_code() -> None:
     text = share_text(ITEMS, "Mix A", "", 24.0, "de")
-    assert "Aino Smash: 60 % · 14.4 g" in text and "Gesamt: 24 g" in text
+    assert "Aino Smash: 60 % · 14,4 g" in text and "Gesamt: 24 g" in text
     assert decode(text)["items"][1]["name"] == "Grape Mint"
     assert "Total: 24 g" in share_text(ITEMS, "", "", 24.0, "en")
     plain = share_text([("A", "x", None), ("B", "y", None)], "", "", None)
