@@ -1,0 +1,93 @@
+"""What the demo starts with. Every brand, tobacco, shop and price is made up."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+
+# brand, name, flavours, leaf, strength, stock: (pack size, grams left, days open or None, price, compartment) or None
+KINDS: list[tuple[str, str, list[str], str, str, tuple[int, float, int | None, float, str] | None]] = [
+    ("Nordlicht", "Mango Tango", ["mango", "passion_fruit"], "virginia", "light", (200, 142, 8, 17.9, "1")),
+    ("Nordlicht", "Beerentraum", ["raspberry", "blueberry"], "virginia", "medium", (200, 88, 29, 17.9, "1")),
+    ("Nordlicht", "Apfelgarten", ["double_apple", "anise"], "dark", "medium", (50, 12, 20, 5.5, "2")),
+    ("Nordlicht", "Rosengarten", ["rose", "lychee"], "virginia", "light", (50, 27, 71, 5.5, "2")),
+    ("Nordlicht", "Polarminze", ["mint", "menthol"], "virginia", "medium", None),
+    ("Nordlicht", "Kirschgarten", ["cherry"], "virginia", "light", None),
+    ("Nordlicht", "Blutmond", ["blood_orange", "pomegranate"], "dark", "strong", None),
+    ("Kiezblatt", "Zitronenfalter", ["lemon", "lime"], "virginia", "light", (50, 31, 15, 5.5, "1")),
+    ("Kiezblatt", "Traubenzauber", ["grape"], "dark", "strong", (25, 14, 12, 3.2, "2")),
+    ("Kiezblatt", "Vanillekipferl", ["vanilla", "cookie"], "virginia", "light", (100, 64, 40, 9.9, "2")),
+    ("Kiezblatt", "Späti Deluxe", ["energy", "lime"], "virginia", "medium", None),
+    ("Kiezblatt", "Currywurst Forever", ["cinnamon", "caramel"], "dark", "strong", None),
+    ("Kiezblatt", "Melonenparty", ["watermelon", "melon"], "virginia", "light", None),
+    ("Hafenrauch", "Eisbrise", ["mint", "ice"], "virginia", "medium", (200, 166, 22, 19.9, "1")),
+    ("Hafenrauch", "Pfirsich Royal", ["peach", "ice_tea"], "virginia", "light", (200, 200, None, 19.9, "1")),
+    ("Hafenrauch", "Kolakiste", ["cola", "lemon"], "virginia", "light", (200, 200, None, 19.9, "2")),
+    ("Hafenrauch", "Kokosdampfer", ["coconut", "pineapple"], "virginia", "light", None),
+    ("Hafenrauch", "Lotsenkaffee", ["coffee", "caramel"], "dark", "strong", None),
+    ("Sternwarte", "Erdbeermond", ["strawberry", "cream"], "virginia", "light", (25, 25, None, 3.5, "2")),
+    ("Sternwarte", "Kiwikomet", ["kiwi", "banana"], "virginia", "light", None),
+    ("Sternwarte", "Lavendelnebel", ["lavender", "blueberry"], "virginia", "medium", None),
+    ("Sternwarte", "Gurkengalaxie", ["cucumber", "lime"], "virginia", "light", None),
+    ("Sternwarte", "Nussplanet", ["hazelnut", "chocolate"], "dark", "medium", None),
+    ("Sternwarte", "Grüner Riese", ["green_tea", "white_grape"], "virginia", "light", None),
+]
+WORDS = {
+    "de": {
+        "evening": "Sommerabend", "cinema": "Winterkino", "breakfast": "Frühstück", "roses": "Rosenbeet",
+        "note": "Nächstes Mal etwas weniger Minze", "shelf": "Regal", "cellar": "Keller", "shop": "Musterladen",
+        "shop2": "Kiosk am Eck", "list": "Einkaufsliste", "bowl": "Mein Kopf", "good": "Rund und kühl, sehr lange Runde",
+        "short": "Nicht genug da",
+    },
+    "en": {
+        "evening": "Summer evening", "cinema": "Winter cinema", "breakfast": "Breakfast", "roses": "Bed of roses",
+        "note": "A little less mint next time", "shelf": "Shelf", "cellar": "Cellar", "shop": "Sample Store",
+        "shop2": "Corner Kiosk", "list": "Shopping list", "bowl": "My bowl", "good": "Smooth and cool, a long session",
+        "short": "Not enough left",
+    },
+}  # fmt: skip
+MIXES = [
+    ("evening", ["Mango Tango", "Zitronenfalter", "Eisbrise"], [60, 30, 10], 5, True, 6),
+    ("cinema", ["Traubenzauber", "Eisbrise"], [70, 30], 4, False, 5),
+    ("breakfast", ["Apfelgarten", "Vanillekipferl"], [65, 35], 4, True, 4),
+    ("roses", ["Beerentraum", "Rosengarten", "Eisbrise"], [50, 40, 10], 3, False, 1),
+]
+PAST = (1, 4, 8, 15, 19, 27, 33, 41, 52, 60, 75, 88, 101, 120, 133, 150)
+
+
+def catalog() -> list[dict[str, Any]]:
+    """The dataset of the demo, in the shape of ``data/flavors.json``."""
+    return [
+        {"brand": brand, "name": name, "notes": notes, "base": base, "strength": strength}
+        for brand, name, notes, base, strength, _ in KINDS
+    ]
+
+
+def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
+    """Saved mixes with ratings, a note, a diary entry and a bowl."""
+    words = WORDS[lang]
+    ids = {name: tobacco_id(brand, name) for brand, name, *_ in KINDS}
+    mixes = []
+    for i, (key, names, shares, rating, favorite, count) in enumerate(MIXES):
+        ts = (now - timedelta(days=PAST[i], hours=3)).isoformat()
+        mixes.append(
+            {
+                "ids": [ids[n] for n in names],
+                "shares": shares,
+                "total_g": 20,
+                "rating": rating,
+                "favorite": favorite,
+                "ts": ts,
+                "mixed_ts": ts,
+                "count": count,
+                "saved": True,
+                "name": words[key],
+                "note": words["note"] if key == "roses" else "",
+                "diary": [{"ts": ts, "result": words["good"]}] if key == "evening" else [],
+            }
+        )
+    return {
+        "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
+        "mixes": mixes,
+        "heads": [{"id": "demo", "name": words["bowl"], "grams": 20, "count": 1, "default": True}],
+    }

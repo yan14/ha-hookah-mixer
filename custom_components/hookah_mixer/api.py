@@ -15,7 +15,7 @@ from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from . import backup
-from .const import DOMAIN, SIGNAL_STOCK
+from .const import DOMAIN, SHARE_URL, SIGNAL_STOCK
 from .engine import (
     BASES,
     FAMILIES,
@@ -37,6 +37,7 @@ from .engine import (
     pack_bag,
     plan_import,
     split_grams,
+    split_shelf,
     stock_shortages,
     substitutes,
     suggest,
@@ -58,7 +59,7 @@ from .larder_source import (
     async_undo,
 )
 from .mixing import label, make_mix, use_up_reasons, usual_bowl
-from .share import decode as decode_share, share_text
+from .share import decode as decode_share, encode as encode_share, share_text
 from .stats import RANGE_DAYS, build_stats
 from .store import (
     DIARY_DEVICES,
@@ -192,6 +193,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_import_preview,
         ws_import_apply,
         ws_tobaccos_export,
+        ws_shelf_export,
+        ws_shelf_import,
         ws_used_up,
         ws_opened,
         ws_take_grams,
@@ -290,6 +293,7 @@ def ws_set_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Optional("base", default=""): str,
         vol.Optional("strength", default=""): str,
         vol.Optional("origin", default=""): vol.All(str, vol.Length(max=40)),
+        vol.Optional("on_shelf", default=True): bool,
     }
 )
 @websocket_api.require_admin
@@ -304,6 +308,7 @@ def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         msg.get("tobacco_id"),
         msg["strength"],
         msg["origin"],
+        msg["on_shelf"],
     )
     connection.send_result(msg["id"], {"id": entry_id})
 
@@ -500,6 +505,58 @@ def ws_tobaccos_export(hass: HomeAssistant, connection: websocket_api.ActiveConn
     store = _store(hass)
     items = export_items(t for t in store.tobaccos() if not store.is_placeholder(t.id))
     connection.send_result(msg["id"], {"tobaccos": items})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/shelf_export"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shelf_export(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Only the tobaccos on the shelf, with the grams where they are known (no prices).
+
+    The entries also fit the import of tobaccos: ``on_stock`` puts them on the shelf there.
+    """
+    store = _store(hass)
+    await async_refresh(hass, store)
+    shelf = [t for t in store.tobaccos() if t.available]
+    items = [
+        {**item, "on_stock": True, **({"stock_g": t.stock_g} if t.stock_g is not None else {})}
+        for t, item in zip(shelf, export_items(shelf), strict=True)
+    ]
+    connection.send_result(msg["id"], {"tobaccos": items})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/shelf_import",
+        vol.Required("items"): vol.All([_IMPORT_ITEM], vol.Length(max=MAX_IMPORT)),
+        vol.Optional("apply"): vol.All([str], vol.Length(max=MAX_IMPORT)),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_shelf_import(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put the tobaccos of a file on the own shelf.
+
+    Without ``apply`` it only says what would happen. ``apply`` names the entries (``key``) the user ticked:
+    known ones go on the shelf as they are, unknown ones are created first. Nothing leaves the shelf.
+    """
+    store = _store(hass)
+    await async_refresh(hass, store)
+    if store.larder_active():
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "The shelf comes from Larder")
+        return
+    plan = split_shelf(plan_import(msg["items"], {t.id: t for t in store.tobaccos()}), store.owned)
+    if "apply" not in msg:
+        connection.send_result(msg["id"], plan)
+        return
+    chosen = set(msg["apply"])
+    put = [e["key"] for e in plan["put"] if e["key"] in chosen]
+    create = [{**e, "on_stock": True} for e in plan["unknown"] if e["key"] in chosen]
+    if put:
+        store.set_owned(put, True)
+    if create:
+        store.import_entries(create)
+    connection.send_result(msg["id"], {"put": len(put), "created": len(create)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/used_up", vol.Required("tobacco_id"): str})
@@ -1156,7 +1213,12 @@ def ws_mix_share(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         return
     name, note = " ".join(msg["name"].split()), msg["note"].strip()
     text = share_text(items, name, note, msg.get("total_g"), msg["lang"])
-    connection.send_result(msg["id"], {"text": text, "code": text.rsplit(": ", 1)[-1]})
+    # the QR code goes without the note: it can be private, and it makes the picture dense
+    short = encode_share(items, name, "", msg.get("total_g"))
+    connection.send_result(
+        msg["id"],
+        {"text": text, "code": text.rsplit(": ", 1)[-1], "qr_code": short, "qr_link": f"{SHARE_URL}#{short}"},
+    )
 
 
 def _preview(store: HookahStore, text: str) -> dict[str, Any]:

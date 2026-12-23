@@ -20,7 +20,7 @@ from .consumption import (
     summarize_history,
 )
 from .grams import default_shares, split_grams, stock_shortages
-from .importer import export_items, plan_import, summarize
+from .importer import export_items, plan_import, split_shelf, summarize
 from .larder import (
     LarderContainer,
     LarderInfo,
@@ -115,6 +115,7 @@ __all__ = [
     "plan_import",
     "role_shares",
     "split_grams",
+    "split_shelf",
     "stock_shortages",
     "suggest",
     "Substitute",

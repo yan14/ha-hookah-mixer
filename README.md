@@ -4,6 +4,8 @@
 
 **What do I smoke today?** Mixmaker knows the hookah tobacco on your shelf and suggests mixes that taste good together. Pick a flavour, or let it surprise you: you see how well the tobaccos fit, move the sliders and get the exact grams for your bowl. It runs as a page of its own in Home Assistant.
 
+**[Try it in your browser](https://yan14.github.io/ha-hookah-mixer/?lang=en)**: the online demo with invented tobaccos, nothing to install (18+).
+
 ## What it looks like
 
 The mixer on the phone: light, dark and with the bowl view.
@@ -55,23 +57,25 @@ Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-lard
 - **Shopping list:** One tap puts a tobacco on the shopping list, after asking. Larder 7.17 chooses the list, otherwise you pick a to-do list of Home Assistant.
 - **Travel bag:** "More → Travel bag" adds up how many grams of which tobacco to take along for the mixes and bowls you plan, and marks what your stock does not cover.
 - **Diary with the deduction:** On request, deducting a mix in Larder adds a diary entry with amount and cost.
-- **Export the list:** "Shelf → Export list" saves all tobaccos (not your stock, prices or mixes) as a file that another Mixmaker can import.
+- **Put tobacco on the shelf:** the big button on the shelf opens a search over all tobaccos Mixmaker knows; one tap and it is on your shelf. Only when it is missing do you create a new kind. With Larder you put it away there and it appears by itself.
+- **Import and export:** the shelf passes on only what you really have ("Export shelf", with grams). The list of all kinds is under "More → Tobacco kinds", without your stock, prices or mixes.
 - **Backup and restore:** "More → Backup and restore" saves everything you entered (own shelf, own and changed tobaccos, mixes with diary, templates, heads, prices, history, settings) in one file. Restoring shows first what is in the file and replaces your data only after you confirm. Larder's stock is not touched.
-- **Sliders:** one slider per tobacco, by finger, mouse or keyboard. The others follow so that the sum stays at 100 %, and the grams change while you move. An exact share can still be typed.
+- **Sliders:** one slider per tobacco, by finger, mouse or keyboard. The others follow so that the sum stays at 100 %, and the grams change while you move. An exact share can still be typed. The X takes a tobacco out of the mix.
 - **Mixer view:** "More → Mixer view" switches between the smoke in the colours of the flavours and the bowl seen from above.
-- **Shelf cards:** a ring per tobacco shows how full your packs are. Tap a card for flavours, pack data and everything you can do with it; "On the shelf", "All tobaccos", "Open" and "Almost empty" are one tap away.
+- **Shelf cards:** a ring per tobacco shows how full your packs are. Tap a card for flavours, pack data and everything you can do with it; "On the shelf", "Open" and "Almost empty" are one tap away.
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.
 - **Heads and pods:** save profiles with the grams per piece (a bowl, or a pod of about 12 g) and how many pieces you usually use. Two identical pods give a 24 g mix: pick the profile and the count and the grams are filled in. One profile can be the default. Further rounds (a second head, guests) add up, and the amounts per tobacco cover the whole session.
 - **My mixes:** press "Mixed" on a mix you made, rate it with stars or mark it as a favourite, and open it again later. Mixes you throw away are not listed. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
 - **Dashboard:** every tobacco has the colour of its main flavour. Light and dark follow Home Assistant, the font comes with the integration and nothing is loaded from elsewhere. It works from phone to desktop widths and shows its own menu button on phones to open the sidebar.
-- **Picker:** brand tiles, one search field (name, brand, flavour in German or English) and filters (category, leaf, flavour, strength, origin) on the Shelf tab and when you choose a tobacco in the mixer. The filters are remembered in your browser.
+- **Picker:** brand tiles, one search field (name, brand, flavour in German or English) and filters (category, leaf, flavour, strength, origin) on the shelf, in the list of kinds and when you choose a tobacco in the mixer. The filters are remembered in your browser.
 - **Your shelf:** by default only tobacco you actually have is suggested. Without Larder you tick the shelf yourself. With [Larder 7.9+](https://github.com/yan14/ha-larder) the stock is read through its public action `larder.get_stock` (area "Genuss / Hobby"): a tobacco counts as available when it is on stock, the grams are checked against the mix, and you can pick which Larder places count: an area or one compartment of it (e.g. only "Travel bag" today, only "Cellar shelf 1" tomorrow). For a compartment its packs are added up exactly (Larder 7.13+; older versions only give an upper limit). Larder products the dataset does not know show up without notes, so you can add them. On its own Larder is only read; packs are taken out or opened only when you confirm it with a click. If Larder is missing or does not answer, your own shelf is used.
 - **Flavour data:** the repository ships a small open dataset (`custom_components/hookah_mixer/data/flavors.json`: brand, flavour, notes, leaf base). You can correct the notes of any tobacco or add your own in the dashboard. Contributions to the dataset are welcome as pull requests or issues.
 - **Your taste and stand-ins:** "My mixes" shows which flavour notes you like and like less, taken from your ratings. If a tobacco of a saved mix is not on your shelf, the mixer suggests similar ones that still fit and swaps them in with one click.
-- **More page:** the "More" entry in the bottom bar opens a page with statistics, what to buy, travel bag, mixer view, profiles, recipe templates and backup.
+- **More page:** the "More" entry in the bottom bar opens a page with statistics, what to buy, travel bag, the list of tobacco kinds, mixer view, profiles, recipe templates and backup.
 - **Statistics:** "More → Statistics" shows what you mix most, which tobaccos on your shelf you never mix, your best rated mixes, favourite brands and what you used up or added lately, for the last 30 days, the year or all time.
 - **History per tobacco:** the editor lists when a tobacco was put on or taken off the shelf, used up, or appeared in or vanished from the Larder stock (the last ten entries).
 - **Share a mix:** the share button on the mixer and in "My mixes" gives a readable text (tobaccos, shares, grams, note) with a compact code at the end. Copy it, or save it as a file. The code holds only tobacco names, shares and grams, nothing about your stock.
+- **QR code:** "As QR picture" makes a picture with the name of the mix below the code. As a link it opens a small page for everyone; the mix is only in the link and is sent to no server. As a plain Mixmaker code it works without any web page. Read codes under "My mixes" with a photo, a saved picture or the camera (the camera needs HTTPS). Your note is never in the picture.
 - **Read a mix:** paste a shared text or code (or pick the file) in "My mixes". You see a preview first; tobaccos you do not know are only added, as own tobaccos without notes and not on your shelf, if you confirm.
 - **Session diary:** per saved mix you note the setup (HMD, chimney, foil or e-HMD, bowl type and a description), the heat-up and the smoking phase with coals, layout and duration, or with minutes and degrees for an e-HMD. Earlier entries are offered as suggestions. The diary is searchable in "My mixes".
 - **Pack data and costs:** per tobacco you can enter the opened date, the price per pack and the grams per pack. Mixmaker shows how long a pack has been open (with a hint after 60 days), the price per gram and the cost of a mix.
@@ -80,7 +84,7 @@ Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-lard
 - **Packs at a glance:** with Larder the editor lists every pack with weights, fill level, opened, put-away and best-before (or use-by) date, price and picture; tobaccos that run low are marked.
 - **Mixes per tobacco:** every tobacco shows how many saved mixes contain it and jumps to them; "My mixes" also has a tobacco filter.
 - **Names and notes:** saved mixes can get an optional name and a short note (for example "less mint next time"); both are shown in "My mixes" and are searchable there.
-- **Import:** the shelf tab reads a JSON, CSV or XML file with `brand`, `name`, `aromas` (German or English) and optionally `base`, `strength` (light/medium/strong), `origin` and `on_stock` (put it on your own shelf). Before anything changes you see a preview: what is new, what differs from your data (new notes green, dropped notes red; no tobacco is ever deleted) and what is identical (nothing happens). You decide per tobacco with a tick. Imported tobaccos are stored only in your Home Assistant and never leave it. The formats with examples are described in [docs/import.md](docs/import.md).
+- **Import:** "More → Tobacco kinds → Import kinds" reads a JSON, CSV or XML file with `brand`, `name`, `aromas` (German or English) and optionally `base`, `strength` (light/medium/strong), `origin` and `on_stock` (put it on your own shelf). Before anything changes you see a preview: what is new, what differs from your data (new notes green, dropped notes red; no tobacco is ever deleted) and what is identical (nothing happens). You decide per tobacco with a tick. Imported tobaccos are stored only in your Home Assistant and never leave it. The formats with examples are described in [docs/import.md](docs/import.md).
 - **Strength and origin:** two optional fields per tobacco (editor, import), with filters and sorting in the picker. They are information only and do not change the score.
 - **Used up:** a button on the shelf takes one pack out of Larder through its public action `larder.take` (with confirmation). Whether the tobacco then goes on the shopping list is set in Larder, per product. Without Larder it simply takes the tobacco off your shelf.
 
@@ -92,7 +96,13 @@ Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-lard
 | Mix of the day | a daily suggestion from your shelf |
 | Tobaccos almost empty | how many are below your threshold and which ones (only with Larder) |
 
-`hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, and saved), `hookah_mixer.save_mix` saves one. Example: the mix of the day on your phone at 6 pm.
+`hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, and saved), `hookah_mixer.save_mix` saves one.
+
+### The mix of the day on your phone
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Fmix_of_the_day.yaml)
+
+The blueprint sends you the mix of the day with tobaccos and grams, at the time and on the weekdays you choose. A tap on the message opens Mixmaker. Without a mix there is no message. You can add actions of your own, a speaker for example. If you prefer YAML:
 
 ```yaml
 triggers:
@@ -122,4 +132,4 @@ The mixing logic is in `custom_components/hookah_mixer/engine/` and has no Home 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The font [Outfit](https://github.com/Outfitio/Outfit-Fonts) in the `frontend` folder is under the SIL Open Font License 1.1 (`outfit-LICENSE.txt`).
+MIT, see [LICENSE](LICENSE). The font [Outfit](https://github.com/Outfitio/Outfit-Fonts) in the `frontend` folder is under the SIL Open Font License 1.1 (`outfit-LICENSE.txt`). QR codes are read with [jsQR](https://github.com/cozmo/jsQR) (Apache License 2.0) and made with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), both in `frontend/qr`.

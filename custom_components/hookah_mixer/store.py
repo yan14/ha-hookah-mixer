@@ -65,7 +65,6 @@ MAX_TEMPLATES = 20
 MAX_TEMPLATE_NAME = 40
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
 MIXER_VIEWS = ("smoke", "bowl")  # how the panel draws a mix
-MIXER_VIEWS = ("smoke", "bowl")
 
 
 def _number(value: Any) -> bool:
@@ -838,8 +837,12 @@ class HookahStore:
         entry_id: str | None = None,
         strength: str = "",
         origin: str = "",
+        on_shelf: bool = True,
     ) -> str:
-        """Add a tobacco or change the notes, base, strength and origin of one; returns its id."""
+        """Add a tobacco or change the notes, base, strength and origin of one; returns its id.
+
+        ``on_shelf``: a new tobacco also goes on the own shelf (an existing one stays where it is).
+        """
         notes_clean = list(clean_notes(notes))
         base = base if base in BASES else ""
         extra = {"strength": clean_strength(strength), "origin": clean_origin(origin)}
@@ -847,7 +850,8 @@ class HookahStore:
             self.overrides[entry_id] = {"notes": notes_clean, "base": base, **extra}
             self._save()
             return entry_id
-        entry_id = entry_id if entry_id in self.custom else tobacco_id(brand, name)
+        known = entry_id in self.custom
+        entry_id = entry_id if known else tobacco_id(brand, name)
         if entry_id in self._catalog:
             entry_id = f"custom-{entry_id}"
         self.custom[entry_id] = {
@@ -857,7 +861,7 @@ class HookahStore:
             "base": base,
             **extra,
         }
-        if entry_id not in self.owned:
+        if on_shelf and not known and entry_id not in self.owned:
             self.owned.add(entry_id)
             self.log_event("added", [entry_id])
         self._save()

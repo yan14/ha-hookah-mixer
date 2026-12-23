@@ -73,7 +73,7 @@ def test_changing_a_share_rebalances_the_others_to_100() -> None:
 def test_mixer_filters_have_no_second_shelf_checkbox() -> None:
     source = PANEL.read_text(encoding="utf-8")
     assert 'data-k="shelfOnly"' not in source  # the checkbox on top of the mixer and the shelf buttons do this
-    assert 'f.shelfOnly && ctx !== "mix"' in source  # an old stored value cannot hide tobaccos
+    assert "f.shelfOnly" not in source  # an old stored value cannot hide tobaccos
 
 
 def test_font_comes_with_the_integration() -> None:

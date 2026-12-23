@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Online demo, built by scripts/build_demo.py
+/_site/

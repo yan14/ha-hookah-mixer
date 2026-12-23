@@ -109,6 +109,20 @@ def summarize(plan: Iterable[Mapping[str, Any]]) -> dict[str, int]:
     return counts
 
 
+def split_shelf(plan: Iterable[Mapping[str, Any]], owned: set[str]) -> dict[str, list[dict[str, Any]]]:
+    """What a shelf file means: known tobaccos to put on the shelf, those already there, and unknown ones.
+
+    Entries that say "not on stock" are left out. A shelf file never changes the notes of a known tobacco.
+    """
+    out: dict[str, list[dict[str, Any]]] = {"put": [], "there": [], "unknown": []}
+    for entry in plan:
+        if entry.get("on_stock") is False:
+            continue
+        kind = "unknown" if entry["status"] == NEW else "there" if entry["key"] in owned else "put"
+        out[kind].append(dict(entry))
+    return out
+
+
 def export_items(tobaccos: Iterable[Tobacco]) -> list[dict[str, Any]]:
     """All tobaccos in the format the import reads; nothing about stock, prices or mixes."""
     return [

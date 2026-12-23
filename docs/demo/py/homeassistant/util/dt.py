@@ -1,0 +1,25 @@
+"""Time in the time zone of the visitor."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
+
+_zone: tzinfo = UTC
+
+
+def set_offset(minutes: int) -> None:
+    """Minutes east of UTC, as the browser says."""
+    global _zone
+    _zone = timezone(timedelta(minutes=minutes))
+
+
+def get_default_time_zone() -> tzinfo:
+    return _zone
+
+
+def now() -> datetime:
+    return datetime.now(_zone)
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)

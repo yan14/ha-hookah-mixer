@@ -1,0 +1,112 @@
+blueprint:
+  name: "Mixmaker: mix of the day / Mix des Tages"
+  description: >-
+    Sends the mix of the day to your phone, with the tobaccos and grams. A tap opens Mixmaker.
+    There is no message while there is no mix. Nothing is saved or deducted.
+
+
+    Schickt dir den Mix des Tages aufs Handy, mit Tabaken und Gramm. Ein Tipp darauf öffnet Mixmaker.
+    Ohne Mix kommt keine Nachricht. Gespeichert oder abgebucht wird nichts.
+  domain: automation
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/mix_of_the_day.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    mix_sensor:
+      name: "Sensor: mix of the day / Mix des Tages"
+      description: "The sensor of Mixmaker with this name. / Der Sensor von Mixmaker mit diesem Namen."
+      selector:
+        entity:
+          filter:
+            - integration: hookah_mixer
+              domain: sensor
+    at:
+      name: "Time / Uhrzeit"
+      default: "18:00:00"
+      selector:
+        time:
+    weekdays:
+      name: "Weekdays / Wochentage"
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - { value: mon, label: "Monday / Montag" }
+            - { value: tue, label: "Tuesday / Dienstag" }
+            - { value: wed, label: "Wednesday / Mittwoch" }
+            - { value: thu, label: "Thursday / Donnerstag" }
+            - { value: fri, label: "Friday / Freitag" }
+            - { value: sat, label: "Saturday / Samstag" }
+            - { value: sun, label: "Sunday / Sonntag" }
+    phones:
+      name: "Phones / Handys"
+      description: "Devices with the Home Assistant app. / Geräte mit der Home-Assistant-App."
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    title:
+      name: "Title / Titel"
+      description: "Empty: the name of the sensor. / Leer: der Name des Sensors."
+      default: ""
+      selector:
+        text:
+    text:
+      name: "Text above the mix / Text über dem Mix"
+      default: ""
+      selector:
+        text:
+          multiline: true
+    more:
+      name: "More actions / Weitere Aktionen"
+      description: >-
+        For example a speaker. You can use the variables mix, title and message.
+        / Zum Beispiel ein Lautsprecher. Die Variablen mix, title und message stehen bereit.
+      default: []
+      selector:
+        action:
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input at
+
+conditions:
+  - condition: time
+    weekday: !input weekdays
+
+actions:
+  - variables:
+      sensor: !input mix_sensor
+      phones: !input phones
+      own_title: !input title
+      own_text: !input text
+      mix: "{{ states(sensor) }}"
+      tobaccos: "{{ state_attr(sensor, 'tobaccos') or [] }}"
+  - condition: template
+    value_template: "{{ mix not in ['unknown', 'unavailable', ''] and tobaccos | count >= 2 }}"
+  - variables:
+      title: "{{ own_title or state_attr(sensor, 'friendly_name') or 'Mixmaker' }}"
+      message: >-
+        {{ (own_text ~ '\n') if own_text else '' }}{% for t in tobaccos -%}
+        {{ t.name }}{% if t.grams is number %}: {{ '%g' | format(t.grams) }} g{% endif %}{{ '' if loop.last else '\n' }}
+        {%- endfor %}
+  - repeat:
+      for_each: "{{ phones }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+            data:
+              url: /hookah-mixer
+              clickAction: /hookah-mixer
+              tag: mixmaker-mix-of-the-day
+  - choose: []
+    default: !input more
