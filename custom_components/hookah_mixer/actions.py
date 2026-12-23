@@ -115,7 +115,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         ids, shares = [t.id for t in mix.tobaccos], list(mix.shares)
         grams = call.data.get("grams") or usual_total(store)
         if call.data["save"]:
-            store.save_mix(ids, shares=shares, total_g=grams, mixed=True)
+            store.save_mix(ids, shares=shares, total_g=grams, made=True)
         result: dict[str, Any] = {**(describe(store, ids, shares, grams) or {}), "score": mix.score}
         if call.data["use_up"]:
             reasons = use_up_reasons(store, list(mix.tobaccos))
@@ -144,7 +144,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             total_g=call.data.get("grams") or (None if known else usual_total(store)),
             rating=call.data.get("rating"),
             favorite=call.data.get("favorite"),
-            mixed=True,
+            made=True,
             name=call.data.get("name"),
             note=call.data.get("note"),
         )

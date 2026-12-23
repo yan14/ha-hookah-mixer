@@ -7,7 +7,7 @@ the scoring. A saved mix keeps only when it was last touched, so a time range fi
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -32,8 +32,9 @@ def build_stats(
     range_key: str = "all",
     *,
     limit: int = LIMIT,
+    smoked: Collection[str] = (),
 ) -> dict[str, Any]:
-    """The statistics for ``range_key`` (``30d``, ``year`` or ``all``)."""
+    """The statistics for ``range_key`` (``30d``, ``year`` or ``all``). ``smoked``: ids Larder has bookings of."""
     days = RANGE_DAYS.get(range_key)
     cutoff = now - timedelta(days=days) if days else None
 
@@ -59,7 +60,9 @@ def build_stats(
         return f"{t.brand} {t.name}".strip() if t else tobacco_id_
 
     most = sorted(((i, c) for i, c in counts.items() if c > 0 and i in by_id), key=lambda x: (-x[1], name(x[0])))
-    unused = sorted((t for t in tobaccos if t.available and counts.get(t.id, 0) == 0), key=lambda t: t.sort_key)
+    unused = sorted(
+        (t for t in tobaccos if t.available and not counts.get(t.id) and t.id not in smoked), key=lambda t: t.sort_key
+    )
     rated = sorted(
         (m for m in kept if int(m.get("rating") or 0) >= 4),
         key=lambda m: (-int(m["rating"]), -int(m.get("count") or 0), str(m.get("name") or "")),

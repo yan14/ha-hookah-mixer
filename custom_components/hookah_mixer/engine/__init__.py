@@ -17,6 +17,7 @@ from .consumption import (
     in_places,
     lasts_days,
     parse_history,
+    sessions_of,
     summarize_history,
 )
 from .grams import default_shares, split_grams, stock_shortages
@@ -70,6 +71,7 @@ __all__ = [
     "in_places",
     "lasts_days",
     "parse_history",
+    "sessions_of",
     "summarize_history",
     "export_items",
     "repeated_notes",

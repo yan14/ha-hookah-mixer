@@ -33,6 +33,7 @@ from .engine import (
     parse_template,
     place_key,
     same_name,
+    sessions_of,
     template_json,
     tobacco_id,
     unmatched_tobacco,
@@ -98,6 +99,7 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "mixed_ts": "",
         "count": 0,
         "saved": True,
+        "suggested": False,  # made by mix and match, nobody kept it yet
         "name": "",
         "note": "",
         "diary": [],
@@ -115,7 +117,7 @@ class HookahStore:
         self.owned: set[str] = set()
         self.custom: dict[str, dict[str, Any]] = {}
         self.overrides: dict[str, dict[str, Any]] = {}
-        self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
+        self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved or suggested mix
         self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
         self.avoid: list[str] = []  # flavours that must never be in a mix (see ``engine.wishes``)
         self.guests: list[dict[str, Any]] = []  # id, name, likes, dislikes; the names never leave Home Assistant
@@ -153,6 +155,9 @@ class HookahStore:
         del self.recent[MAX_RECENT:]
         self._set_user_data({**self.clean_user_data({**data, "mixes": []}), "mixes": mixes})
         self.bookings = self._clean_bookings(data.get("bookings"))
+        for b in self.bookings:  # what was deducted was no mere suggestion
+            if (mix := self.mixes.get(b["key"])) and mix["suggested"]:
+                mix.update(suggested=False, count=1, mixed_ts=b["ts"])
         seen = data.get("stock_seen")
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         daily = data.get("daily")
@@ -189,6 +194,15 @@ class HookahStore:
                 "variant": int(variant) if _number(variant) and 0 < variant <= MAX_VARIANTS else 0,
                 "of": str(entry.get("of") or ""),
             }
+            untouched = not any(kept[f] for f in ("rating", "favorite", "name", "note", "diary", "of"))
+            if "suggested" in entry:
+                kept["suggested"] = bool(entry["suggested"]) and untouched and not kept["count"]
+            else:
+                # before 1.4.0 every suggestion counted as mixed once, and a diary entry did not count
+                kept["suggested"] = untouched and kept["count"] <= 1
+                kept["count"] = 0 if kept["suggested"] else max(kept["count"], len(kept["diary"]))
+            if kept["suggested"]:
+                kept["mixed_ts"] = ""
             # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
             if any(kept[f] for f in ("rating", "favorite", "name", "note", "diary")) or entry.get("saved"):
                 mixes[entry_key(kept)] = {**kept, "saved": True}
@@ -799,6 +813,12 @@ class HookahStore:
             items = [i for i in b["items"] if i["undo_id"] not in undo_ids]
             if items:
                 kept.append(b if len(items) == len(b["items"]) else {**b, "items": items})
+            if not items and (mix := self.mixes.get(b["key"])):
+                written = any(
+                    e["booked"] and e["booked"]["id"] == b["id"] and not self._entry_empty(e) for e in mix["diary"]
+                )
+                if not written:
+                    self._smoked(mix, -1)
             if len(items) < len(b["items"]):
                 for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):
                     if e["booked"] and e["booked"]["id"] == b["id"]:
@@ -1070,8 +1090,13 @@ class HookahStore:
         name: str | None = None,
         note: str | None = None,
         key: str | None = None,
+        suggested: bool = False,
+        made: bool = False,
     ) -> dict[str, Any]:
-        """Save a mix (or update it): when it was mixed, rated, marked as a favourite, named or annotated.
+        """Save a mix (or update it): when it was smoked, rated, marked as a favourite, named or annotated.
+
+        ``suggested`` only remembers what mix and match made; every other call means the user keeps the mix.
+        ``made`` shows it as the last mix without counting it as smoked.
 
         ``key`` names a saved variation with these tobaccos; without it the original is meant.
         """
@@ -1079,9 +1104,12 @@ class HookahStore:
         key = key if key and known and mix_key(known["ids"]) == mix_key(ids) else mix_key(ids)
         entry = self.mixes.get(key)
         if entry is None:
-            entry = self.mixes[key] = _new_entry(ids)
+            entry = self.mixes[key] = {**_new_entry(ids), "suggested": suggested}
+        elif not suggested:
+            entry["suggested"] = False
         if mixed:
-            entry["count"] += 1
+            self._smoked(entry)
+        if made:
             entry["mixed_ts"] = dt_util.utcnow().isoformat()
         entry["ts"] = dt_util.utcnow().isoformat()
         if shares is not None and len(shares) == len(ids):
@@ -1099,6 +1127,33 @@ class HookahStore:
         self._prune_mixes()
         self._save()
         return entry
+
+    @staticmethod
+    def _smoked(entry: dict[str, Any], times: int = 1) -> None:
+        """Count a session with this mix (or take one back)."""
+        entry["count"] = max(0, entry["count"] + times)
+        if times > 0:
+            entry["mixed_ts"], entry["suggested"] = dt_util.utcnow().isoformat(), False
+
+    def count_booking(self, key: str) -> None:
+        """A deduction that got no diary entry is a session as well."""
+        if (entry := self.mixes.get(key)) is not None:
+            self._smoked(entry)
+            self._save()
+
+    def smoked_counts(self) -> dict[str, int]:
+        """How often each saved mix was smoked: counted here or found in Larder's history, whatever is more."""
+        out = {key: m["count"] for key, m in self.mixes.items()}
+        if not self.larder_can("history"):
+            return out
+        tobaccos = {t.id: f"{t.brand} {t.name}".strip() for t in self.tobaccos()}
+        keys: dict[str, str] = {}
+        for key, m in self.mixes.items():
+            keys.setdefault(m["name"] or " + ".join(tobaccos.get(i, i) for i in m["ids"]), key)
+        for name, times in sessions_of(self.bookings_of()[0]).items():
+            if key := keys.get(name):
+                out[key] = max(out[key], times)
+        return out
 
     @staticmethod
     def _clean_heads(raw: Any) -> list[dict[str, Any]]:
@@ -1302,17 +1357,28 @@ class HookahStore:
         if not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
             new = {**new, "ts": last["ts"], "booked": last["booked"]}
             diary = diary[:-1]
+        elif new["booked"] or not self._just_booked(key, diary):
+            self._smoked(entry)
+        entry["suggested"] = False
         entry["diary"] = (diary + [new])[-MAX_DIARY:]
         entry["ts"] = now
         self._save()
         return entry
+
+    def _just_booked(self, key: str, diary: list[dict[str, Any]]) -> bool:
+        """Deducted within a day and not written down yet: the entry is about that session, which counted already."""
+        last = next((b for b in reversed(self.bookings) if b["key"] == key), None)
+        yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
+        return last is not None and last["ts"] > yesterday and not any(e["ts"] >= last["ts"] for e in diary)
 
     def delete_diary(self, key: str, ts: str) -> dict[str, Any] | None:
         """Remove one diary entry."""
         entry = self.mixes.get(key)
         if entry is None:
             return None
+        gone = [e for e in entry.get("diary", []) if e["ts"] == ts]
         entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
+        self._smoked(entry, -sum(1 for e in gone if not e["booked"]))
         self._save()
         return entry
 
@@ -1403,6 +1469,7 @@ class HookahStore:
             for m in reversed(self.history())
             if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note") and not m.get("diary")
         ]
+        droppable.sort(key=lambda m: not m["suggested"])  # suggestions go first
         for entry in droppable[:extra]:
             self._drop_mix(entry_key(entry))
 

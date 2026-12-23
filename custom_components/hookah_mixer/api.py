@@ -135,7 +135,8 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
 
 
 def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
-    return [{"key": entry_key(m), **m} for m in store.history()]
+    counts = store.smoked_counts()
+    return [{"key": key, **m, "count": counts[key]} for m in store.history() for key in [entry_key(m)]]
 
 
 def _taste_json(store: HookahStore) -> dict[str, Any]:
@@ -688,7 +689,7 @@ def _note_booking(
     if key not in store.mixes:
         ids = [i["tobacco_id"] for i in wanted]
         total = sum(i["grams"] for i in wanted)
-        store.save_mix(ids, shares=[i["grams"] / total * 100 for i in wanted], total_g=total, mixed=True)
+        store.save_mix(ids, shares=[i["grams"] / total * 100 for i in wanted], total_g=total)
     cost = None if None in costs else sum(costs)
     return store.add_diary(key, booked={"id": booking_id, "grams": grams, "cost": cost}) is not None
 
@@ -766,6 +767,8 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
     booking = store.add_booking(key, booked)
     noted = msg["diary"] and _note_booking(store, key, msg["items"], booked, booking["id"] if booking else "")
+    if not noted and any(b["grams"] > 0 for b in booked):
+        store.count_booking(key)
     await async_refresh(hass, store, force=True)
     connection.send_result(
         msg["id"],
@@ -852,6 +855,7 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional("rating"): vol.All(int, vol.Range(min=0, max=5)),
         vol.Optional("favorite"): bool,
         vol.Optional("mixed"): bool,
+        vol.Optional("suggested"): bool,
         vol.Optional("name"): vol.All(str, vol.Length(max=MAX_NAME)),
         vol.Optional("note"): vol.All(str, vol.Length(max=MAX_NOTE)),
         vol.Optional("key"): str,
@@ -875,6 +879,7 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         name=msg.get("name"),
         note=msg.get("note"),
         key=msg.get("key"),
+        suggested=msg.get("suggested", False),
     )
     connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}, "taste": _taste_json(store)})
 
@@ -1283,10 +1288,13 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     store = _store(hass)
     await async_refresh(hass, store)
     now = dt_util.utcnow()
-    stats = build_stats(list(store.mixes.values()), store.events, store.tobaccos(), now, msg["range"])
+    counts = store.smoked_counts()
+    mixes = [{**m, "count": counts[key]} for key, m in store.mixes.items() if not m["suggested"]]
+    bookings, tobacco_of = store.bookings_of() if store.larder_can("history") else ([], {})
+    smoked = {tid for b in bookings if (tid := tobacco_of.get((b.product, b.brand)))}
+    stats = build_stats(mixes, store.events, store.tobaccos(), now, msg["range"], smoked=smoked)
     if store.larder_can("history"):
         days = RANGE_DAYS[msg["range"]]
-        bookings, tobacco_of = store.bookings_of()
         stats["real"] = summarize_history(
             bookings,
             tobacco_of,

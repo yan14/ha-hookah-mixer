@@ -201,6 +201,19 @@ def summarize_history(
     }
 
 
+def sessions_of(bookings: Iterable[Booking]) -> dict[str, int]:
+    """How often each mix (by the name in the note) was smoked; what was booked shortly after another is one session."""
+    count: dict[str, int] = {}
+    last: dict[str, datetime] = {}
+    for b in sorted(bookings, key=lambda x: x.when):
+        if not b.mix or b.outcome not in SMOKED:
+            continue
+        if b.mix not in last or b.when - last[b.mix] > SESSION_GAP:
+            count[b.mix] = count.get(b.mix, 0) + 1
+        last[b.mix] = b.when
+    return count
+
+
 def _month_rows(months: Mapping[str, _Sum]) -> list[dict[str, Any]]:
     """The last twelve months up to the newest booking, also those without one in between, oldest first."""
     if not months:
