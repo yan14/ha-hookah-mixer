@@ -30,6 +30,7 @@ Die Bilder zeigen erfundene Tabake. Die Oberfläche gibt es auf Deutsch und Engl
 - **Richtig abwiegen:** Regler für die Anteile, genaue Gramm für Köpfe, Pods und mehrere Runden.
 - **Regal im Blick:** Was du hast, was offen ist und was fast leer ist.
 - **Gute Mixe merken:** Sterne, Namen, Notizen und ein Tagebuch. Daraus lernt Mixmaker deinen Geschmack.
+- **Auch für Gäste:** Aromen weglassen, Vorlieben notieren und Varianten eines Mixes nebeneinander vergleichen.
 - **Drumherum:** Mixe teilen, Einkaufshinweis, Reisetasche, Statistik, Backup.
 
 Du brauchst keine andere Integration: Hake im Regal ab, was du hast, oder importiere eine Liste. Führst du deinen Bestand in [Home Assistant Larder](https://github.com/yan14/ha-larder), kann Mixmaker ihn dort lesen: [mit und ohne Larder](docs/larder.de.md).
@@ -62,6 +63,9 @@ Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-lar
 - **Backup und Wiederherstellen:** „Mehr → Backup und Wiederherstellen“ sichert alles, was du eingetragen hast (eigenes Regal, eigene und geänderte Tabake, Mixe mit Tagebuch, Vorlagen, Köpfe, Preise, Verlauf, Einstellungen), in einer Datei. Beim Einspielen siehst du zuerst, was in der Datei steckt; ersetzt wird erst nach deiner Bestätigung. Der Bestand in Larder bleibt unberührt.
 - **Regler:** Je Tabak ein Regler, mit Finger, Maus oder Tastatur. Die anderen ziehen mit, damit die Summe bei 100 % bleibt, und die Gramm ändern sich beim Schieben. Einen genauen Anteil kannst du weiterhin eintippen. Das X nimmt einen Tabak aus dem Mix.
 - **Mixer-Ansicht:** „Mehr → Mixer-Ansicht“ wechselt zwischen dem Rauch in den Farben der Aromen und dem Tabakkopf von oben.
+- **Aromen weglassen:** „Heute ohne“ im Mixer schließt einzelne Aromen oder ganze Gruppen bis Mitternacht aus. Was nie in einen Mix soll, trägst du unter „Mehr → Gäste und Abneigungen“ ein; das gilt auch für den Mix des Tages und die Aktion. Wählst du einen Tabak selbst aus, darf er trotzdem hinein, Mixmaker weist dann nur darauf hin.
+- **Gäste:** Notiere, was sie mögen und was nicht, und tippe an, wer da ist. Unbeliebte Aromen bleiben draußen, beliebte werden bevorzugt. Die Namen bleiben in Home Assistant: Sie stehen im Backup, aber nie in geteilten Mixen, QR-Codes oder exportierten Listen.
+- **Varianten:** „Variante ausprobieren“ macht eine zweite Fassung eines gespeicherten Mixes, mit anderen Anteilen oder einem anderen Tabak. Das Original bleibt, wie es ist. „Vergleichen“ zeigt beide nebeneinander mit den Unterschieden, deinen Sternen und dem Gewinner.
 - **Regal als Karten:** Ein Ring je Tabak zeigt, wie voll deine Packungen sind. Ein Tipp auf die Karte öffnet Aromen, Packungsdaten und alles, was du damit tun kannst; „Im Regal“, „Offen“ und „Fast leer“ sind einen Tipp entfernt.
 - **Gramm:** Du gibst die benötigte Menge ein und bekommst die Gramm pro Tabak mit einer Nachkommastelle. Die Summe stimmt immer.
 - **Köpfe und Pods:** Speichere Profile mit den Gramm pro Stück (eine Schale oder ein Pod mit etwa 12 g) und der Anzahl, die du meist nutzt. Zwei gleiche Pods ergeben einen Mix mit 24 g: Du wählst Profil und Anzahl, die Gramm werden eingetragen. Ein Profil kann das Standardprofil sein. Weitere Runden (ein zweiter Kopf, Gäste) werden addiert, die Mengen je Tabak gelten für die ganze Runde zusammen.
@@ -87,6 +91,19 @@ Larder ist optional. Dafür brauchst du [Larder](https://github.com/yan14/ha-lar
 - **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
 - **Dein Geschmack und Ersatz:** „Meine Mixe“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
 - **Mehr-Seite:** Der Eintrag „Mehr“ in der unteren Leiste öffnet eine Seite mit Statistik, Einkaufshinweis, Reisetasche, Tabaksorten, Mixer-Ansicht, Profilen, Rezeptvorlagen und Backup.
+
+## Karte für dein Dashboard
+
+![Karte mit dem Mix des Tages](docs/images/card.png)
+
+Bearbeite ein Dashboard, füge eine Karte hinzu und wähle „Mixmaker“. Sie zeigt den Mix des Tages oder den letzten Mix, ein Knopf öffnet genau diesen Mix im Mixer. Du musst nichts installieren oder eintragen. In YAML:
+
+```yaml
+type: custom:mixmaker-card
+show: day # oder last
+```
+
+Die Karte sehen alle, die das Dashboard sehen dürfen; den Knopf gibt es nur für Administratoren.
 
 ## Sensoren und Aktionen
 

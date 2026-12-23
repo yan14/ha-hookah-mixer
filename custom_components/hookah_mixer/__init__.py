@@ -17,6 +17,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from . import api
 from .actions import async_setup_actions
@@ -61,6 +62,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         require_admin=True,
         config={"static_url": STATIC_URL},  # where the font is
     )
+
+    # the card for dashboards; the version makes browsers fetch a new one after an update
+    card = f"{STATIC_URL}/mixmaker-card.js?v={(await async_get_integration(hass, DOMAIN)).version}"
+    frontend.add_extra_js_url(hass, card)
+    entry.async_on_unload(lambda: frontend.remove_extra_js_url(hass, card))
 
     coordinator = MixmakerCoordinator(hass, entry, store)
     entry.runtime_data = coordinator

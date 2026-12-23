@@ -30,6 +30,7 @@ The pictures show invented tobaccos. The dashboard speaks English and German and
 - **Weigh it right:** sliders for the shares, exact grams for bowls, pods and several rounds.
 - **Know your shelf:** what you have, what is open and what is almost empty.
 - **Remember the good ones:** stars, names, notes and a diary. Mixmaker learns your taste from them.
+- **For guests too:** leave out flavours, note who likes what, and try variations of a mix side by side.
 - **Around it:** share mixes, what to buy, travel bag, statistics, backup.
 
 You need no other integration: tick what you own on the shelf, or import a list. If you keep your stock in [Home Assistant Larder](https://github.com/yan14/ha-larder), Mixmaker can read it from there: [with and without Larder](docs/larder.md).
@@ -62,6 +63,9 @@ Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-lard
 - **Backup and restore:** "More → Backup and restore" saves everything you entered (own shelf, own and changed tobaccos, mixes with diary, templates, heads, prices, history, settings) in one file. Restoring shows first what is in the file and replaces your data only after you confirm. Larder's stock is not touched.
 - **Sliders:** one slider per tobacco, by finger, mouse or keyboard. The others follow so that the sum stays at 100 %, and the grams change while you move. An exact share can still be typed. The X takes a tobacco out of the mix.
 - **Mixer view:** "More → Mixer view" switches between the smoke in the colours of the flavours and the bowl seen from above.
+- **Leave out flavours:** "Not today" in the mixer excludes single flavours or whole families until midnight. What must never be in a mix goes under "More → Guests and dislikes"; that counts for the mix of the day and the action as well. A tobacco you choose yourself may still go in, Mixmaker just mentions it.
+- **Guests:** note what they like and dislike, then tap who is there. Disliked flavours are left out, liked ones preferred. The names stay in Home Assistant: they are in the backup, but never in shared mixes, QR codes or exported lists.
+- **Variations:** "Try a variation" makes a second version of a saved mix, with other shares or another tobacco. The original stays as it is. "Compare" shows both side by side with the differences, your stars and the winner.
 - **Shelf cards:** a ring per tobacco shows how full your packs are. Tap a card for flavours, pack data and everything you can do with it; "On the shelf", "Open" and "Almost empty" are one tap away.
 - **Grams:** enter how many grams you need and get the amount per tobacco with one decimal place. The sum always matches.
 - **Heads and pods:** save profiles with the grams per piece (a bowl, or a pod of about 12 g) and how many pieces you usually use. Two identical pods give a 24 g mix: pick the profile and the count and the grams are filled in. One profile can be the default. Further rounds (a second head, guests) add up, and the amounts per tobacco cover the whole session.
@@ -87,6 +91,19 @@ Larder is optional. To use it you need [Larder](https://github.com/yan14/ha-lard
 - **Import:** "More → Tobacco kinds → Import kinds" reads a JSON, CSV or XML file with `brand`, `name`, `aromas` (German or English) and optionally `base`, `strength` (light/medium/strong), `origin` and `on_stock` (put it on your own shelf). Before anything changes you see a preview: what is new, what differs from your data (new notes green, dropped notes red; no tobacco is ever deleted) and what is identical (nothing happens). You decide per tobacco with a tick. Imported tobaccos are stored only in your Home Assistant and never leave it. The formats with examples are described in [docs/import.md](docs/import.md).
 - **Strength and origin:** two optional fields per tobacco (editor, import), with filters and sorting in the picker. They are information only and do not change the score.
 - **Used up:** a button on the shelf takes one pack out of Larder through its public action `larder.take` (with confirmation). Whether the tobacco then goes on the shopping list is set in Larder, per product. Without Larder it simply takes the tobacco off your shelf.
+
+## Card for your dashboard
+
+![Card with the mix of the day](docs/images/card.png)
+
+Edit a dashboard, add a card and pick "Mixmaker". It shows the mix of the day or the last mix, and a button opens that mix in the mixer. There is nothing to install or register. In YAML:
+
+```yaml
+type: custom:mixmaker-card
+show: day # or last
+```
+
+The card is visible to everyone who may see the dashboard; the button is only there for administrators.
 
 ## Sensors and actions
 

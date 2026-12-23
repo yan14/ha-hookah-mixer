@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .model import Reason, Tobacco
@@ -60,6 +60,7 @@ def substitutes(
     limit: int = 3,
     min_score: float = DEFAULT_MIN_SCORE,
     ratings: Ratings = (),
+    bonus: Mapping[str, float] | None = None,
 ) -> list[Substitute]:
     """The best stand-ins for ``missing`` that go with ``others``.
 
@@ -86,6 +87,7 @@ def substitutes(
                 if reason not in reasons:
                     reasons.append(reason)
         rank = result.total + SIMILARITY_WEIGHT * sim + TASTE_NUDGE * taste_bonus(candidate.id, kept_ids, ratings)
+        rank += (bonus or {}).get(candidate.id, 0.0)
         ranked.append((rank, Substitute(candidate, result.total, sim, tuple(reasons[:3]))))
     ranked.sort(key=lambda item: (-item[0], not item[1].tobacco.is_allrounder, item[1].tobacco.sort_key))
     return [sub for _, sub in ranked[:limit]]

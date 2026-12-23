@@ -78,7 +78,7 @@ def build_stats(
         "unused": [{"id": t.id, "label": name(t.id)} for t in unused[: limit * 3]],
         "best_rated": [
             {
-                "key": "|".join(sorted(m["ids"])),
+                "key": "|".join(sorted(m["ids"])) + (f"#{m['variant']}" if m.get("variant") else ""),
                 "ids": list(m["ids"]),
                 "name": m.get("name") or "",
                 "rating": int(m["rating"]),

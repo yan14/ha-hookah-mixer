@@ -52,6 +52,10 @@
         "use_up": {
           "name": "Use up",
           "description": "Prefers tobacco that has been open for long, expires soon or is only enough for one more bowl."
+        },
+        "without": {
+          "name": "Without these flavours",
+          "description": "Flavours that must not be in the mix, in German or English, for example mint. Those you always leave out count anyway."
         }
       }
     },
@@ -119,6 +123,9 @@
     },
     "not_loaded": {
       "message": "Mixmaker is not loaded."
+    },
+    "unknown_flavour": {
+      "message": "The flavour \"{flavour}\" is not known."
     }
   }
 }

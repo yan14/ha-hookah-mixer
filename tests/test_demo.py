@@ -61,7 +61,7 @@ def test_the_real_code_answers_in_the_demo() -> None:
     return [state["larder"]["status"], len(state["mixes"]), state["low"] if "low" in state else 0, mix["ids"], taken, undone, wrong, len(events)]
     """)
     status, mixes, _, ids, taken, undone, wrong, events = out
-    assert status == "ok" and mixes == 4 and len(ids) == 3
+    assert status == "ok" and mixes == 5 and len(ids) == 3
     assert taken["results"][0]["taken"] == 5 and "error" not in undone["results"][0]
     assert not wrong["ok"] and wrong["code"] == "invalid_format"
     assert events >= 2  # the dashboard hears about both changes

@@ -2,13 +2,30 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from datetime import date
 import random
 from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from .engine import TEMPLATES, Mix, Tobacco, UseUp, boosts, mix_and_match, mix_from_template, split_grams, urgency
+from .engine import (
+    LIKE_POINTS,
+    TEMPLATES,
+    Mix,
+    Tobacco,
+    UseUp,
+    allowed,
+    boosts,
+    clean_wishes,
+    like_boosts,
+    liked_by,
+    mix_and_match,
+    mix_from_template,
+    split_grams,
+    urgency,
+)
 from .store import HookahStore
 
 DEFAULT_TOTAL_G = 20.0
@@ -19,6 +36,29 @@ def label(tobacco: Tobacco) -> str:
     return f"{tobacco.brand} {tobacco.name}".strip()
 
 
+@dataclass(frozen=True, slots=True)
+class Wishes:
+    """What counts for one draw: unwanted flavours, and per guest what they like."""
+
+    avoid: frozenset[str] = frozenset()
+    likes: tuple[tuple[str, ...], ...] = field(default=())
+
+    def pool(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
+        """The tobaccos the mixer may pick from."""
+        return allowed(tobaccos, self.avoid)
+
+    def bonus(self, tobaccos: list[Tobacco]) -> dict[str, float]:
+        """Points for the order of suggestions."""
+        return {t.id: LIKE_POINTS * part for t in tobaccos if (part := liked_by(t, self.likes)) > 0}
+
+
+def wishes_for(store: HookahStore, without: Sequence[str] = (), guests: Sequence[str] = ()) -> Wishes:
+    """The standing exclusions, those of today and what the guests who are there like and dislike."""
+    here = [g for g in store.guests if g["id"] in set(guests)]
+    avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"])}
+    return Wishes(frozenset(avoid), tuple(tuple(g["likes"]) for g in here if g["likes"]))
+
+
 def make_mix(
     store: HookahStore,
     *,
@@ -26,15 +66,20 @@ def make_mix(
     size: int = 3,
     template: str | None = None,
     use_up: bool = False,
+    wishes: Wishes | None = None,
 ) -> tuple[Mix | None, str | None]:
     """A fresh mix around a tobacco (or a random one from the shelf) and the template that was used.
 
     ``use_up`` prefers what should go first (see ``use_up_reasons``).
 
+    ``wishes`` leaves out flavours and prefers what guests like; without it the standing exclusions count.
+    A tobacco chosen as the start is always taken.
+
     ``LookupError`` for an unknown tobacco or template; ``None`` as the mix when nothing fits.
     """
     tobaccos = store.tobaccos()
-    shelf = [t for t in tobaccos if t.available]
+    wishes = wishes or wishes_for(store)
+    shelf = wishes.pool([t for t in tobaccos if t.available])
     own = store.own_templates()
     if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
         raise LookupError("Unknown template")
@@ -43,7 +88,9 @@ def make_mix(
         start = next((t for t in tobaccos if t.id == start_id), None)
         if start is None:
             raise LookupError("Unknown tobacco")
-    boost = boosts(use_up_reasons(store, shelf)) if use_up else {}
+    boost = dict(boosts(use_up_reasons(store, shelf))) if use_up else {}
+    for tid, weight in like_boosts(shelf, wishes.likes).items():
+        boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()
     used: str | None = None
     mix: Mix | None = None
@@ -130,6 +177,7 @@ def describe(
             {
                 "id": t.id,
                 "name": label(t),
+                "notes": list(t.notes),
                 "share": shares[i] if shares else None,
                 "grams": grams[i] if grams else None,
             }
@@ -140,8 +188,8 @@ def describe(
 
 
 def mix_of_the_day(store: HookahStore, day: str) -> dict[str, Any]:
-    """The mix for ``day``: stays the same all day, unless a tobacco of it leaves the shelf."""
-    shelf = [t for t in store.tobaccos() if t.available]
+    """The mix for ``day``: stays the same all day, unless a tobacco of it leaves the shelf or is unwanted now."""
+    shelf = wishes_for(store).pool([t for t in store.tobaccos() if t.available])
     daily = store.daily
     if daily.get("date") == day and (not shelf or {t.id for t in shelf} >= set(daily["ids"])):
         return daily

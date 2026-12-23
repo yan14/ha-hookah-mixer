@@ -11,10 +11,10 @@ from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
-from .engine import TEMPLATES, Tobacco, build_mix
+from .engine import TEMPLATES, Tobacco, build_mix, clean_wishes
 from .engine.larder import norm
 from .larder_source import async_refresh
-from .mixing import describe, label, make_mix, use_up_reasons, usual_total
+from .mixing import describe, label, make_mix, use_up_reasons, usual_total, wishes_for
 from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
 
 _GRAMS = vol.All(vol.Coerce(float), vol.Range(min=1, max=500))
@@ -28,6 +28,7 @@ GENERATE_SCHEMA = vol.Schema(
         vol.Optional("grams"): _GRAMS,
         vol.Optional("save", default=False): cv.boolean,
         vol.Optional("use_up", default=False): cv.boolean,
+        vol.Optional("without"): vol.All(cv.ensure_list, [_TEXT], vol.Length(max=40)),
     }
 )
 SAVE_SCHEMA = vol.Schema(
@@ -96,8 +97,17 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         store = await _ready(hass, call)
         start = find_tobacco(store, call.data["tobacco"]).id if "tobacco" in call.data else None
         template = find_template(store, call.data["template"]) if "template" in call.data else None
+        without = call.data.get("without", [])
+        for text in without:
+            if not clean_wishes([text]):
+                raise _error("unknown_flavour", flavour=text)
         mix, used = make_mix(
-            store, start_id=start, size=call.data["size"], template=template, use_up=call.data["use_up"]
+            store,
+            start_id=start,
+            size=call.data["size"],
+            template=template,
+            use_up=call.data["use_up"],
+            wishes=wishes_for(store, without),
         )
         used = next((t["name"] for t in store.templates if t["id"] == used), used)
         if mix is None:

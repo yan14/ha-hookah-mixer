@@ -58,17 +58,19 @@ from .larder_source import (
     async_todo_add,
     async_undo,
 )
-from .mixing import label, make_mix, use_up_reasons, usual_bowl
+from .mixing import label, make_mix, use_up_reasons, usual_bowl, wishes_for
 from .share import decode as decode_share, encode as encode_share, share_text
 from .stats import RANGE_DAYS, build_stats
 from .store import (
     DIARY_DEVICES,
     DIARY_HEADS,
+    MAX_GUEST_NAME,
     MAX_NAME,
     MAX_NOTE,
     MAX_TEMPLATE_NAME,
     MIXER_VIEWS,
     HookahStore,
+    entry_key,
     mix_key,
 )
 
@@ -132,7 +134,7 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
 
 
 def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
-    return [{"key": mix_key(m["ids"]), **m} for m in store.history()]
+    return [{"key": entry_key(m), **m} for m in store.history()]
 
 
 def _taste_json(store: HookahStore) -> dict[str, Any]:
@@ -179,6 +181,13 @@ def _mix_result(mix: Mix) -> dict[str, Any]:
     }
 
 
+_WISH_LIST = vol.All([vol.All(str, vol.Length(max=60))], vol.Length(max=100))
+_WISHES = {
+    vol.Optional("without", default=list): _WISH_LIST,
+    vol.Optional("guests", default=list): vol.All([vol.All(str, vol.Length(max=20))], vol.Length(max=100)),
+}
+
+
 @callback
 def async_register(hass: HomeAssistant) -> None:
     """Register all commands."""
@@ -203,6 +212,10 @@ def async_register(hass: HomeAssistant) -> None:
         ws_set_source,
         ws_mix_save,
         ws_mix_delete,
+        ws_mix_variant,
+        ws_set_avoid,
+        ws_guest_save,
+        ws_guest_delete,
         ws_head_save,
         ws_head_delete,
         ws_substitutes,
@@ -267,6 +280,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "bowl_g": usual_bowl(store),
             "todo_list": store.todo_list,
             "mixer_view": store.mixer_view,
+            "avoid": store.avoid,
+            "guests": store.guests,
             "bag": store.bag,
         },
     )
@@ -330,6 +345,7 @@ def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
         vol.Required("selected"): vol.All([str], vol.Length(max=MAX_SELECTION)),
         vol.Optional("limit", default=10): vol.All(int, vol.Range(min=1, max=50)),
         vol.Optional("only_shelf", default=True): bool,
+        **_WISHES,
     }
 )
 @websocket_api.require_admin
@@ -342,8 +358,15 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
+    wishes = wishes_for(store, msg["without"], msg["guests"])
+    pool = wishes.pool(store.tobaccos())
     ranked = suggest(
-        chosen, store.tobaccos(), limit=msg["limit"], stock_only=msg["only_shelf"], ratings=store.ratings()
+        chosen,
+        pool,
+        limit=msg["limit"],
+        stock_only=msg["only_shelf"],
+        ratings=store.ratings(),
+        bonus=wishes.bonus(pool),
     )
     connection.send_result(
         msg["id"],
@@ -369,6 +392,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
         vol.Optional("use_up", default=False): bool,
+        **_WISHES,
     }
 )
 @websocket_api.require_admin
@@ -385,7 +409,12 @@ async def ws_mix_and_match(
     await async_refresh(hass, store)
     try:
         mix, used = make_mix(
-            store, start_id=msg.get("start"), size=msg["size"], template=msg.get("template"), use_up=msg["use_up"]
+            store,
+            start_id=msg.get("start"),
+            size=msg["size"],
+            template=msg.get("template"),
+            use_up=msg["use_up"],
+            wishes=wishes_for(store, msg["without"], msg["guests"]),
         )
     except LookupError as err:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
@@ -635,8 +664,14 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     )
 
 
+def _key_for(store: HookahStore, key: str | None, ids: list[str]) -> str:
+    """The saved variation the dashboard means, else the mix with these tobaccos."""
+    known = store.mixes.get(key) if key else None
+    return key if key and known and set(ids) <= set(known["ids"]) else mix_key(ids)
+
+
 def _note_booking(
-    store: HookahStore, ids: list[str], wanted: list[dict[str, Any]], booked: list[dict[str, Any]], booking_id: str
+    store: HookahStore, key: str, wanted: list[dict[str, Any]], booked: list[dict[str, Any]], booking_id: str
 ) -> bool:
     """Write a deduction into the diary of the mix (the mix is saved for it); True if something was booked."""
     grams = sum(b["grams"] for b in booked)
@@ -648,8 +683,8 @@ def _note_booking(
         price, size = ((data.get(b["id"]) or {}).get(k) for k in ("price", "pack_g"))
         if b["grams"] > 0:
             costs.append(b["grams"] / size * price if price and size else None)
-    key = mix_key(ids)
     if key not in store.mixes:
+        ids = [i["tobacco_id"] for i in wanted]
         total = sum(i["grams"] for i in wanted)
         store.save_mix(ids, shares=[i["grams"] / total * 100 for i in wanted], total_g=total, mixed=True)
     cost = None if None in costs else sum(costs)
@@ -670,6 +705,7 @@ def _note_booking(
         ),
         vol.Optional("strict", default=False): bool,
         vol.Optional("diary", default=False): bool,
+        vol.Optional("key"): str,
     }
 )
 @websocket_api.require_admin
@@ -690,7 +726,7 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
         connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "Larder 7.15.1 or newer is needed")
         return
     strict = msg["strict"] and store.larder_can("strict") and store.larder_can("undo")
-    key, context = mix_key(ids), connection.context(msg)
+    key, context = _key_for(store, msg.get("key"), ids), connection.context(msg)
     saved = store.mixes.get(key)
     by_id = {t.id: label(t) for t in store.tobaccos()}
     note = f"Mix: {(saved or {}).get('name') or ' + '.join(by_id[i] for i in ids)}"[:200]
@@ -727,7 +763,7 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
     booking = store.add_booking(key, booked)
-    noted = msg["diary"] and _note_booking(store, ids, msg["items"], booked, booking["id"] if booking else "")
+    noted = msg["diary"] and _note_booking(store, key, msg["items"], booked, booking["id"] if booking else "")
     await async_refresh(hass, store, force=True)
     connection.send_result(
         msg["id"],
@@ -813,6 +849,7 @@ async def ws_set_source(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional("mixed"): bool,
         vol.Optional("name"): vol.All(str, vol.Length(max=MAX_NAME)),
         vol.Optional("note"): vol.All(str, vol.Length(max=MAX_NOTE)),
+        vol.Optional("key"): str,
     }
 )
 @websocket_api.require_admin
@@ -832,8 +869,9 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         mixed=msg.get("mixed", False),
         name=msg.get("name"),
         note=msg.get("note"),
+        key=msg.get("key"),
     )
-    connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}, "taste": _taste_json(store)})
+    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}, "taste": _taste_json(store)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mix_delete", vol.Required("key"): str})
@@ -846,6 +884,76 @@ def ws_mix_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to delete")
         return
     connection.send_result(msg["id"], {"taste": _taste_json(store)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/mix_variant",
+        vol.Required("of"): str,
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+        vol.Optional("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+        vol.Optional("name", default=""): vol.All(str, vol.Length(max=MAX_NAME)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_mix_variant(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Save a variation of a mix; the original stays as it is."""
+    store, ids = _store(hass), msg["ids"]
+    if _pick(store, ids) is None or len(set(ids)) != len(ids) or len(msg["shares"]) != len(ids):
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Unknown tobacco or wrong shares")
+        return
+    try:
+        entry = store.save_variant(msg["of"], ids, msg["shares"], msg.get("total_g"), msg["name"])
+    except LookupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
+        return
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}})
+
+
+# ---- unwanted flavours and guests ----
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_avoid", vol.Required("avoid"): _WISH_LIST})
+@websocket_api.require_admin
+@callback
+def ws_set_avoid(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The flavours that must never be in a mix."""
+    connection.send_result(msg["id"], {"avoid": _store(hass).set_avoid(msg["avoid"])})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/guest_save",
+        vol.Optional("guest_id"): str,
+        vol.Required("name"): vol.All(str, vol.Length(max=MAX_GUEST_NAME)),
+        vol.Optional("likes", default=list): _WISH_LIST,
+        vol.Optional("dislikes", default=list): _WISH_LIST,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_guest_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Add or change a guest."""
+    try:
+        guest = _store(hass).save_guest(msg.get("guest_id"), msg["name"], msg["likes"], msg["dislikes"])
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"guest": guest})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/guest_delete", vol.Required("guest_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_guest_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remove a guest."""
+    if not _store(hass).delete_guest(msg["guest_id"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown guest")
+        return
+    connection.send_result(msg["id"], {})
 
 
 @websocket_api.websocket_command(
@@ -955,7 +1063,7 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
         {
             "shelf": len(shelf),
             "missing": [
-                {"id": tid, "mixes": [{"key": mix_key(m["ids"]), "ids": m["ids"], "name": m["name"]} for m in mixes]}
+                {"id": tid, "mixes": [{"key": entry_key(m), "ids": m["ids"], "name": m["name"]} for m in mixes]}
                 for tid, mixes in missing_in_mixes(store.history(), tobaccos)
             ],
             "useful": [
@@ -1110,6 +1218,7 @@ async def ws_backup_restore(
         vol.Required("type"): f"{DOMAIN}/substitutes",
         vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
         vol.Required("missing"): str,
+        **_WISHES,
     }
 )
 @websocket_api.require_admin
@@ -1124,7 +1233,9 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     missing = next(t for t in chosen if t.id == msg["missing"])
     others = [t for t in chosen if t.id != missing.id]
-    found = substitutes(missing, others, store.tobaccos(), ratings=store.ratings())
+    wishes = wishes_for(store, msg["without"], msg["guests"])
+    pool = wishes.pool(store.tobaccos())
+    found = substitutes(missing, others, pool, ratings=store.ratings(), bonus=wishes.bonus(pool))
     connection.send_result(
         msg["id"],
         {
@@ -1274,7 +1385,7 @@ def ws_mix_import(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         name=preview["name"] or "Imported mix",
         note=preview["note"],
     )
-    connection.send_result(msg["id"], {"mix": {"key": mix_key(entry["ids"]), **entry}, "added": preview["unknown"]})
+    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}, "added": preview["unknown"]})
 
 
 @websocket_api.websocket_command(

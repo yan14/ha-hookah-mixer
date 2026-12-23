@@ -52,6 +52,10 @@
         "use_up": {
           "name": "Aufbrauchen",
           "description": "Bevorzugt Tabak, der lange offen ist, bald abläuft oder nur noch für einen Kopf reicht."
+        },
+        "without": {
+          "name": "Ohne diese Aromen",
+          "description": "Aromen, die nicht im Mix sein sollen, auf Deutsch oder Englisch, zum Beispiel Minze. Dauerhaft ausgeschlossene gelten immer."
         }
       }
     },
@@ -119,6 +123,9 @@
     },
     "not_loaded": {
       "message": "Mixmaker ist nicht geladen."
+    },
+    "unknown_flavour": {
+      "message": "Das Aroma „{flavour}“ ist nicht bekannt."
     }
   }
 }

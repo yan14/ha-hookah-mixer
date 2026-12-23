@@ -30,6 +30,7 @@ def counts(data: dict[str, Any]) -> dict[str, int]:
         "mixes": len(data["mixes"]),
         "diary": sum(len(m["diary"]) for m in data["mixes"]),
         "templates": len(data["templates"]),
+        "guests": len(data["guests"]),
         "heads": len(data["heads"]),
         "extras": len(data["extras"]),
         "events": len(data["events"]),

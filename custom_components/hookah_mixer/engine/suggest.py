@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .model import Reason, Tobacco
@@ -31,12 +31,13 @@ def suggest(
     min_score: float = DEFAULT_MIN_SCORE,
     stock_only: bool = True,
     ratings: Ratings = (),
+    bonus: Mapping[str, float] | None = None,
 ) -> list[Suggestion]:
     """Rank the candidates by how well they fit the *whole* selection.
 
     With nothing selected there is nothing to fit, so the list is empty. Tobaccos
     that are already selected are left out; with ``stock_only`` so are those with no
-    stock left. Equal scores are ordered by all-rounders first, then by name.
+    stock left. ``bonus`` (points per id) moves a tobacco up without changing its score. Equal scores are ordered by all-rounders first, then by name.
     """
     if not selected:
         return []
@@ -60,7 +61,11 @@ def suggest(
     chosen_list = [t.id for t in selected]
     ranked.sort(
         key=lambda s: (
-            -(s.score + TASTE_NUDGE * taste_bonus(s.tobacco.id, chosen_list, ratings)),
+            -(
+                s.score
+                + TASTE_NUDGE * taste_bonus(s.tobacco.id, chosen_list, ratings)
+                + (bonus or {}).get(s.tobacco.id, 0.0)
+            ),
             not s.tobacco.is_allrounder,
             s.tobacco.sort_key,
         )

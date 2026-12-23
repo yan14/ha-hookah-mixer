@@ -24,6 +24,7 @@ from .engine import (
     clean_notes,
     clean_origin,
     clean_strength,
+    clean_wishes,
     entry_to_tobacco,
     in_places,
     lasts_days,
@@ -63,6 +64,9 @@ BOOKING_DAYS = 30  # as long as Larder can take a booking back
 MAX_EANS = 2000
 MAX_TEMPLATES = 20
 MAX_TEMPLATE_NAME = 40
+MAX_GUESTS = 30
+MAX_GUEST_NAME = 40
+MAX_VARIANTS = 9  # with the same tobaccos, next to the original
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
 MIXER_VIEWS = ("smoke", "bowl")  # how the panel draws a mix
 
@@ -75,6 +79,11 @@ def _number(value: Any) -> bool:
 def mix_key(ids: list[str]) -> str:
     """The same tobaccos in any order are the same mix."""
     return "|".join(sorted(str(i) for i in ids))
+
+
+def entry_key(entry: dict[str, Any]) -> str:
+    """The key of a saved mix: a variation with the same tobaccos has a number at the end."""
+    return mix_key(entry["ids"]) + (f"#{entry['variant']}" if entry.get("variant") else "")
 
 
 def _new_entry(ids: list[str]) -> dict[str, Any]:
@@ -91,6 +100,8 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "name": "",
         "note": "",
         "diary": [],
+        "variant": 0,
+        "of": "",
     }
 
 
@@ -105,6 +116,8 @@ class HookahStore:
         self.overrides: dict[str, dict[str, Any]] = {}
         self.mixes: dict[str, dict[str, Any]] = {}  # key (sorted ids) -> saved mix (rated, favourite or "mixed")
         self.heads: list[dict[str, Any]] = []  # bowl / pod profiles: id, name, grams per piece, count, default
+        self.avoid: list[str] = []  # flavours that must never be in a mix (see ``engine.wishes``)
+        self.guests: list[dict[str, Any]] = []  # id, name, likes, dislikes; the names never leave Home Assistant
         self.templates: list[dict[str, Any]] = []  # own recipe templates: id, name, direction, slots
         self.extras: dict[str, dict[str, Any]] = {}  # per tobacco: opened (date), price, pack_g
         self.events: list[dict[str, str]] = []  # event log, oldest first: ts, kind, id, label
@@ -158,7 +171,7 @@ class HookahStore:
             if not (isinstance(shares, list) and len(shares) == len(ids) and all(_number(x) for x in shares)):
                 shares = None
             total = entry.get("total_g")
-            rating, count = entry.get("rating"), entry.get("count")
+            rating, count, variant = entry.get("rating"), entry.get("count"), entry.get("variant")
             kept = {
                 "ids": ids,
                 "shares": shares,
@@ -171,13 +184,33 @@ class HookahStore:
                 "name": " ".join(str(entry.get("name") or "").split())[:MAX_NAME],
                 "note": str(entry.get("note") or "").strip()[:MAX_NOTE],
                 "diary": cls._clean_diary(entry.get("diary")),
+                "variant": int(variant) if _number(variant) and 0 < variant <= MAX_VARIANTS else 0,
+                "of": str(entry.get("of") or ""),
             }
             # since 0.8.0 only mixes the user kept are saved; earlier versions also stored generated ones
             if any(kept[f] for f in ("rating", "favorite", "name", "note", "diary")) or entry.get("saved"):
-                mixes[mix_key(ids)] = {**kept, "saved": True}
+                mixes[entry_key(kept)] = {**kept, "saved": True}
             else:
                 legacy.append(kept)
+        for key, mix in mixes.items():  # a variation belongs to an original, never to another variation
+            root = mixes.get(mix["of"])
+            if mix["of"] == key or root is None or root["of"]:
+                mix["of"] = ""
         return list(mixes.values()), legacy
+
+    @staticmethod
+    def _clean_guests(raw: Any) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for e in raw if isinstance(raw, list) else []:
+            if not isinstance(e, dict):
+                continue
+            gid, name = str(e.get("id") or ""), " ".join(str(e.get("name") or "").split())[:MAX_GUEST_NAME]
+            if not re.fullmatch(r"[0-9a-z]{1,20}", gid) or not name or any(x["id"] == gid for x in out):
+                continue
+            dislikes = clean_wishes(e.get("dislikes"))
+            likes = [w for w in clean_wishes(e.get("likes")) if w not in dislikes]
+            out.append({"id": gid, "name": name, "likes": likes, "dislikes": list(dislikes)})
+        return out[:MAX_GUESTS]
 
     @staticmethod
     def _clean_custom(raw: Any) -> dict[str, dict[str, Any]]:
@@ -230,6 +263,7 @@ class HookahStore:
             "mixes": cls._clean_mixes(data.get("mixes"))[0],
             "heads": cls._clean_heads(data.get("heads")),
             "templates": cls._clean_templates(data.get("templates")),
+            "guests": cls._clean_guests(data.get("guests")),
             "events": cls._clean_events(data.get("events")),
             "extras": cls._clean_extras(data.get("extras")),
             "eans": {str(k): str(v) for k, v in list(eans.items())[-MAX_EANS:]} if isinstance(eans, dict) else {},
@@ -239,6 +273,7 @@ class HookahStore:
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "todo_list": todo if todo.startswith("todo.") else "",
                 "mixer_view": view if view in MIXER_VIEWS else MIXER_VIEWS[0],
+                "avoid": list(clean_wishes(settings.get("avoid"))),
             },
         }
 
@@ -246,7 +281,8 @@ class HookahStore:
         """Take over cleaned user data."""
         self.owned = set(data["owned"])
         self.custom, self.overrides = data["custom"], data["overrides"]
-        self.mixes = {mix_key(m["ids"]): m for m in data["mixes"]}
+        self.mixes = {entry_key(m): m for m in data["mixes"]}
+        self.guests, self.avoid = data["guests"], data["settings"]["avoid"]
         self.heads, self.templates = data["heads"], data["templates"]
         self.events, self.extras, self.eans = data["events"], data["extras"], data["eans"]
         self.use_larder = data["settings"]["use_larder"]
@@ -264,6 +300,7 @@ class HookahStore:
             "mixes": list(self.mixes.values()),
             "heads": self.heads,
             "templates": self.templates,
+            "guests": self.guests,
             "events": self.events,
             "extras": self.extras,
             "eans": self.eans,
@@ -273,6 +310,7 @@ class HookahStore:
                 "low_g": self.low_g,
                 "todo_list": self.todo_list,
                 "mixer_view": self.mixer_view,
+                "avoid": self.avoid,
             },
         }
 
@@ -309,6 +347,42 @@ class HookahStore:
         """How the panel draws a mix: with smoke or as a bowl."""
         self.mixer_view = view
         self._save(notify=False)
+
+    # ---- unwanted flavours and guests ----
+    def set_avoid(self, wishes: list[str]) -> list[str]:
+        """The flavours that must never be in a mix."""
+        self.avoid = list(clean_wishes(wishes))
+        self._save()
+        return self.avoid
+
+    def save_guest(self, guest_id: str | None, name: str, likes: list[str], dislikes: list[str]) -> dict[str, Any]:
+        """Add or change a guest; ``ValueError`` without a name, for a name twice or when there are too many."""
+        known = [g["id"] for g in self.guests]
+        if guest_id is not None and guest_id not in known:
+            raise ValueError("Unknown guest")
+        if guest_id is None and len(known) >= MAX_GUESTS:
+            raise ValueError("Too many guests")
+        gid = guest_id or uuid.uuid4().hex[:8]
+        cleaned = self._clean_guests([{"id": gid, "name": name, "likes": likes, "dislikes": dislikes}])
+        if not cleaned:
+            raise ValueError("A guest needs a name")
+        if any(g["name"].casefold() == cleaned[0]["name"].casefold() and g["id"] != gid for g in self.guests):
+            raise ValueError("The name is already used")
+        if guest_id is None:
+            self.guests.append(cleaned[0])
+        else:
+            self.guests[known.index(gid)] = cleaned[0]
+        self._save(notify=False)
+        return cleaned[0]
+
+    def delete_guest(self, guest_id: str) -> bool:
+        """Remove a guest."""
+        kept = [g for g in self.guests if g["id"] != guest_id]
+        if len(kept) == len(self.guests):
+            return False
+        self.guests = kept
+        self._save(notify=False)
+        return True
 
     # ---- own recipe templates ----
     @staticmethod
@@ -965,9 +1039,14 @@ class HookahStore:
         mixed: bool = False,
         name: str | None = None,
         note: str | None = None,
+        key: str | None = None,
     ) -> dict[str, Any]:
-        """Save a mix (or update it): when it was mixed, rated, marked as a favourite, named or annotated."""
-        key = mix_key(ids)
+        """Save a mix (or update it): when it was mixed, rated, marked as a favourite, named or annotated.
+
+        ``key`` names a saved variation with these tobaccos; without it the original is meant.
+        """
+        known = self.mixes.get(key) if key else None
+        key = key if key and known and mix_key(known["ids"]) == mix_key(ids) else mix_key(ids)
         entry = self.mixes.get(key)
         if entry is None:
             entry = self.mixes[key] = _new_entry(ids)
@@ -1245,9 +1324,45 @@ class HookahStore:
         """Remove a mix from the history."""
         if key not in self.mixes:
             return False
-        del self.mixes[key]
+        self._drop_mix(key)
         self._save()
         return True
+
+    def _drop_mix(self, key: str) -> None:
+        """Remove a mix; when it had variations, the oldest one becomes the original."""
+        self.mixes.pop(key, None)
+        heirs = [m for m in self.mixes.values() if m["of"] == key]
+        for heir in heirs:
+            heir["of"] = "" if heir is heirs[0] else entry_key(heirs[0])
+
+    def save_variant(
+        self, of: str, ids: list[str], shares: list[float], total_g: float | None, name: str
+    ) -> dict[str, Any]:
+        """Save a variation next to the mix it was made from: other shares, or another tobacco.
+
+        ``LookupError`` for an unknown mix, ``ValueError`` when nothing was changed or there are too many.
+        """
+        source = self.mixes.get(of)
+        if source is None:
+            raise LookupError("Unknown mix")
+        root = source["of"] or of
+        wanted = {i: round(float(s), 1) for i, s in zip(ids, shares, strict=True)}
+        used = set()
+        for mix in self.mixes.values():
+            if mix_key(mix["ids"]) == mix_key(ids):
+                used.add(mix["variant"])
+                if mix["shares"] and dict(zip(mix["ids"], mix["shares"], strict=True)) == wanted:
+                    raise ValueError("There is already a mix with these shares")
+        number = next((n for n in range(MAX_VARIANTS + 1) if n not in used), None)
+        if number is None:
+            raise ValueError("Too many variations")
+        now = dt_util.utcnow().isoformat()
+        entry = {**_new_entry(ids), "shares": list(wanted.values()), "ts": now, "variant": number, "of": root}
+        entry["total_g"] = round(float(total_g), 1) if total_g else source["total_g"]
+        entry["name"] = " ".join(name.split())[:MAX_NAME]
+        self.mixes[entry_key(entry)] = entry
+        self._save()
+        return entry
 
     def _prune_mixes(self) -> None:
         extra = len(self.mixes) - MAX_MIXES
@@ -1259,7 +1374,7 @@ class HookahStore:
             if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note") and not m.get("diary")
         ]
         for entry in droppable[:extra]:
-            self.mixes.pop(mix_key(entry["ids"]), None)
+            self._drop_mix(entry_key(entry))
 
     def ratings(self) -> list[tuple[list[str], int]]:
         """Rated mixes for the taste nudge; a favourite without stars counts as 5."""

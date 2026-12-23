@@ -30,6 +30,11 @@ generate_mix:
           step: 0.1
           unit_of_measurement: g
           mode: box
+    without:
+      example: '["mint", "liquorice"]'
+      selector:
+        text:
+          multiple: true
     use_up:
       default: false
       selector:

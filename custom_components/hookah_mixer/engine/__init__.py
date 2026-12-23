@@ -52,9 +52,16 @@ from .templates import (
     template_json,
 )
 from .useup import UseUp, boosts, urgency
+from .wishes import LIKE_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches
 
 __all__ = [
+    "LIKE_POINTS",
     "UseUp",
+    "allowed",
+    "clean_wishes",
+    "like_boosts",
+    "liked_by",
+    "matches",
     "boosts",
     "pack_bag",
     "urgency",

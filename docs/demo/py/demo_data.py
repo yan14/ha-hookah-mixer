@@ -37,13 +37,13 @@ WORDS = {
         "evening": "Sommerabend", "cinema": "Winterkino", "breakfast": "Frühstück", "roses": "Rosenbeet",
         "note": "Nächstes Mal etwas weniger Minze", "shelf": "Regal", "cellar": "Keller", "shop": "Musterladen",
         "shop2": "Kiosk am Eck", "list": "Einkaufsliste", "bowl": "Mein Kopf", "good": "Rund und kühl, sehr lange Runde",
-        "short": "Nicht genug da",
+        "short": "Nicht genug da", "variant": "Sommerabend, Variante 2",
     },
     "en": {
         "evening": "Summer evening", "cinema": "Winter cinema", "breakfast": "Breakfast", "roses": "Bed of roses",
         "note": "A little less mint next time", "shelf": "Shelf", "cellar": "Cellar", "shop": "Sample Store",
         "shop2": "Corner Kiosk", "list": "Shopping list", "bowl": "My bowl", "good": "Smooth and cool, a long session",
-        "short": "Not enough left",
+        "short": "Not enough left", "variant": "Summer evening, variation 2",
     },
 }  # fmt: skip
 MIXES = [
@@ -86,7 +86,25 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 "diary": [{"ts": ts, "result": words["good"]}] if key == "evening" else [],
             }
         )
+    first = mixes[0]
+    mixes.append(
+        {
+            **first,
+            "shares": [50, 35, 15],
+            "rating": 4,
+            "favorite": False,
+            "count": 2,
+            "name": words["variant"],
+            "diary": [],
+            "variant": 1,
+            "of": "|".join(sorted(first["ids"])),
+        }
+    )
     return {
+        "guests": [
+            {"id": "anna", "name": "Anna", "likes": ["mango", "fam:berry"], "dislikes": ["fam:fresh_cool"]},
+            {"id": "ben", "name": "Ben", "likes": ["lemon", "cola"], "dislikes": ["fam:floral"]},
+        ],
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
         "heads": [{"id": "demo", "name": words["bowl"], "grams": 20, "count": 1, "default": True}],
