@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.3 - 2026-12-23
+
+- The shelf shows the price per pack on every card. An opened card adds the pack size, the price per gram and the shop, and says why a pack size is not known, for example because Larder only reports what is left.
+- New quick filter "Data missing" on the shelf: all tobaccos without a price or a known pack size. It only shows when there are any and you use prices.
+- The cost of a mix is easier to see, right below the tobaccos. If it is unknown, the mix always says which tobacco lacks a price; a tap opens its pack data, and saving or cancelling leads back to the mix.
+- Without a known pack size the cost uses the usual pack size (200 g, can be changed) and says so, also in the statistics and the diary.
+- If the packs in Larder have no price, the last one from the price history counts.
+
 ## 1.2.2 - 2026-12-23
 
 - Works with the pack sizes of Larder 7.23.1: `pack_grams` counts as the full pack, also for unusual sizes, and a missing value is never replaced by what is left.
