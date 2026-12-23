@@ -729,16 +729,20 @@ class HookahStore:
             return
         tobaccos = {t.id: t for t in self.tobaccos()}
         found: dict[str, str] = {}
+        owners: dict[str, set[str]] = {}  # barcode -> the tobaccos that carry it right now
         for tid, lines in self._lines.items():
-            if tid in self._placeholders:
-                continue
             for line in lines:
-                if same_name(line, tobaccos[tid]):
-                    for ean in line.eans:
+                for ean in line.eans:
+                    owners.setdefault(ean, set()).add(tid)
+                    if tid not in self._placeholders and same_name(line, tobaccos[tid]):
                         found.setdefault(ean, tid)
-        if all(self.eans.get(k) == v for k, v in found.items()):
+        # on two tobaccos it was entered by mistake, and on another one than remembered it was corrected
+        twice = {ean for ean, tids in owners.items() if len(tids) > 1}
+        kept = {k: v for k, v in self.eans.items() if k not in twice and v in owners.get(k, {v})}
+        kept.update({k: v for k, v in found.items() if k not in twice})
+        if kept == self.eans:
             return
-        self.eans.update(found)
+        self.eans = kept
         for ean in list(self.eans)[: max(0, len(self.eans) - MAX_EANS)]:
             del self.eans[ean]
         self._save(notify=False)

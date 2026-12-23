@@ -350,6 +350,18 @@ def _closest(full: str, keys: Iterable[str]) -> str:
     return best[1]
 
 
+def _by_name(item: LarderItem, by_name: Mapping[str, list[Tobacco]]) -> Tobacco | None:
+    """The tobacco with this name; the brand may also stand in front of the product name ("Ocean Iced Fuzz")."""
+    name = norm(item.product)
+    if found := next((t for t in by_name.get(name, []) if _same_brand(item.brand, t.brand)), None):
+        return found
+    for cut in range(3, len(name) - 2):
+        for t in by_name.get(name[cut:], []):
+            if norm(t.brand).startswith(name[:cut]) and _same_brand(item.brand, t.brand):
+                return t
+    return None
+
+
 def match_items(
     items: Iterable[LarderItem], tobaccos: Sequence[Tobacco], eans: Mapping[str, str] | None = None
 ) -> tuple[dict[str, list[LarderItem]], list[LarderItem]]:
@@ -357,7 +369,8 @@ def match_items(
 
     Tolerant: case, umlauts and punctuation do not matter, a missing brand is fine, a brand may be
     a longer or shorter form of ours ("Ocean" / "Ocean Hookah") and small typos are accepted.
-    ``eans`` (barcode -> tobacco id, learned from earlier matches) finds a product that was renamed.
+    ``eans`` (barcode -> tobacco id, learned from earlier matches) finds a product that was renamed. If the
+    tobacco is there under its own name as well, nothing was renamed: the barcode was entered twice by mistake.
     """
     by_full = {norm(t.brand + t.name): t for t in tobaccos}
     by_id = {t.id: t for t in tobaccos}
@@ -366,13 +379,14 @@ def match_items(
         by_name.setdefault(norm(t.name), []).append(t)
     matched: dict[str, list[LarderItem]] = {}
     unmatched: list[LarderItem] = []
-    for item in items:
+    items = list(items)
+    named = [by_full.get(norm(i.brand + i.product)) or _by_name(i, by_name) for i in items]
+    present = {t.id for t in named if t is not None}
+    for item, found in zip(items, named, strict=True):
         full = norm(item.brand + item.product)
-        found = by_full.get(full)
-        if found is None:
-            found = next((t for t in by_name.get(norm(item.product), []) if _same_brand(item.brand, t.brand)), None)
         if found is None and eans:
-            found = next((by_id[eans[e]] for e in sorted(item.eans) if eans.get(e) in by_id), None)
+            ids = (eans.get(e) for e in sorted(item.eans))
+            found = next((by_id[i] for i in ids if i in by_id and i not in present), None)
         if found is None and full:
             key = _closest(full, by_full)
             found = by_full[key] if key else None
