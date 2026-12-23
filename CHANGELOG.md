@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 - 2026-12-23
+
+Block B15 "Saving and typing", the first bigger findings of the user test.
+
+- Saved or only suggested (#71): what mix and match makes stands under "Suggested lately" and moves to your mixes when you save, name, rate or smoke it. The mixer has "Save" and shows "Saved". The number of a mix now says how often you **smoked** it: a deduction, a diary entry or "Smoked today" (without Larder), not a suggestion. The list and the statistics show the same number, and a tobacco that was deducted is no longer listed as unused.
+- The first start sorts what is there: mixes from mix and match you never touched go to the suggestions, nothing is deleted.
+- The Back button of the phone and the browser goes through the pages of Mixmaker (#72). The mix in the mixer is still there when you leave Mixmaker and come back within twelve hours.
+- Tobacco editor (#73): pack data on top, a search for flavours, the chosen ones first, families to open, "Save" always in reach. Price and pack size can be entered when you add a new tobacco, and leaving with changes asks first.
+- "More → Settings" (#74) with "Almost empty below" and "Usual pack size"; the old places stay.
+- A price that looks like a typing mistake is questioned before it is saved (#79).
+- "Open" right after importing a mix (#80).
+- Fixed: typing into a number field while the page was refreshed could mix up the digits.
+- For automations: the sensor "Last mix" shows the last mix you smoked or saved with an action, no longer every suggestion. The actions `generate_mix` (with `save`) and `save_mix` no longer count as smoked.
+- For developers: `mix_save` takes `suggested`; mixes have the field `suggested`.
+
 ## 1.3.0 - 2026-12-23
 
 Block B14 "User test" (#65): a new user without knowledge of the code tried everything, and these are the small findings. The bigger ones are #71 to #78.
