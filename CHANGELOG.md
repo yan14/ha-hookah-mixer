@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 - 2026-12-23
+
+Block B12 "Online demo".
+
+- Online demo (#62): the real dashboard and the real mixing code in the browser, https://yan14.github.io/ha-hookah-mixer/, German and English, light and dark. It asks for the age (18+) first. All brands, tobaccos, shops and prices are made up, nothing is sent anywhere and nothing is loaded from elsewhere. It is published after every release.
+- Share a mix as a picture with a QR code (#64), with the name of the mix below it. Either as a link that shows the mix to everyone on a small page (the mix is only in the link and is sent to no server), or as a plain Mixmaker code that works without any web page. Your note is not in the picture.
+- Read QR codes under "My mixes" from a photo, a saved picture or with the camera. The picture stays on your device. The field for shared mixes takes the link as well.
+- Shelf (#70): "Put tobacco on the shelf" replaces "New tobacco". It searches all known tobaccos, one tap puts one on the shelf, and only when it is missing do you create a new kind. With Larder it says how a bought tobacco gets there.
+- The list of all tobaccos has its own page, "More → Tobacco kinds": create, change, import and export. New kinds created there do not go on the shelf.
+- "Export shelf" and "Import shelf" pass on only what is on the shelf. The import asks before it creates unknown tobaccos and never takes anything off the shelf.
+- Mixer (#69): an X in every row takes a tobacco out of the mix, the others keep their proportions. "Discard mix" sits next to "Reset shares". Chosen tobaccos are shown with tin, brand, strength and flavours.
+- Blueprint for the mix of the day (#68): choose time, weekdays and phones, no YAML needed. See the README.
+- Fixed: checkboxes were black in dark mode on the iPhone.
+- Fixed: changing the flavours of an own tobacco that is not on the shelf put it back on the shelf.
+- For developers: new admin commands `hookah_mixer/shelf_export` and `hookah_mixer/shelf_import`; `hookah_mixer/save` takes `on_shelf` (default true, only for new tobaccos); `hookah_mixer/mix_share` also returns `qr_code` and `qr_link`.
+
 ## 1.0.0 - 2026-12-22
 
 The first full version. Mixmaker suggests mixes from the hookah tobacco you own, for adults only:
