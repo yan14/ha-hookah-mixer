@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 - 2026-12-24
+
+- The travel bag is part of the backup: how many bowls of which mix, and the grams per bowl. The preview shows it. A backup from an older version has no travel bag; restoring it keeps the present one, as far as its mixes are there.
+
 ## 1.4.2 - 2026-12-24
 
 Block B19 "Bigger points of the code review". Nothing changes in how you use Mixmaker; it makes the next blocks (timers and more) safer.
