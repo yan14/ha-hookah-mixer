@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.0 - 2026-12-24
+
+Block B21 "Bigger findings of the second user test".
+
+- **What you hold on to keeps its share (#104).** The new tobaccos divide the rest; something cooling never gets more than its usual share.
+- **The best compromise (#105).** When nothing really fits your wishes, Mixmaker offers the best mix that is still so-so, says that it is one and how many tobaccos are left.
+- **Warnings follow the sliders (#106).** "Too sweet" and "too sharp" now look at the shares you set, not at the suggested ones.
+- **Diary (#107):** choose the day, correct an entry later, and a question when a time looks like a slip.
+- **Undo after deducting (#108):** a mix that was only saved because of the deduction goes back to "Suggested lately". Mixes with a name, stars, a note or other entries stay as they are.
+- **Statistics (#109):** what was taken out in Larder has its own card, and both parts say what they count.
+- **Recipe templates (#110):** "Fruit (all)" as one choice.
+- **Tidier (#111):** "Why it fits" in the mixer opens with a tap, "Your taste" moved from "My mixes" to the statistics.
+
 ## 1.7.0 - 2026-12-24
 
 Block B20 "Second user test" (#85): four new testers, and what they stumbled over.
