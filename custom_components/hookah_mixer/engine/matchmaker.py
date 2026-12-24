@@ -48,8 +48,20 @@ def _repeat(candidate: Tobacco, current: Sequence[Tobacco]) -> float:
     return REPEAT_FACTOR if after - before else 1.0
 
 
+def limits(keep: Sequence[Tobacco], min_score: float) -> tuple[float, frozenset[str]]:
+    """The lowest score and the warnings that rule a candidate out.
+
+    Tobaccos you hold on to may go badly together: then the rest only has to make it no worse.
+    """
+    bad = frozenset({"two_coolants", "clash"})
+    if len(keep) < 2:
+        return min_score, bad
+    now = mix_score(list(keep))
+    return min(min_score, now.total - 0.5), bad - set(now.warnings)
+
+
 def _build_once(
-    start: Tobacco,
+    keep: Sequence[Tobacco],
     pool: list[Tobacco],
     size: int,
     rng: random.Random,
@@ -59,13 +71,14 @@ def _build_once(
     ratings: Ratings = (),
     boost: Mapping[str, float] = NO_BOOST,
 ) -> list[Tobacco]:
-    current = [start]
+    current = list(keep)
+    floor, bad = limits(keep, min_score)
     pool = list(pool)
     while len(current) < size and pool:
         weighted: list[tuple[Tobacco, float]] = []
         for candidate in pool:
             result = mix_score([*current, candidate])
-            if result.total < min_score or "two_coolants" in result.warnings or "clash" in result.warnings:
+            if result.total < floor or bad.intersection(result.warnings):
                 continue
             weight = (
                 (result.total / 10.0) ** sharpness
@@ -89,6 +102,7 @@ def mix_and_match(
     candidates: Iterable[Tobacco],
     *,
     size: int = 3,
+    keep: Sequence[Tobacco] = (),
     rng: random.Random | None = None,
     recent: Sequence[Sequence[str]] = (),
     ratings: Ratings = (),
@@ -98,7 +112,7 @@ def mix_and_match(
     max_tries: int = 6,
     boost: Mapping[str, float] = NO_BOOST,
 ) -> Mix | None:
-    """Build a mix of up to ``size`` tobaccos around ``start``.
+    """Build a mix of up to ``size`` tobaccos around ``start`` (and ``keep``, more tobaccos that have to stay).
 
     Each further tobacco is drawn at random, weighted by how well it fits what is
     already in the mix, and less likely if it (or the same pair) turned up in
@@ -110,13 +124,15 @@ def mix_and_match(
     if size < 2:
         raise ValueError("size must be at least 2")
     rng = rng or random.Random()
-    pool = [c for c in candidates if c.id != start.id and (not stock_only or c.available)]
+    fixed = [start, *keep]
+    fixed_ids = {t.id for t in fixed}
+    pool = [c for c in candidates if c.id not in fixed_ids and (not stock_only or c.available)]
     recent_sets = [frozenset(ids) for ids in recent]
 
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _build_once(start, pool, size, rng, recent, min_score, sharpness, ratings, boost)
+        built = _build_once(fixed, pool, size, rng, recent, min_score, sharpness, ratings, boost)
         if len(built) < 2:
             return None
         best = built

@@ -24,16 +24,29 @@ export const MixerPart = (Base) => class extends Base {
       if (m) await this._ws("mix_delete", { key: m.key });
       await this._fetchMixes();
     } catch (err) { this._failed(err); }
-    s.varKey = ""; s.vd = null; s.selected = base ? [base] : []; s.shares = null; s.subs = {};
+    s.varKey = ""; s.vd = null; s.selected = base ? [base] : []; s.shares = null; s.subs = {}; s.locks = null;
     await this._refresh();
   }
 
+  // ---- what stays when you mix again: the base tobacco, unless you open its lock ----
+  _locks() {
+    const s = this._s, kept = (s.locks || []).filter((id) => s.selected.includes(id));
+    return s.locks && (kept.length || !s.locks.length) ? kept : s.selected.slice(0, 1);
+  }
+  _lock(id) {
+    const s = this._s, now = this._locks();
+    s.locks = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+    s.matchMsg = "";
+    this._render();
+  }
+
   async _match() {
-    const s = this._s;
+    const s = this._s, keep = this._locks(), all = s.selected.length > 1 && keep.length === s.selected.length;
+    if (all && !s.template && keep.length >= s.size) { s.matchMsg = this._t.matchAllKept; this._render(); return; }
     try {
       const r = await this._ws("mix_and_match", {
-        ...(s.template ? { template: s.template } : { size: s.size }),
-        ...(s.selected[0] ? { start: s.selected[0] } : {}),
+        ...(s.template ? { template: s.template } : { size: Math.max(s.size, keep.length + 1) }),
+        keep, lead: !s.selected.length || keep.includes(s.selected[0]),
         ...(s.useUp ? { use_up: true } : {}), ...this._wishes(),
       });
       if (!r.mix) { s.matchMsg = this._noMatchText(); this._render(); return; }
@@ -41,7 +54,8 @@ export const MixerPart = (Base) => class extends Base {
       s.matchMsg = "";
       s.usedTemplate = r.template || "";
       s.why = { key: this._mixKey(r.mix.ids), list: r.use_up || [] };
-      s.base = s.selected[0] || r.mix.ids[0];
+      s.base = s.selected.length && keep.includes(s.selected[0]) ? s.selected[0] : r.mix.ids[0];
+      if (!s.selected.length) s.locks = null;
       s.selected = r.mix.ids; s.shares = r.mix.shares;
       await this._refresh();
       if (s.selected.length >= 2) {
@@ -108,10 +122,26 @@ export const MixerPart = (Base) => class extends Base {
     const fams = [...new Set(ids.flatMap((id) => this._by[id].notes.slice(0, 2).map((n) => this._note?.[n]?.family)))].filter((f) => f && t["fam_" + f]).slice(0, 4).map((f) => t["fam_" + f]);
     const word = t[v >= 8 ? "q_top" : v >= 7 ? "q_good" : v >= 5 ? "q_ok" : "q_bad"];
     const score = s.data.mixer_view === "bowl"
-      ? `<div class="bowl" title="${esc(t.score)}">${this._bowl(shares)}<div class="hub"><b>${esc(this._num(v))}</b><span>${esc(word)}</span></div></div>`
-      : `<div class="bigscore" title="${esc(t.score)}"><b>${esc(this._num(v))}</b><span>${esc(t.ofTen)}<br><strong>${esc(word)}</strong></span></div>`;
+      ? `<div class="bowl">${this._bowl(shares)}<button class="hub" ${this._askAttrs()}><b>${esc(this._num(v))}</b><span>${esc(word)} <ha-icon icon="mdi:help-circle-outline"></ha-icon></span></button></div>`
+      : `<button class="bigscore" ${this._askAttrs()}><b>${esc(this._num(v))}</b><span>${esc(t.ofTen)} <ha-icon icon="mdi:help-circle-outline"></ha-icon><br><strong>${esc(word)}</strong></span></button>`;
     return `<div class="mxtop"><input type="text" class="titlein" id="mname" maxlength="60" placeholder="${esc(t.mxTitle)}" aria-label="${esc(t.mxTitle)}" value="${esc(s.vd ? s.vd.name : m?.name || "")}">
-      <p class="sub">${esc(fams.join(", "))}</p>${score}${this._rateBar(ids, this._curKey())}</div>`;
+      <p class="sub">${esc(fams.join(", "))}</p>${score}${this._rateBar(ids, this._curKey())}</div>${this._explain()}`;
+  }
+
+  // ---- what the score is made of, and what the words mean ----
+  _askAttrs() { return `data-a="explain" aria-expanded="${this._s.explain ? "true" : "false"}" title="${esc(this._t.exOpen)}"`; }
+  _explain() {
+    const s = this._s, t = this._t;
+    if (!s.explain) return "";
+    const line = (label, value) => `<div class="exl"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+    const sign = (v) => `${v > 0 ? "+" : "−"}${this._num(Math.abs(v))}`;
+    const one = s.mix.pairs.length === 1;
+    const sum = (s.mix.parts || []).map((p) => line(p.code === "pairs" && !one ? t.ex_pairs_n : t[`ex_${p.code}`] || p.code, p.code === "pairs" ? this._num(p.points) : sign(p.points))).join("");
+    const roles = ["base", "partner", "accent", "fresh"].filter((r) => (s.mix.roles || []).includes(r));
+    return `<div class="card" id="explain"><div class="row sp"><h2>${esc(t.exTitle.replace("{n}", this._num(s.mix.score)))}</h2><button class="btn sec" data-a="explain"><ha-icon icon="mdi:close"></ha-icon>${esc(t.exClose)}</button></div>
+      <p class="muted" style="margin:6px 0">${esc(t.exIntro)}</p>${sum}<div class="exl sum"><span>${esc(t.score)}</span><b>${esc(this._num(s.mix.score))}</b></div>
+      <p class="muted" style="margin:6px 0 0">${esc(t.exScale)}</p>
+      <h3>${esc(t.exRoles)}</h3>${roles.map((r) => `<p class="exr"><b>${esc(t["role_" + r])}</b> ${esc(t["ex_role_" + r])}</p>`).join("")}</div>`;
   }
 
   _bowl(shares) {
@@ -130,15 +160,52 @@ export const MixerPart = (Base) => class extends Base {
 
   // the rows with the sliders: exact values stay possible in the number field
   _ingRows() {
-    const s = this._s, t = this._t, colors = this._colors(s.selected);
+    const s = this._s, t = this._t, colors = this._colors(s.selected), kept = this._locks();
     return s.selected.map((id, i) => {
       const x = this._by[id], share = Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10;
-      const bits = [t["role_" + (s.mix.roles?.[i] || "partner")], x.brand, x.notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean);
+      const role = `<button class="term" data-a="explain" data-v="${i}" title="${esc(t.exOpen)}">${esc(t["role_" + (s.mix.roles?.[i] || "partner")])}</button>`;
+      const on = kept.includes(id), bits = [x.brand, x.notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean);
       return `<div class="ing" data-row="${i}">${this._tin(colors[i])}<div class="m">
           <div class="l"><strong class="nm">${esc(x.name)}</strong><span class="ge"><b class="g">${s.grams ? esc(this._num(s.grams[i])) : "–"} ${esc(t.g)}</b>${this._dropBtn(id)}</span></div>
           <input type="range" id="sl-${i}" class="slide" data-a="slide" data-i="${i}" min="0" max="100" step="1" value="${esc(share)}" style="--p:${esc(share)}%;--c:${colors[i]}" aria-label="${esc(`${t.shareOf} ${this._label(id)}`)}">
-          <div class="l lo"><span>${esc(bits.join(" · "))}</span><label class="pc"><input type="number" id="sh-${i}" min="0" max="100" step="1" aria-label="${esc(`${t.share} ${this._label(id)}`)}" data-a="share" data-i="${i}" value="${esc(share)}"> %</label></div></div></div>`;
+          <div class="l lo"><span>${role} · ${esc(bits.join(" · "))}</span><label class="pc"><input type="number" id="sh-${i}" min="0" max="100" step="1" aria-label="${esc(`${t.share} ${this._label(id)}`)}" data-a="share" data-i="${i}" value="${esc(share)}"> %</label></div>
+          <div class="tools"><button data-a="lock" data-id="${esc(id)}" aria-pressed="${on}" class="${on ? "on" : ""}" title="${esc(t.lockHint)}"><ha-icon icon="${on ? "mdi:lock" : "mdi:lock-open-variant-outline"}"></ha-icon>${esc(on ? t.lockOn : t.lockOff)}</button><button data-a="swap" data-id="${esc(id)}" aria-expanded="${this._swapping(id)}" aria-label="${esc(t.swapOne.replace("{x}", this._label(id)))}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.swapBtn)}</button></div></div></div>${this._swapBox(id)}`;
     }).join("");
+  }
+
+  // ---- another tobacco in place of one: similar ones first, then what else goes with the rest ----
+  _swapping(id) { const w = this._s.swap; return !!w && w.id === id && w.of === this._s.selected.join("|"); }
+  async _swapAsk(id) {
+    const s = this._s;
+    if (this._swapping(id)) { s.swap = null; this._render(); return; }
+    const mine = s.swap = { id, of: s.selected.join("|"), list: null };
+    this._render();
+    try {
+      const r = await this._ws("substitutes", { ids: s.selected, missing: id, others: true, ...this._wishes() });
+      mine.list = r.substitutes; mine.others = r.others || [];
+    } catch (err) { this._failed(err); if (s.swap === mine) s.swap = null; }
+    if (s.swap === mine) this._render();
+  }
+  _swapBox(id) {
+    const s = this._s, t = this._t, w = s.swap;
+    if (!this._swapping(id)) return "";
+    if (!w.list) return `<div class="swapbox"><span class="muted">…</span></div>`;
+    const row = (x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._by[x.id].name)}</div><div class="b">${esc([this._by[x.id].brand, this._by[x.id].notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean).join(" · "))}</div></div>
+      <span class="score ${this._scoreCls(x.score)}" title="${esc(t.swapScore)}">${esc(this._num(x.score))}</span><button class="btn sec" data-a="swapTake" data-id="${esc(x.id)}">${esc(t.swapTake)}</button></div>`;
+    const part = (title, list) => { const known = list.filter((x) => this._by[x.id]); return known.length ? `<h3>${esc(title)}</h3>${known.map(row).join("")}` : ""; };
+    const body = part(t.swapAlike, w.list) + part(t.swapOther, w.others);
+    return `<div class="swapbox" role="region" aria-label="${esc(t.swapOne.replace("{x}", this._label(id)))}">${body ? `${body}<p class="muted" style="margin:6px 0 0">${esc(t.swapHint)}</p>` : `<p class="muted" style="margin:4px 0">${esc(t.swapNone)}</p>`}</div>`;
+  }
+  // the new one takes the place, the share and the lock of the old one
+  _swapTake(id) {
+    const s = this._s, old = s.swap?.id;
+    if (!old || !this._swapping(old) || s.selected.includes(id)) return;
+    const put = (list) => list.map((x) => (x === old ? id : x));
+    if (s.locks) s.locks = put(s.locks);
+    if (s.base === old) s.base = id;
+    s.selected = put(s.selected);
+    s.swap = null; s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = "";
+    this._refresh();
   }
 
   // while a slider moves: only the numbers, the other sliders and the bowl change, nothing is drawn anew
@@ -191,7 +258,7 @@ export const MixerPart = (Base) => class extends Base {
       list = pk.controls + (pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : "") + pk.items.map((x) => {
         const g = byId.get(x.id).g;
         const fan = this._likedBy(x);
-        const why = [fan ? t.likesIt.replace("{x}", fan) : "", ...g.reasons.slice(0, 2).map((r) => this._reasonText(r))].filter(Boolean).join(" · ");
+        const why = [this._wishHits(x.notes, s.today.wanted).length ? t.wantFits : "", fan ? t.likesIt.replace("{x}", fan) : "", ...g.reasons.slice(0, 2).map((r) => this._reasonText(r))].filter(Boolean).join(" · ");
         return this._tobaccoRow(x, `<span class="score ${this._scoreCls(g.score)}">${esc(this._num(g.score))}</span><button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`, why);
       }).join("") + pk.more;
     } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
@@ -275,13 +342,13 @@ export const MixerPart = (Base) => class extends Base {
   _tobaccoRow(x, action, why = "") {
     return `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(x.name)}</div>
       ${this._brandLine(x)}
-      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}</div><div class="act">${this._jump(x.id)}${action}</div></div>`;
+      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}${this._jump(x.id)}</div><div class="act">${action}</div></div>`;
   }
 
   // number of saved mixes with a tobacco, and a button that opens them
   _mixCount(id) { return (this._s.data.mixes || []).filter((m) => !m.suggested && m.ids.includes(id)).length; }
   _jump(id, words = false) {
     const n = this._mixCount(id);
-    return n ? `<button class="btn sec" data-a="tobMixes" data-id="${esc(id)}" title="${esc(this._t.tobMixes)}"><ha-icon icon="mdi:star-outline"></ha-icon>${words ? `${esc(this._t.tabMixes)} (${n})` : n}</button>` : "";
+    return n ? `<button class="${words ? "btn sec" : "inmix"}" data-a="tobMixes" data-id="${esc(id)}" title="${esc(this._t.tobMixes)}"><ha-icon icon="mdi:bookmark-outline"></ha-icon>${words ? `${esc(this._t.tabMixes)} (${n})` : esc(n === 1 ? this._t.inMix : this._t.inMixes.replace("{n}", n))}</button>` : "";
   }
 };

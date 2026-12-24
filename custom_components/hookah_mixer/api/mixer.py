@@ -36,7 +36,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    wishes = wishes_for(store, msg["without"], msg["guests"])
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
     pool = wishes.pool(store.tobaccos())
     ranked = suggest(
         chosen,
@@ -67,7 +67,9 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     {
         vol.Required("type"): f"{DOMAIN}/mix_and_match",
         vol.Optional("start"): str,
-        vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
+        vol.Optional("keep", default=list): vol.All([str], vol.Length(max=MAX_SELECTION)),
+        vol.Optional("lead", default=True): bool,
+        vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=MAX_SELECTION)),
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
         vol.Optional("use_up", default=False): bool,
         **_WISHES,
@@ -80,6 +82,8 @@ async def ws_mix_and_match(
 ) -> None:
     """A fresh mix around the chosen tobacco (or around a random one from the shelf).
 
+    All tobaccos in ``keep`` stay in the mix, the others are drawn.
+
     With ``template`` (a template id, or ``auto`` to let the mixer choose) the mix follows that recipe
     template and ``size`` is ignored; the answer then also names the template that was used.
     """
@@ -89,10 +93,12 @@ async def ws_mix_and_match(
         mix, used = make_mix(
             store,
             start_id=msg.get("start"),
+            keep=msg["keep"],
+            lead=msg["lead"],
             size=msg["size"],
             template=msg.get("template"),
             use_up=msg["use_up"],
-            wishes=wishes_for(store, msg["without"], msg["guests"]),
+            wishes=wishes_for(store, msg["without"], msg["guests"], msg["wanted"]),
         )
     except LookupError as err:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
@@ -167,13 +173,17 @@ def ws_set_view(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Required("type"): f"{DOMAIN}/substitutes",
         vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
         vol.Required("missing"): str,
+        vol.Optional("others", default=False): bool,
         **_WISHES,
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Stand-ins from the shelf for one tobacco of a mix that is missing."""
+    """Stand-ins from the shelf for one tobacco of a mix.
+
+    With ``others`` the answer also names a few that taste different, but go well with the rest.
+    """
     store = _store(hass)
     await async_refresh(hass, store)
     chosen = _pick(store, msg["ids"])
@@ -182,12 +192,19 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     missing = next(t for t in chosen if t.id == msg["missing"])
     others = [t for t in chosen if t.id != missing.id]
-    wishes = wishes_for(store, msg["without"], msg["guests"])
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
     pool = wishes.pool(store.tobaccos())
     found = substitutes(missing, others, pool, ratings=store.ratings(), bonus=wishes.bonus(pool))
+    more: dict[str, Any] = {}
+    if msg["others"]:
+        seen = {missing.id, *(s.tobacco.id for s in found)}
+        rest = [t for t in pool if t.id not in seen and t.notes]
+        fitting = suggest(others, rest, limit=5, ratings=store.ratings(), bonus=wishes.bonus(pool))
+        more["others"] = [{"id": s.tobacco.id, "score": s.score, "reasons": _reasons_json(s.reasons)} for s in fitting]
     connection.send_result(
         msg["id"],
         {
+            **more,
             "missing": missing.id,
             "substitutes": [
                 {

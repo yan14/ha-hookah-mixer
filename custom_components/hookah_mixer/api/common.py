@@ -117,6 +117,7 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
     result = mix_score(tobaccos)
     return {
         "score": result.total,
+        "parts": [{"code": code, "points": points} for code, points in result.parts],
         "warnings": list(result.warnings),
         "repeats": list(result.repeats),
         "pairs": [
@@ -146,6 +147,7 @@ _WISH_LIST = vol.All([vol.All(str, vol.Length(max=60))], vol.Length(max=100))
 
 _WISHES = {
     vol.Optional("without", default=list): _WISH_LIST,
+    vol.Optional("wanted", default=list): _WISH_LIST,
     vol.Optional("guests", default=list): vol.All([vol.All(str, vol.Length(max=20))], vol.Length(max=100)),
 }
 

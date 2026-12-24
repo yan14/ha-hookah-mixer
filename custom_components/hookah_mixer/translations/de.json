@@ -56,6 +56,10 @@
         "without": {
           "name": "Ohne diese Aromen",
           "description": "Aromen, die nicht im Mix sein sollen, auf Deutsch oder Englisch, zum Beispiel Minze. Dauerhaft ausgeschlossene gelten immer."
+        },
+        "wanted": {
+          "name": "Mit diesen Aromen",
+          "description": "Aromen, die im Mix sein sollen, soweit dein Regal sie hergibt, auf Deutsch oder Englisch, zum Beispiel Vanille oder fruchtig."
         }
       }
     },

@@ -1,28 +1,31 @@
 // Wishes: what must not be in the mix, and the guests.
 import { esc } from "./common.js";
 
+// the families that count as fruit, as in the engine (taxonomy.py)
+const FRUIT = ["citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"];
+
 export const WishesPart = (Base) => class extends Base {
   // ---- wishes: what must not be in the mix, and who is there ----
   _loadToday() {
-    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), guests: (x.guests || []).map(String) }; } catch { /* starts empty */ }
-    return { without: [], guests: [] };
+    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), wanted: (x.wanted || []).map(String), guests: (x.guests || []).map(String) }; } catch { /* starts empty */ }
+    return { without: [], wanted: [], guests: [] };
   }
   _saveToday() { try { localStorage.setItem("hookah_mixer_today", JSON.stringify({ day: new Date().toDateString(), ...this._s.today })); } catch { /* storage is optional */ } }
   _here() { return (this._s.data?.guests || []).filter((g) => this._s.today.guests.includes(g.id)); }
-  _wishes() { return { without: this._s.today.without, guests: this._here().map((g) => g.id) }; }
+  _wishes() { const s = this._s; return { without: s.today.without, wanted: s.today.wanted, guests: this._here().map((g) => g.id) }; }
   // nothing found: name the wishes that count right now
   _noMatchText() {
     const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
     const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
     now.push(...this._here().map((g) => g.name), ...(tpl ? [tpl] : []));
-    const fixed = s.selected[0] ? ` ${t.matchFixed.replace("{x}", this._label(s.selected[0]))}` : "";
+    const kept = this._locks(), fixed = kept.length ? ` ${(kept.length > 1 ? t.matchFixedN : t.matchFixed).replace("{x}", kept.map((id) => this._label(id)).join(", "))}` : "";
     return now.length ? `${t.matchNoneW} ${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
   }
-  _wishing() { const x = this._wishes(); return x.without.length + x.guests.length + (this._s.data.avoid || []).length > 0; }
+  _wishing() { const x = this._wishes(); return x.without.length + x.wanted.length + x.guests.length + (this._s.data.avoid || []).length > 0; }
   _wishName(w) { return w.startsWith("fam:") ? this._t.wishAll.replace("{x}", this._t["fam_" + w.slice(4)] || w.slice(4)) : this._noteName(w); }
   // the same rule as in the engine (wishes.py)
   _wishHits(notes, wishes) {
-    return notes.filter((n) => wishes.some((w) => (w.startsWith("fam:") ? this._note?.[n]?.family === w.slice(4) : n === w || n.endsWith(`_${w}`) || (w === "mint" && ["spearmint", "peppermint", "menthol"].includes(n)))));
+    return notes.filter((n) => wishes.some((w) => (w === "fam:fruit" ? FRUIT.includes(this._note?.[n]?.family) : w.startsWith("fam:") ? this._note?.[n]?.family === w.slice(4) : n === w || n.endsWith(`_${w}`) || (w === "mint" && ["spearmint", "peppermint", "menthol"].includes(n)))));
   }
   _wishChips(list, field) {
     return list.map((w) => { const label = this._t.wishDel.replace("{x}", this._wishName(w)); return `<button class="chip pick wish" data-a="wishDel" data-f="${field}" data-v="${esc(w)}" aria-label="${esc(label)}" title="${esc(label)}">${esc(this._wishName(w))} <ha-icon icon="mdi:close"></ha-icon></button>`; }).join("");
@@ -33,12 +36,16 @@ export const WishesPart = (Base) => class extends Base {
       const notes = d.notes.filter((n) => n.family === f).sort((a, b) => a[this._lang].localeCompare(b[this._lang], this._lang)), name = t["fam_" + f] || f;
       return notes.length ? `<optgroup label="${esc(name)}">${opt(`fam:${f}`, t.wishAll.replace("{x}", name))}${notes.map((n) => opt(n.key, n[this._lang])).join("")}</optgroup>` : "";
     }).join("");
-    return `<select class="wishsel" data-a="wishAdd" data-f="${field}" aria-label="${esc(label)}"><option value="">${esc(label)}</option>${groups}</select>`;
+    return `<select class="wishsel" data-a="wishAdd" data-f="${field}" aria-label="${esc(label)}"><option value="">${esc(label)}</option>${opt("fam:fruit", t.wishAll.replace("{x}", t.fam_fruit))}${groups}</select>`;
   }
-  _wishList(field) { const s = this._s; return field === "today" ? s.today.without : field === "avoid" ? s.data.avoid : s.gd[field]; }
+  _wishList(field) { const s = this._s; return field === "today" ? s.today.without : field === "wanted" ? s.today.wanted : field === "avoid" ? s.data.avoid : s.gd[field]; }
   async _wishSet(field, list) {
     const s = this._s;
-    if (field === "today") { s.today.without = list; this._saveToday(); s.matchMsg = ""; await this._refresh(); return; }
+    if (field === "today" || field === "wanted") {
+      const [on, off] = field === "today" ? ["without", "wanted"] : ["wanted", "without"];
+      s.today[on] = list; s.today[off] = s.today[off].filter((x) => !list.includes(x));
+      this._saveToday(); s.matchMsg = ""; s.swap = null; await this._refresh(); return;
+    }
     if (field === "avoid") {
       try { s.data.avoid = (await this._ws("set_avoid", { avoid: list })).avoid; } catch (err) { this._failed(err); }
       await this._refresh();
@@ -52,7 +59,8 @@ export const WishesPart = (Base) => class extends Base {
 
   _wishBox() {
     const s = this._s, t = this._t, never = s.data.avoid || [], guests = s.data.guests || [];
-    return `<div class="wishes"><div class="row"><span class="muted">${esc(t.wishToday)}</span>${this._wishChips(s.today.without, "today")}${this._wishPick(s.today.without, "today", t.wishAdd)}</div>
+    return `<div class="wishes"><div class="row"><span class="muted">${esc(t.wantToday)}</span>${this._wishChips(s.today.wanted, "wanted")}${this._wishPick(s.today.wanted, "wanted", t.wantAdd)}</div>
+      <div class="row"><span class="muted">${esc(t.wishToday)}</span>${this._wishChips(s.today.without, "today")}${this._wishPick(s.today.without, "today", t.wishAdd)}</div>
       <div class="row">${guests.length ? `<span class="muted">${esc(t.wishWho)}</span>${guests.map((g) => { const on = s.today.guests.includes(g.id); return `<button class="chip pick ${on ? "on" : ""}" data-a="guestHere" data-id="${esc(g.id)}" aria-pressed="${on}">${esc(g.name)}</button>`; }).join("")}`
         : `<button class="link" data-a="moreItem" data-v="guests">${esc(t.guestNone)}</button>`}</div>
       ${never.length ? `<div class="row"><span class="muted">${esc(t.wishNever)} ${esc(never.map((w) => this._wishName(w)).join(", "))}</span><button class="link" data-a="moreItem" data-v="guests">${esc(t.wishEdit)}</button></div>` : ""}</div>`;
@@ -65,7 +73,19 @@ export const WishesPart = (Base) => class extends Base {
     if (no) out.push(`<div class="warn">⚠ ${esc(t.wUnwanted.replace("{n}", no))}</div>`);
     for (const g of this._here()) { const n = names(g.dislikes); if (n) out.push(`<div class="warn">⚠ ${esc(t.wDisliked.replace("{x}", g.name).replace("{n}", n))}</div>`); }
     for (const g of this._here()) { const n = names(g.likes); if (n) out.push(`<div class="glad"><ha-icon icon="mdi:emoticon-happy-outline"></ha-icon>${esc(t.wLiked.replace("{x}", g.name).replace("{n}", n))}</div>`); }
+    const got = names(s.today.wanted);
+    if (got) out.push(`<div class="glad"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.wantGot.replace("{n}", got))}</div>`);
+    if (ids.length < 2) return out.join("");
+    // what was promised and did not work out, and why
+    const why = (wishes) => (this._couldBe(wishes) ? t.wantClash : t.wantNowhere);
+    for (const w of s.today.wanted) if (!names([w])) out.push(`<div class="warn">${esc(t.wantMiss.replace("{n}", this._wishName(w)))} ${esc(why([w]))}</div>`);
+    for (const g of this._here()) if (g.likes.length && !names(g.likes)) out.push(`<div class="warn">${esc(t.guestMiss.replace("{x}", g.name).replace("{n}", g.likes.map((w) => this._wishName(w)).join(", ")))} ${esc(why(g.likes))}</div>`);
     return out.join("");
+  }
+  // is there a tobacco on the shelf with one of these flavours that nobody minds?
+  _couldBe(wishes) {
+    const s = this._s, no = [...s.today.without, ...(s.data.avoid || []), ...this._here().flatMap((g) => g.dislikes)];
+    return s.data.tobaccos.some((x) => x.owned && this._wishHits(x.notes, wishes).length && !this._wishHits(x.notes, no).length);
   }
   _likedBy(x) { return this._here().filter((g) => this._wishHits(x.notes, g.likes).length).map((g) => g.name).join(", "); }
 

@@ -41,6 +41,7 @@ export const MixesPart = (Base) => class extends Base {
   _swapIn(key, missing, sub) {
     const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key);
     if (!m || !m.ids.includes(missing) || !this._by[sub] || m.ids.includes(sub)) return;
+    s.locks = null;
     s.vd = null; s.varKey = "";
     s.selected = m.ids.map((x) => (x === missing ? sub : x));
     s.shares = m.shares ? [...m.shares] : null;
@@ -52,7 +53,7 @@ export const MixesPart = (Base) => class extends Base {
   _openMix(key) {
     const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key);
     if (!m) return;
-    s.vd = null; s.varKey = m.variant ? m.key : "";
+    s.locks = null; s.vd = null; s.varKey = m.variant ? m.key : "";
     s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null;
     if (m.total_g) this._setTotal(m.total_g);
     s.tab = "mix"; s.matchMsg = ""; s.sharing = null;
@@ -89,7 +90,7 @@ export const MixesPart = (Base) => class extends Base {
     if (!m) return;
     const root = (s.data.mixes || []).find((x) => x.key === this._root(m)) || m, n = this._group(root.key).length + 1;
     s.vd = { of: m.key, ids: [...m.ids], shares: m.shares ? [...m.shares] : null, name: root.name ? t.varName.replace("{x}", root.name.slice(0, 44)).replace("{n}", n) : t.varNameless.replace("{n}", n), msg: "" };
-    s.varKey = ""; s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; s.tab = "mix"; s.matchMsg = ""; s.usedTemplate = ""; s.sharing = null;
+    s.locks = null; s.varKey = ""; s.selected = [...m.ids]; s.shares = m.shares ? [...m.shares] : null; s.tab = "mix"; s.matchMsg = ""; s.usedTemplate = ""; s.sharing = null;
     if (m.total_g) this._setTotal(m.total_g);
     this._refresh().then(() => { if (s.vd && !s.vd.shares) s.vd.shares = [...(s.shares || [])]; });
     window.scrollTo(0, 0);

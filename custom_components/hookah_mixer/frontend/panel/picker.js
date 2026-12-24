@@ -85,7 +85,7 @@ export const PickerPart = (Base) => class extends Base {
     const toggleBrands = brands.length
       ? `<div class="moretiles" hidden style="grid-column:1/-1"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="allBrands" data-n="${brands.length}">${esc(f.allBrands ? t.pkFewerBrands : `${t.pkMoreBrands} (${brands.length})`)}</button></div>` : "";
     const tile = (name, label, c) => `<div class="tile" title="${esc(label)}" data-rank="${rank.get(name)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
-      <div class="n">${esc(label)}</div><div class="c">${c.n} (${c.own} ${esc(t.pkOnShelf)})</div></div>`;
+      <div class="n">${esc(label)}</div><div class="c">${esc(c.n === 1 ? t.pkKind : t.pkKinds.replace("{n}", c.n))}<br>${c.own} ${esc(t.pkOnShelf)}</div></div>`;
     const noTiles = ctx === "shelf"; // the own shelf shows its cards at once, the brand is a filter there
     const tiles = f.brand
       ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand)}</strong></div>`

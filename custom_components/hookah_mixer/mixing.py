@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 import random
 from typing import Any
@@ -12,24 +12,30 @@ from homeassistant.util import dt as dt_util
 
 from .engine import (
     LIKE_POINTS,
+    PUSH,
     TEMPLATES,
+    WANTED_POINTS,
     Mix,
     Tobacco,
     UseUp,
     allowed,
     boosts,
+    build_mix,
     clean_wishes,
     like_boosts,
     liked_by,
+    matches,
     mix_and_match,
     mix_from_template,
     split_grams,
+    unkept,
     urgency,
 )
 from .store import HookahStore
 
 DEFAULT_TOTAL_G = 20.0
 MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
+MAX_DRAWS = 8  # how many mixes are drawn until everybody's wish is in one; the best one counts
 
 
 def label(tobacco: Tobacco) -> str:
@@ -39,10 +45,16 @@ def label(tobacco: Tobacco) -> str:
 
 @dataclass(frozen=True, slots=True)
 class Wishes:
-    """What counts for one draw: unwanted flavours, and per guest what they like."""
+    """What counts for one draw: unwanted flavours, and per guest what they like, and what is wished for."""
 
     avoid: frozenset[str] = frozenset()
     likes: tuple[tuple[str, ...], ...] = field(default=())
+    wanted: tuple[str, ...] = ()
+
+    @property
+    def promises(self) -> list[tuple[str, ...]]:
+        """Lists of flavours; at least one of each list belongs in the mix."""
+        return [*((w,) for w in self.wanted), *self.likes]
 
     def pool(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
         """The tobaccos the mixer may pick from."""
@@ -50,20 +62,28 @@ class Wishes:
 
     def bonus(self, tobaccos: list[Tobacco]) -> dict[str, float]:
         """Points for the order of suggestions."""
-        return {t.id: LIKE_POINTS * part for t in tobaccos if (part := liked_by(t, self.likes)) > 0}
+        points = {t.id: LIKE_POINTS * liked_by(t, self.likes) for t in tobaccos}
+        for t in tobaccos:
+            if matches(t, self.wanted):
+                points[t.id] += WANTED_POINTS
+        return {tid: value for tid, value in points.items() if value > 0}
 
 
-def wishes_for(store: HookahStore, without: Sequence[str] = (), guests: Sequence[str] = ()) -> Wishes:
-    """The standing exclusions, those of today and what the guests who are there like and dislike."""
+def wishes_for(
+    store: HookahStore, without: Sequence[str] = (), guests: Sequence[str] = (), wanted: Sequence[str] = ()
+) -> Wishes:
+    """The standing exclusions, those of today, the wishes and what the guests who are there like and dislike."""
     here = [g for g in store.guests if g["id"] in set(guests)]
     avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"])}
-    return Wishes(frozenset(avoid), tuple(tuple(g["likes"]) for g in here if g["likes"]))
+    return Wishes(frozenset(avoid), tuple(tuple(g["likes"]) for g in here if g["likes"]), clean_wishes(list(wanted)))
 
 
 def make_mix(
     store: HookahStore,
     *,
     start_id: str | None = None,
+    keep: Sequence[str] = (),
+    lead: bool = True,
     size: int = 3,
     template: str | None = None,
     use_up: bool = False,
@@ -73,8 +93,11 @@ def make_mix(
 
     ``use_up`` prefers what should go first (see ``use_up_reasons``).
 
-    ``wishes`` leaves out flavours and prefers what guests like; without it the standing exclusions count.
-    A tobacco chosen as the start is always taken.
+    ``wishes`` leaves out flavours and sees to it that everybody finds something they like, as far as the shelf
+    allows; without it the standing exclusions count. The start and the tobaccos in ``keep`` are always taken.
+
+    With ``lead`` the first tobacco that stays is the base of the mix, else a drawn one becomes the base (templates
+    choose the base themselves).
 
     ``LookupError`` for an unknown tobacco or template; ``None`` as the mix when nothing fits.
     """
@@ -84,41 +107,63 @@ def make_mix(
     own = store.own_templates()
     if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
         raise LookupError("Unknown template")
-    start = None
-    if start_id:
-        start = next((t for t in tobaccos if t.id == start_id), None)
-        if start is None:
-            raise LookupError("Unknown tobacco")
+    by_id = {t.id: t for t in tobaccos}
+    ids = list(dict.fromkeys([*([start_id] if start_id else []), *keep]))
+    if any(tid not in by_id for tid in ids):
+        raise LookupError("Unknown tobacco")
+    fixed = [by_id[tid] for tid in ids]
     boost = dict(boosts(use_up_reasons(store, shelf))) if use_up else {}
-    for tid, weight in like_boosts(shelf, wishes.likes).items():
-        boost[tid] = boost.get(tid, 1.0) * weight
+    for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else ()):
+        for tid, weight in like_boosts(shelf, likes).items():
+            boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()
-    used: str | None = None
-    mix: Mix | None = None
-    if template is not None:
-        made = mix_from_template(
-            template,
-            shelf,
-            start=start,
-            rng=rng,
-            own=own,
-            recent=store.recent,
-            ratings=store.ratings(),
-            boost=boost,
-        )
-        if made is not None:
-            used, mix = made
-    else:
+    ratings = store.ratings()
+
+    def draw(weights: dict[str, float], recent: Sequence[Sequence[str]]) -> tuple[Mix | None, str | None]:
+        if template is not None:
+            made = mix_from_template(
+                template, shelf, keep=fixed, rng=rng, own=own, recent=recent, ratings=ratings, boost=weights
+            )
+            return (made[1], made[0]) if made is not None else (None, None)
         # a random start may go with nothing (no flavours known yet): then another one gets its turn
-        starts = [start] if start is not None else _draw(shelf, boost, rng)
-        ratings = store.ratings()
-        for first in starts:
-            mix = mix_and_match(first, shelf, size=size, rng=rng, recent=store.recent, ratings=ratings, boost=boost)
+        for first in fixed[:1] or _draw(shelf, weights, rng):
+            mix = mix_and_match(
+                first,
+                shelf,
+                size=size,
+                keep=fixed[1:],
+                rng=rng,
+                recent=recent,
+                ratings=ratings,
+                boost=weights,
+            )
             if mix is not None:
-                break
+                return mix, None
+        return None, None
+
+    mix, used = draw(boost, store.recent)
+    # a promise nobody on the shelf can keep is no reason to draw again
+    promises = [p for p in wishes.promises if any(matches(t, p) for t in (*fixed, *shelf))]
+    push = {t.id: boost.get(t.id, 1.0) * PUSH ** len(hit) for t in shelf if (hit := _kept(t, promises))}
+    for i in range(MAX_DRAWS - 1):
+        open_ = unkept(mix.tobaccos, promises) if mix is not None else []
+        if mix is None or not open_:
+            break
+        # a kept promise counts more than something new: in the end recent mixes may come again
+        other, template_used = draw({**boost, **push}, store.recent if i < MAX_DRAWS // 2 else ())
+        if other is not None and len(unkept(other.tobaccos, promises)) < len(open_):
+            mix, used = other, template_used
+    if mix is not None and fixed and not lead and template is None:
+        drawn = [t for t in mix.tobaccos if t.id not in ids]
+        mix = replace(build_mix([*drawn, *fixed]), warnings=mix.warnings)
     if mix is not None:
         store.add_recent([t.id for t in mix.tobaccos])
     return mix, used
+
+
+def _kept(tobacco: Tobacco, promises: Sequence[Sequence[str]]) -> list[Sequence[str]]:
+    """The promises a tobacco keeps."""
+    return [p for p in promises if matches(tobacco, p)]
 
 
 def _draw(shelf: list[Tobacco], boost: dict[str, float], rng: random.Random) -> list[Tobacco]:

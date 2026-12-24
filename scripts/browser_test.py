@@ -119,11 +119,19 @@ class Dashboard:
         self.until("e._turn > a && e._s.mix && e._s.grams && e._mixEntry(e._s.selected)", turn)
         return self.ask("e._curKey()")
 
+    def suggestion(self) -> str:
+        """A mix that is not among the saved ones; now and then Mixmaker draws one of those again."""
+        for _ in range(8):
+            key = self.mix()
+            if self.ask("e._mixEntry(e._s.selected).suggested"):
+                return key
+            self.ask("(e._s.selected = [], e._refresh(), 1)")
+        raise AssertionError("only saved mixes")
+
 
 def rate_save_discard(d: Dashboard) -> None:
     """A mix is a suggestion until it is kept; the bin asks first."""
-    key = d.mix()
-    assert d.ask("e._mixEntry(e._s.selected).suggested")
+    key = d.suggestion()
     d.click("keepMix")
     d.until("!e._s.data.mixes.find((m) => m.key === a).suggested", key)
     assert d.el(".kept").count() == 1
@@ -137,9 +145,38 @@ def rate_save_discard(d: Dashboard) -> None:
     d.click("delMix", f"[data-k='{key}']")
     d.until("!e._s.data.mixes.some((m) => m.key === a)", key)
     count = d.ask("e._s.data.mixes.length")
-    d.mix()
+    d.suggestion()
     d.click("discard")
     d.until("e._s.data.mixes.length === a", count)
+
+
+def better_mixing(d: Dashboard) -> None:
+    """Locks, another tobacco in place of one, a wish, and what the score is made of."""
+    d.mix()
+    first, second = d.ask("e._s.selected.slice(0, 2)")
+    assert d.el("[data-a=lock][aria-pressed=true]").count() == 1, "the base is held, nothing else"
+    d.click("lock", f"[data-id='{first}']")
+    d.click("lock", f"[data-id='{second}']")
+    d.mix()
+    assert second in d.ask("e._s.selected"), "what is held stays"
+    d.click("explain")
+    d.until("e.shadowRoot.getElementById('explain')")
+    parts = d.ask("e._s.mix.parts.reduce((n, p) => n + p.points, 0) - e._s.mix.score")
+    assert abs(parts) < 0.01, "the points add up to the score"
+    old, shares = d.ask("[e._s.selected[0], e._s.shares.join()]")
+    d.click("swap", f"[data-id='{old}']")
+    d.until("e._s.swap?.list")
+    new = d.el("[data-a=swapTake]").first.get_attribute("data-id")
+    turn = d.ask("e._turn")
+    d.click("swapTake")
+    d.until("e._turn > a && e._s.grams", turn)
+    assert d.ask("[e._s.selected[0], e._s.shares.join()]") == [new, shares]
+    d.ask("(e._s.selected = [], e._s.locks = null, e._refresh(), 1)")
+    d.el(".wishsel[data-f=wanted]").select_option("fam:fruit")
+    d.until("e._s.today.wanted.length === 1")
+    d.mix()
+    assert d.el(".glad").count() == 1, "the wish is in it"
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth"), "wider than the screen"
 
 
 def number_fields(d: Dashboard) -> None:
@@ -287,6 +324,7 @@ def backup(d: Dashboard) -> None:
 STEPS: tuple[Callable[[Dashboard], None], ...] = (
     every_page,
     rate_save_discard,
+    better_mixing,
     number_fields,
     quick_choice,
     back_button,

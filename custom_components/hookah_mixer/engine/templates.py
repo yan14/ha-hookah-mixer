@@ -16,15 +16,14 @@ from dataclasses import dataclass
 import random
 from typing import Any
 
-from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, NO_BOOST, _novelty
+from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, NO_BOOST, _novelty, limits
 from .mix import build_mix
 from .model import Mix, Tobacco
 from .pairing import mix_score
 from .structure import ACCENT, BASE, FRESH, PARTNER, assign_roles, role_shares, taste_of
 from .taste import Ratings, taste_factor
-from .taxonomy import COOLANT, FAMILIES
+from .taxonomy import COOLANT, FAMILIES, FRUIT
 
-FRUIT = frozenset({"citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"})
 SWEET_FRUIT = FRUIT - {"citrus"}
 CREAMY = frozenset({"cream", "bakery", "nut_choc"})
 
@@ -168,9 +167,23 @@ def _direction_factor(tobacco: Tobacco, direction: str) -> float:
     return 1.0 + DIRECTION_BIAS * (value - 0.5)
 
 
+def _seats(template: Template, keep: Sequence[Tobacco], taken: tuple[int, ...] = ()) -> tuple[int, ...] | None:
+    """A slot for every tobacco that has to stay, the first ones that work out; ``None`` if there is no such way."""
+    if len(taken) == len(keep):
+        return taken
+    for i, slot in enumerate(template.slots):
+        if (
+            i not in taken
+            and _fits(keep[len(taken)], slot)
+            and (found := _seats(template, keep, (*taken, i))) is not None
+        ):
+            return found
+    return None
+
+
 def _fill_once(
     template: Template,
-    start: Tobacco | None,
+    keep: Sequence[Tobacco],
     pool: list[Tobacco],
     rng: random.Random,
     recent: Sequence[Sequence[str]],
@@ -183,13 +196,13 @@ def _fill_once(
     chosen: list[Tobacco | None] = [None] * len(template.slots)
     pool = list(pool)
     order = list(range(len(template.slots)))
-    if start is not None:
-        slot_index = next((i for i in order if _fits(start, template.slots[i])), None)
-        if slot_index is None:
-            return None
-        chosen[slot_index] = start
-        pool = [t for t in pool if t.id != start.id]
-        order.remove(slot_index)
+    seats = _seats(template, keep)
+    if seats is None:
+        return None
+    for tobacco, i in zip(keep, seats, strict=True):
+        chosen[i] = tobacco
+        order.remove(i)
+    floor, bad = limits(keep, min_score)
 
     for i in order:
         current = [t for t in chosen if t is not None]
@@ -199,7 +212,7 @@ def _fill_once(
                 continue
             if current:
                 result = mix_score([*current, candidate])
-                if result.total < min_score or "two_coolants" in result.warnings or "clash" in result.warnings:
+                if result.total < floor or bad.intersection(result.warnings):
                     continue
                 fit = (result.total / 10.0) ** sharpness
             else:
@@ -229,6 +242,7 @@ def fill_template(
     candidates: Iterable[Tobacco],
     *,
     start: Tobacco | None = None,
+    keep: Sequence[Tobacco] = (),
     rng: random.Random | None = None,
     recent: Sequence[Sequence[str]] = (),
     ratings: Ratings = (),
@@ -240,18 +254,20 @@ def fill_template(
 ) -> Mix | None:
     """Fill ``template`` from ``candidates``; the mix is in slot order (base first).
 
-    ``start`` is put into the first slot it fits. Optional slots (such as a cooling finish) stay empty when nothing fits. The
+    ``start`` and every tobacco of ``keep`` get a slot they fit. Optional slots (such as a cooling finish) stay empty when nothing fits. The
     same set as a recent mix is drawn again up to ``max_tries`` times. Returns ``None`` if a required
-    slot cannot be filled or ``start`` fits no slot.
+    slot cannot be filled or a tobacco that has to stay fits no slot.
     """
     rng = rng or random.Random()
-    pool = [c for c in candidates if (start is None or c.id != start.id) and (not stock_only or c.available)]
+    fixed = [*([start] if start is not None else []), *keep]
+    fixed_ids = {t.id for t in fixed}
+    pool = [c for c in candidates if c.id not in fixed_ids and (not stock_only or c.available)]
     recent_sets = [frozenset(ids) for ids in recent]
 
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _fill_once(template, start, pool, rng, recent, min_score, sharpness, ratings, boost)
+        built = _fill_once(template, fixed, pool, rng, recent, min_score, sharpness, ratings, boost)
         if built is None:
             return None
         best = built

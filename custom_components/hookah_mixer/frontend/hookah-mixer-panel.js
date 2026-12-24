@@ -306,8 +306,16 @@ class HookahMixerPanel extends Parts {
     else if (a === "subSwap") this._swapIn(el.dataset.k, el.dataset.m, id);
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { const at = s.selected.indexOf(id), now = s.shares || s.mix?.shares; s.shares = at >= 0 && now && now.length === s.selected.length ? dropShare(now, at) : null; s.selected = s.selected.filter((x) => x !== id); s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
-    else if (a === "clear") { s.vd = null; s.varKey = ""; s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
+    else if (a === "clear") { s.locks = null; s.vd = null; s.varKey = ""; s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "match") this._match();
+    else if (a === "lock") this._lock(id);
+    else if (a === "swap") this._swapAsk(id);
+    else if (a === "swapTake") this._swapTake(id);
+    else if (a === "explain") {
+      s.explain = !s.explain || (el.dataset.v !== undefined && !this._inView("explain"));
+      this._render();
+      if (s.explain) this.shadowRoot.getElementById("explain")?.scrollIntoView({ block: "nearest" });
+    }
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
     else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
@@ -321,7 +329,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "quick") this._quick(el.dataset.v);
     else if (a === "setView") this._setView(el.dataset.v);
     else if (a === "wishDel") this._wishSet(el.dataset.f, this._wishList(el.dataset.f).filter((x) => x !== el.dataset.v));
-    else if (a === "guestHere") { const g = s.today.guests; s.today.guests = g.includes(id) ? g.filter((x) => x !== id) : [...g, id]; s.matchMsg = ""; this._saveToday(); this._refresh(); }
+    else if (a === "guestHere") { const g = s.today.guests; s.today.guests = g.includes(id) ? g.filter((x) => x !== id) : [...g, id]; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
     else if (a === "guestNew") { s.gd = { id: "", name: "", likes: [], dislikes: [] }; s.gMsg = ""; this._render(); this.shadowRoot.getElementById("gname")?.focus(); }
     else if (a === "guestEdit") { const g = s.data.guests.find((x) => x.id === id); if (g) { s.gd = { ...g, likes: [...g.likes], dislikes: [...g.dislikes] }; s.gMsg = ""; this._render(); window.scrollTo(0, 0); } }
     else if (a === "guestCancel") { s.gd = null; this._render(); }
@@ -473,6 +481,8 @@ class HookahMixerPanel extends Parts {
   _keep(name, on) { try { localStorage.setItem(`hookah_mixer_${name}`, on ? "1" : ""); } catch { /* storage is optional */ } }
   _kept(name) { try { return localStorage.getItem(`hookah_mixer_${name}`) === "1"; } catch { return false; } }
 
+  _inView(id) { const r = this.shadowRoot.getElementById(id)?.getBoundingClientRect(); return !!r && r.bottom > 0 && r.top < window.innerHeight; }
+
   _date(ts) {
     const d = new Date(ts);
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(this._lang === "de" ? "de-DE" : undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -533,7 +543,7 @@ class HookahMixerPanel extends Parts {
   _keepCurrent() {
     const s = this._s;
     if (!s.data || !this._restored || s.vd) return;
-    try { localStorage.setItem("hookah_mixer_current", JSON.stringify({ ts: Date.now(), selected: s.selected, shares: s.shares, rounds: s.rounds, varKey: s.varKey, base: s.base || "" })); } catch { /* storage is optional */ }
+    try { localStorage.setItem("hookah_mixer_current", JSON.stringify({ ts: Date.now(), selected: s.selected, shares: s.shares, rounds: s.rounds, varKey: s.varKey, base: s.base || "", locks: s.locks || null })); } catch { /* storage is optional */ }
   }
   _restoreCurrent() {
     const s = this._s;
@@ -544,6 +554,7 @@ class HookahMixerPanel extends Parts {
       const x = JSON.parse(localStorage.getItem("hookah_mixer_current") || "{}");
       if (!(Date.now() - x.ts < 12 * 3600e3) || !Array.isArray(x.selected) || !x.selected.length || x.selected.length > 6 || !x.selected.every((id) => this._by[id])) return;
       s.selected = x.selected.map(String); s.varKey = String(x.varKey || ""); s.base = String(x.base || "");
+      if (Array.isArray(x.locks)) s.locks = x.locks.map(String);
       if (Array.isArray(x.shares) && x.shares.length === s.selected.length && x.shares.every((n) => Number.isFinite(n))) s.shares = x.shares;
       if (Array.isArray(x.rounds) && x.rounds.length && x.rounds.length <= 8 && x.rounds.every((n) => n && Number(n.g) > 0 && Number(n.count) >= 1)) s.rounds = x.rounds;
     } catch { /* starts empty */ }

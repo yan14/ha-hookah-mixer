@@ -30,6 +30,7 @@ GENERATE_SCHEMA = vol.Schema(
         vol.Optional("save", default=False): cv.boolean,
         vol.Optional("use_up", default=False): cv.boolean,
         vol.Optional("without"): vol.All(cv.ensure_list, [_TEXT], vol.Length(max=40)),
+        vol.Optional("wanted"): vol.All(cv.ensure_list, [_TEXT], vol.Length(max=40)),
     }
 )
 SAVE_SCHEMA = vol.Schema(
@@ -98,8 +99,8 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         store = await _ready(hass, call)
         start = find_tobacco(store, call.data["tobacco"]).id if "tobacco" in call.data else None
         template = find_template(store, call.data["template"]) if "template" in call.data else None
-        without = call.data.get("without", [])
-        for text in without:
+        without, wanted = call.data.get("without", []), call.data.get("wanted", [])
+        for text in (*without, *wanted):
             if not clean_wishes([text]):
                 raise _error("unknown_flavour", flavour=text)
         mix, used = make_mix(
@@ -108,7 +109,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             size=call.data["size"],
             template=template,
             use_up=call.data["use_up"],
-            wishes=wishes_for(store, without),
+            wishes=wishes_for(store, without, wanted=wanted),
         )
         used = next((t["name"] for t in store.templates if t["id"] == used), used)
         if mix is None:

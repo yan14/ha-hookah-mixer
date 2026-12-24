@@ -56,6 +56,10 @@
         "without": {
           "name": "Without these flavours",
           "description": "Flavours that must not be in the mix, in German or English, for example mint. Those you always leave out count anyway."
+        },
+        "wanted": {
+          "name": "With these flavours",
+          "description": "Flavours that should be in the mix as far as your shelf allows, in German or English, for example vanilla or fruity."
         }
       }
     },

@@ -98,6 +98,7 @@ class MixScore:
     pairs: tuple[PairResult, ...]
     warnings: tuple[str, ...]
     repeats: tuple[str, ...] = ()  # notes that more than one tobacco brings along
+    parts: tuple[tuple[str, float], ...] = ()  # how the total comes about: what added or took how many points
 
 
 @dataclass(frozen=True, slots=True)

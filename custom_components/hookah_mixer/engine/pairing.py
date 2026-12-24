@@ -258,20 +258,21 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
 
     scores = [p.score for p in pairs]
     total = 0.65 * (sum(scores) / len(scores)) + 0.35 * min(scores)
+    parts: list[tuple[str, float]] = [("pairs", total)]
 
     if any(r.code == "clash" for p in pairs for r in p.reasons):
         warnings.append("clash")
     coolants = sum(1 for t in items if t.is_coolant)
     if coolants > 1:
         warnings.append("two_coolants")
-        total -= 2.0
+        parts.append(("two_coolants", -2.0))
     flavour_families = [t.families for t in items if not t.is_coolant]
     if len(flavour_families) >= 2 and len(frozenset.union(*flavour_families)) == 1:
         warnings.append("one_sided")
-        total -= 1.5
+        parts.append(("one_sided", -1.5))
     if len(items) > MAX_FLAVOURS:
         warnings.append("too_many_flavours")
-        total -= len(items) - MAX_FLAVOURS
+        parts.append(("too_many_flavours", float(MAX_FLAVOURS - len(items))))
     strengths = [t.strength for t in items if t.strength is not None]
     if len(strengths) >= 2 and max(strengths) - min(strengths) > STRENGTH_GAP:
         warnings.append("strength_gap")
@@ -279,10 +280,10 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     repeats = repeated_notes(t.notes for t in items)
     if repeats:
         warnings.append("repeat")
-        total -= min(REPEAT_PENALTY * len(repeats), REPEAT_PENALTY_MAX)
+        parts.append(("repeat", -min(REPEAT_PENALTY * len(repeats), REPEAT_PENALTY_MAX)))
 
     balance_value, balance_issue = balance(items)
-    total += max(-1.5, min(0.5, (balance_value - 0.6) * 2.5))
+    parts.append(("balance", max(-1.5, min(0.5, (balance_value - 0.6) * 2.5))))
     if balance_issue is not None and balance_value < 0.7:
         warnings.append(balance_issue)
 
@@ -290,7 +291,21 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
     if "dark" in bases and bases & {"virginia", "honey"}:
         warnings.append("base_mix")  # a dark leaf easily drowns the lighter one; no score change
 
-    return MixScore(round(max(0.0, min(10.0, total)), 1), pairs, tuple(warnings), repeats)
+    total = round(max(0.0, min(10.0, sum(points for _, points in parts))), 1)
+    return MixScore(total, pairs, tuple(warnings), repeats, _shown(parts, total))
+
+
+def _shown(parts: list[tuple[str, float]], total: float) -> tuple[tuple[str, float], ...]:
+    """The parts with one decimal place, so that they add up to the shown total.
+
+    ``balance`` takes the rounding rest; ``limit`` is what is cut off because the scale ends at 0 and 10.
+    """
+    out = {code: round(points, 1) for code, points in parts}
+    raw = sum(points for _, points in parts)
+    shown = round(raw, 1)
+    out["balance"] = round(shown - sum(v for code, v in out.items() if code != "balance"), 1)
+    out["limit"] = round(total - shown, 1)
+    return tuple((code, points) for code, points in out.items() if points or code == "pairs")
 
 
 def _validate_table() -> list[frozenset[str]]:

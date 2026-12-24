@@ -35,6 +35,11 @@ generate_mix:
       selector:
         text:
           multiple: true
+    wanted:
+      example: '["fruity", "vanilla"]'
+      selector:
+        text:
+          multiple: true
     use_up:
       default: false
       selector:

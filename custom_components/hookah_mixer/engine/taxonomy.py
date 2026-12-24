@@ -176,6 +176,7 @@ _FAMILIES: dict[str, dict[str, float]] = {
 }
 
 FAMILIES: tuple[str, ...] = tuple(_FAMILIES)
+FRUIT = frozenset({"citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"})
 
 # note -> (family, versatility)
 NOTES: dict[str, tuple[str, float]] = {
