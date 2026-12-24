@@ -108,7 +108,6 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
         daily = data.get("daily")
         self.daily = daily if isinstance(daily, dict) and isinstance(daily.get("ids"), list) else {}
-        self.bag = self._clean_bag(data.get("bag"))
 
     def _set_user_data(self, data: dict[str, Any]) -> None:
         """Take over cleaned user data."""
@@ -116,6 +115,9 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
         self.owned = set(data["owned"])
         self.custom, self.overrides = data["custom"], data["overrides"]
         self.mixes = {entry_key(m): m for m in data["mixes"]}
+        # a backup without a travel bag leaves the present one; only mixes that exist can be in it
+        bag = data["bag"] or self.bag
+        self.bag = {**bag, "bowls": {k: n for k, n in bag["bowls"].items() if k in self.mixes}}
         self.guests, self.avoid = data["guests"], data["settings"]["avoid"]
         self.heads, self.templates = data["heads"], data["templates"]
         self.events, self.extras, self.eans = data["events"], data["extras"], data["eans"]
@@ -139,6 +141,7 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
             "events": self.events,
             "extras": self.extras,
             "eans": self.eans,
+            "bag": self.bag,
             "settings": {
                 "use_larder": self.use_larder,
                 "areas": self.areas,
@@ -180,7 +183,6 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
                 "bookings": self.bookings,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
-                "bag": self.bag,
             },
             1,
         )

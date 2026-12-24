@@ -21,8 +21,8 @@ class BackupError(ValueError):
     """The file is no backup of Mixmaker, or it was written by a newer version."""
 
 
-def counts(data: dict[str, Any]) -> dict[str, int]:
-    """How much of everything is in there."""
+def counts(data: dict[str, Any]) -> dict[str, int | None]:
+    """How much of everything is in there; ``None`` for a travel bag that an older backup does not know."""
     return {
         "shelf": len(data["owned"]),
         "custom": len(data["custom"]),
@@ -32,6 +32,7 @@ def counts(data: dict[str, Any]) -> dict[str, int]:
         "templates": len(data["templates"]),
         "guests": len(data["guests"]),
         "heads": len(data["heads"]),
+        "bag": sum(data["bag"]["bowls"].values()) if data["bag"] is not None else None,
         "extras": len(data["extras"]),
         "events": len(data["events"]),
     }

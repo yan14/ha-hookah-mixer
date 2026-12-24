@@ -50,7 +50,7 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
             assert entry["start"]["steps"] == [{"minutes": 8, "deg": 310}]
     if version >= (0, 22):
         assert [t["name"] for t in store.templates] == ["Vorlage"]
-        assert store.low_g == 30
+        assert store.low_g == 30 and store.bag == {"bowls": {KEY: 2}, "bowl_g": 15.0}
     if version >= (1, 2):
         assert [(g["name"], g["likes"], g["dislikes"]) for g in store.guests] == [("Gast", ["mint"], ["peach"])]
         assert store.avoid == ["anise"]
@@ -65,10 +65,11 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     store = HookahStore(hass)
     await store.async_load(hass)
     _check(store, _version(file))
-    assert store.bag["bowls"] == ({KEY: 2} if _version(file) >= (0, 22) else {})  # not part of a backup
     # written and read again nothing changes any more
     first = json.loads(json.dumps(store.user_data()))
-    assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == HookahStore.clean_user_data(data)
+    before = HookahStore.clean_user_data(data)
+    before["bag"] = before["bag"] or {"bowls": {}, "bowl_g": None}
+    assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before
     # the same data from a backup
     other = HookahStore(hass)
     other.restore(backup.read({"format": backup.FORMAT, "version": 1, "data": data}))
@@ -80,3 +81,22 @@ def test_there_is_a_sample_of_every_kind_of_data() -> None:
     newest = json.loads(FILES[-1].read_text("utf-8"))
     missing = set(HookahStore.clean_user_data({})) - set(newest) - set(newest["settings"])
     assert not missing, f"add a sample with {missing}, see scripts/storage_sample.py"
+
+
+async def test_the_travel_bag_is_in_the_backup(hass) -> None:
+    """It comes back with its mixes; a backup from before 1.4.3 has none and leaves the present one."""
+    store = HookahStore(hass)
+    store.save_mix([FIRST, SECOND])
+    store.save_mix([SECOND, THIRD])
+    store.set_bag({KEY: 2, f"{SECOND}|{THIRD}": 1}, 15)
+    file = json.loads(json.dumps(backup.export(store, "1.4.3")))
+    assert backup.preview(store, file)["file"]["bag"] == 3
+    empty = HookahStore(hass)
+    empty.restore(backup.read(file))
+    assert empty.bag == {"bowls": {KEY: 2, f"{SECOND}|{THIRD}": 1}, "bowl_g": 15.0}
+    # an old file with only one of the two mixes
+    del file["data"]["bag"]
+    file["data"]["mixes"] = [m for m in file["data"]["mixes"] if m["ids"] == [FIRST, SECOND]]
+    assert backup.preview(store, file)["file"]["bag"] is None
+    store.restore(backup.read(file))
+    assert store.bag == {"bowls": {KEY: 2}, "bowl_g": 15.0}

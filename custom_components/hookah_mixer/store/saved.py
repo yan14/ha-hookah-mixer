@@ -164,6 +164,7 @@ class SavedData:
             "events": cls._clean_events(data.get("events")),
             "extras": cls._clean_extras(data.get("extras")),
             "eans": {str(k): str(v) for k, v in list(eans.items())[-MAX_EANS:]} if isinstance(eans, dict) else {},
+            "bag": cls._clean_bag(data["bag"]) if "bag" in data else None,  # backups before 1.4.3 have none
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],

@@ -270,6 +270,20 @@ def stock(d: Dashboard) -> None:
     d.until(f"Math.abs({grams} - a) < 0.01", before)
 
 
+def backup(d: Dashboard) -> None:
+    """The travel bag is in the backup file, and restoring brings it back."""
+    key = d.ask("e._s.data.mixes.find((m) => !m.suggested).key")
+    d.ask("e._ws('bag', { bowls: { [a]: 3 }, bowl_g: 15 }).then(() => 1)", key)
+    d.more("backup")
+    with d.page.expect_download() as file:
+        d.click("bkSave")
+    d.ask("e._ws('bag', { bowls: {} }).then(() => 1)")
+    d.el("#bkfile").set_input_files(file.value.path())
+    d.until("e._s.bk?.prev?.file.bag === 3 && e._s.bk.prev.now.bag === 0")
+    d.click("bkGo")
+    d.until("e._s.data.bag.bowls[a] === 3", key)
+
+
 STEPS: tuple[Callable[[Dashboard], None], ...] = (
     every_page,
     rate_save_discard,
@@ -278,6 +292,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     back_button,
     editor,
     stock,
+    backup,
     share_and_read,
 )
 
