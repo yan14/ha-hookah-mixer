@@ -188,6 +188,9 @@ async def ws_shelf_import(hass: HomeAssistant, connection: websocket_api.ActiveC
     create = [{**e, "on_stock": True} for e in plan["unknown"] if e["key"] in chosen]
     if put:
         store.set_owned(put, True)
+        # a known tobacco keeps its flavours, but where there are none the file fills the gap
+        gaps = [e for e in plan["put"] if e["key"] in put and e["notes"] and not e["old_notes"]]
+        store.import_entries([{k: e[k] for k in ("brand", "name", "notes")} for e in gaps])
     if create:
         store.import_entries(create)
     connection.send_result(msg["id"], {"put": len(put), "created": len(create)})

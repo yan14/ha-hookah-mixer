@@ -18,8 +18,24 @@ export const WishesPart = (Base) => class extends Base {
     const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
     const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
     now.push(...this._here().map((g) => g.name), ...(tpl ? [tpl] : []));
+    const places = this._places(), here = s.data.tobaccos.filter((x) => x.owned && x.notes.length).length;
+    if (places.length) now.push(t.onlyAt.replace("{x}", places.join(", ")));
+    if (here < 2) return (places.length ? t.fewThere.replace("{x}", places.join(", ")) : t.fewHere).replace("{n}", here);
     const kept = this._locks(), fixed = kept.length ? ` ${(kept.length > 1 ? t.matchFixedN : t.matchFixed).replace("{x}", kept.map((id) => this._label(id)).join(", "))}` : "";
-    return now.length ? `${t.matchNoneW} ${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
+    return now.length ? `${s.size > 2 && !tpl ? t.matchNoneW : t.matchNoneTwo} ${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
+  }
+  // the names of the places that count, when it is not all of them
+  _places() {
+    const L = this._s.data.larder;
+    return L.status !== "ok" ? [] : L.selected.map((id) => { const [area, part] = id.split("|"); return part || L.areas.find((x) => x.area_id === area)?.name || area; });
+  }
+  // the message with what helps: take the wishes of today back, or let all places count again
+  _matchNote(more = "") {
+    const s = this._s, t = this._t, w = s.today;
+    if (!s.matchMsg) return "";
+    const wishes = w.without.length + w.wanted.length + w.guests.length || s.template;
+    const acts = `${wishes ? `<button class="btn sec" data-a="wishClear"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.wishClear)}</button>` : ""}${this._places().length ? `<button class="btn sec" data-a="area" data-id="">${esc(t.allPlaces)}</button>` : ""}${more}`;
+    return `<div class="warn" id="matchmsg" role="status">${esc(s.matchMsg)}${acts ? `<div class="row" style="margin-top:6px">${acts}</div>` : ""}</div>`;
   }
   _wishing() { const x = this._wishes(); return x.without.length + x.wanted.length + x.guests.length + (this._s.data.avoid || []).length > 0; }
   _wishName(w) { return w.startsWith("fam:") ? this._t.wishAll.replace("{x}", this._t["fam_" + w.slice(4)] || w.slice(4)) : this._noteName(w); }

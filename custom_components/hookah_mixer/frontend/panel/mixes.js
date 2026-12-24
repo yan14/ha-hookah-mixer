@@ -202,7 +202,10 @@ export const MixesPart = (Base) => class extends Base {
     if (s.cmp) { const page = this._renderCompare(); if (page) return page; s.cmp = ""; }
     const words = (s.mixQ || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hay = (m) => `${m.name || ""} ${m.note || ""} ${m.ids.map((id) => this._label(id)).join(" ")} ${(m.diary || []).map((e) => this._diaryLines(e).join(" ")).join(" ")}`.toLowerCase();
-    const known = (s.data.mixes || []).filter((m) => m.ids.every((id) => this._by[id])), all = known.filter((m) => !m.suggested), made = known.filter((m) => m.suggested);
+    // the order stays while you are here: a star or a diary entry must not move a mix away from the finger
+    s.mixOrder ||= (s.data.mixes || []).map((m) => m.key);
+    const place = new Map(s.mixOrder.map((k, i) => [k, i])), sorted = [...(s.data.mixes || [])].sort((a, b) => (place.get(a.key) ?? -1) - (place.get(b.key) ?? -1));
+    const known = sorted.filter((m) => m.ids.every((id) => this._by[id])), all = known.filter((m) => !m.suggested), made = known.filter((m) => m.suggested);
     const list = all.filter((m) => (!s.onlyFav || m.favorite) && s.mixTob.every((id) => m.ids.includes(id)) && words.every((w) => hay(m).includes(w)));
     const inMixes = [...new Set(all.flatMap((m) => m.ids))].filter((id) => !s.mixTob.includes(id)).sort((a, b) => this._label(a).localeCompare(this._label(b)));
     const tobFilter = `<div class="row" style="margin:6px 0">${s.mixTob.map((id) => `<span class="chip pick on" data-a="tobFilterDel" data-id="${esc(id)}" title="${esc(t.mixFilterClear)}">${esc(this._label(id))} ✕</span>`).join("")}

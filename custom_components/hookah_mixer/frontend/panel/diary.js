@@ -78,7 +78,7 @@ export const DiaryPart = (Base) => class extends Base {
       <div class="row"><label class="muted" style="flex:1">${esc(t.dHeadDesc)} <input type="text" maxlength="80" list="dl-head" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="head_desc" value="${esc(d.head_desc || "")}"></label></div>
       <b>${esc(t.dStart)}</b>${this._phaseForm(m.key, d, "st", ehmd)}
       <b>${esc(t.dSmoke)}</b>${this._phaseForm(m.key, d, "sm", ehmd)}
-      <div class="row">${`<label class="muted" style="flex:1">${esc(t.dResult)} <input type="text" maxlength="200" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="result" value="${esc(d.result || "")}"></label>`}<button class="btn" data-a="diaryAdd" data-k="${esc(m.key)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.dAdd)}</button></div>
+      <div class="row">${`<label class="muted" style="flex:1">${esc(t.dResult)} <input type="text" maxlength="200" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="result" value="${esc(d.result || "")}"></label>`}<button class="btn" data-a="diaryAdd" data-k="${esc(m.key)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.dAdd)}</button></div>${s.dDone === m.key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}
       ${dl("dl-head", hints.head_desc)}${dl("dl-coals", hints.coals)}${dl("dl-layout", hints.layout)}
       ${rows || `<p class="muted" style="margin:4px 0 0">${esc(t.dEmpty)}</p>`}</div>`;
   }
@@ -102,6 +102,7 @@ export const DiaryPart = (Base) => class extends Base {
     try {
       const r = await this._ws("diary_add", p);
       s.data.diary_hints = r.hints;
+      s.dDone = key;
       s.dd[key] = { ...d, st: {}, sm: {}, result: "" }; // the setup stays for the next entry
       await this._reloadMixes();
     } catch (err) { if (err?.code !== "invalid_format") this._failed(err); } // an empty entry: nothing to add

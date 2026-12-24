@@ -60,7 +60,7 @@ Larder is optional. What it adds and which version you need is in [With and with
 
 - **Step by step:** choose one tobacco and get suggestions that fit. Add a second one and the suggestions are recalculated for the combination.
 - **Mix and match:** choose one tobacco and let the mixer build a mix around it. It is weighted randomness, not "the best hit", so you do not get the same mix every time. Recent mixes are avoided.
-- **Hold on to it:** a lock on every tobacco says what stays when you mix again. The base tobacco is locked at first; open it for something completely new, or lock what you like.
+- **Hold on to it:** a lock on every tobacco says what stays when you mix again. The base tobacco is locked at first; open it or lock what you like. "Completely new mix" keeps nothing.
 - **Replace one tobacco:** "Replace" lists similar tobaccos from your shelf and others that go with the rest, each with the match of the whole mix after the change. The share stays the same.
 - **Wish for flavours:** "In the mood for" in the mixer takes single flavours, whole families or simply fruit, until midnight. The mixer sees to it that each wish is in the mix if your shelf allows it, and says so if not. The action `generate_mix` knows it as `wanted`.
 - **Leave out flavours:** "Not today" in the mixer excludes single flavours or whole families until midnight. What must never be in a mix goes under "More → Guests and dislikes"; that counts for the mix of the day and the action as well. A tobacco you choose yourself may still go in, Mixmaker just mentions it.
@@ -128,7 +128,7 @@ With Larder there is more: real consumption, deducting and undoing, all packs at
 
 ![Card with the mix of the day](docs/images/card.png)
 
-Edit a dashboard, add a card and pick "Mixmaker". It shows the mix of the day or the last mix, and a button opens that mix in the mixer. There is nothing to install or register. In YAML:
+Edit a dashboard of your own (the start page "Overview" takes no cards), add a card and pick "Mixmaker". It shows the mix of the day or the last mix, and a button opens that mix in the mixer. There is nothing to install or register. In YAML:
 
 ```yaml
 type: custom:mixmaker-card
@@ -141,7 +141,7 @@ The card is visible to everyone who may see the dashboard; the button is only th
 
 | Sensor | Shows |
 | --- | --- |
-| Last mix | the mix you mixed last, with shares and grams |
+| Last mix | the mix you smoked last or saved with an action, with shares and grams |
 | Mix of the day | a daily suggestion from your shelf |
 | Tobaccos almost empty | how many are below your threshold and which ones (only with Larder) |
 

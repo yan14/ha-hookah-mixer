@@ -264,8 +264,8 @@ class HookahMixerPanel extends Parts {
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
     if (a === "menu") this._toggleMenu();
     else if (a === "tab") {
-      s.sharing = null; s.tab = el.dataset.v; s.editing = null; s.imp = null; s.adding = false; s.cmp = ""; s.impMsg = ""; this._render(); window.scrollTo(0, 0);
-      if (s.tab === "mixes") this._reloadMixes(); // the list may have changed since the page was loaded
+      s.sharing = null; s.tab = el.dataset.v; s.editing = null; s.imp = null; s.adding = false; s.cmp = ""; s.impMsg = ""; s.mixOrder = null; s.dDone = ""; this._render(); window.scrollTo(0, 0);
+      if (s.tab === "mixes") this._reloadMixes().then(() => { if (s.tab === "mixes") { s.mixOrder = null; this._render(); } }); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
@@ -308,7 +308,8 @@ class HookahMixerPanel extends Parts {
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { const at = s.selected.indexOf(id), now = s.shares || s.mix?.shares; s.shares = at >= 0 && now && now.length === s.selected.length ? dropShare(now, at) : null; s.selected = s.selected.filter((x) => x !== id); s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.locks = null; s.vd = null; s.varKey = ""; s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
-    else if (a === "match") this._match();
+    else if (a === "match" || a === "matchNew") this._match(a === "matchNew", el.dataset.v === "top");
+    else if (a === "wishClear") { Object.assign(s.today, { without: [], wanted: [], guests: [] }); s.template = ""; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
     else if (a === "lock") this._lock(id);
     else if (a === "swap") this._swapAsk(id);
     else if (a === "swapTake") this._swapTake(id);
@@ -323,7 +324,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
     else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
-    else if (a === "new") { s.editBack = ""; s.editing = { shelf: el.dataset.v === "shelf", id: null, brand: "", name: el.dataset.v === "shelf" ? s.f.add.q.trim().slice(0, 80) : "", notes: [], base: "virginia", strength: "", origin: "", own: true }; this._render(); window.scrollTo(0, 0); }
+    else if (a === "new") { s.editBack = ""; s.editing = { shelf: el.dataset.v === "shelf", id: null, brand: "", name: "", notes: [], base: "virginia", strength: "", origin: "", own: true }; if (s.editing.shelf) this._newFrom(s.f.add.q); this._render(); window.scrollTo(0, 0); }
     else if (a === "cancel") { this._editDone(); this._render(); }
     else if (a === "addRound") { if (s.rounds.length < 8) { const h = this._head(s.rounds[0].headId); s.rounds.push({ headId: h ? h.id : null, count: s.rounds[0].count, g: s.rounds[0].g }); this._refresh(); } }
     else if (a === "delRound") { s.rounds.splice(Number(el.dataset.i), 1); this._syncTotal(); this._refresh(); }
@@ -379,7 +380,7 @@ class HookahMixerPanel extends Parts {
       if (m && (this._pristine(m) || window.confirm(this._t.mxDelAsk.replace("{x}", this._mixName(m))))) this._change("mix_delete", { key: m.key }, () => this._reloadMixes());
     }
     else if (a === "expList") this._exportList(el.dataset.v);
-    else if (a === "put") { s.adding = true; s.addMsg = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
+    else if (a === "put") { s.tab = "shelf"; s.adding = true; s.addMsg = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
     else if (a === "putGo") this._putOnShelf(id);
     else if (a === "putClose") { s.adding = false; this._render(); window.scrollTo(0, 0); }
     else if (a === "openLarder") { history.pushState(null, "", "/larder"); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
@@ -574,6 +575,7 @@ class HookahMixerPanel extends Parts {
       return;
     }
     this._later = null;
+    if (s.tab !== "mixes") s.mixOrder = null;
     const active = this.shadowRoot.activeElement;
     const keep = focusId ? `[id="${attrEsc(focusId)}"]` : this._pathOf(active);
     const old = keep && this.shadowRoot.querySelector(keep), caret = old?.selectionStart, marked = !!old && this._marked === old;

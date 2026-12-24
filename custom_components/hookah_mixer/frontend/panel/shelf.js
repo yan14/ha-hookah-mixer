@@ -5,6 +5,7 @@ import { ringSvg } from "./drawing.js";
 export const ShelfPart = (Base) => class extends Base {
   async _setAreas(id) {
     const cur = new Set(this._s.data.larder.selected);
+    this._s.matchMsg = "";
     if (id === "") cur.clear(); else if (cur.has(id)) cur.delete(id); else cur.add(id);
     await this._change("set_source", { areas: [...cur] });
   }
@@ -109,7 +110,7 @@ export const ShelfPart = (Base) => class extends Base {
     const guess = known || prices ? this._sizeWhy(x.id) : "";
     const price = !prices ? "" : `<small>${pay ? esc(this._money(pay)) : `<em>${esc(t.noPrice)}</em>`}${this._packSize(x.id).guess ? ` · <em>${esc(t.noSize)}</em>` : ""}</small>`;
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
-    const line = low ? `<small class="low">${esc(t.low)}</small>` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
+    const line = low ? `<small class="low">${esc(t.low)}</small>${days != null ? `<small>${esc(this._openText(days))}</small>` : ""}` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
     const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}
         <div class="row" style="margin-top:10px;justify-content:center">
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>

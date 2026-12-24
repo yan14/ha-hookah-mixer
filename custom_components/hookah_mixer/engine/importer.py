@@ -112,7 +112,8 @@ def summarize(plan: Iterable[Mapping[str, Any]]) -> dict[str, int]:
 def split_shelf(plan: Iterable[Mapping[str, Any]], owned: set[str]) -> dict[str, list[dict[str, Any]]]:
     """What a shelf file means: known tobaccos to put on the shelf, those already there, and unknown ones.
 
-    Entries that say "not on stock" are left out. A shelf file never changes the notes of a known tobacco.
+    Entries that say "not on stock" are left out. A shelf file never changes the notes of a known tobacco; it only
+    adds them where there are none.
     """
     out: dict[str, list[dict[str, Any]]] = {"put": [], "there": [], "unknown": []}
     for entry in plan:

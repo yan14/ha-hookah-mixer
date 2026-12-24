@@ -153,7 +153,7 @@ def rate_save_discard(d: Dashboard) -> None:
 def better_mixing(d: Dashboard) -> None:
     """Locks, another tobacco in place of one, a wish, and what the score is made of."""
     d.mix()
-    first, second = d.ask("e._s.selected.slice(0, 2)")
+    first, second = d.ask("[e._baseId(), e._s.selected.find((id) => id !== e._baseId())]")
     assert d.el("[data-a=lock][aria-pressed=true]").count() == 1, "the base is held, nothing else"
     d.click("lock", f"[data-id='{first}']")
     d.click("lock", f"[data-id='{second}']")
@@ -305,6 +305,40 @@ def share_the_note(d: Dashboard) -> None:
     page.close()
 
 
+def saved_stays_saved(d: Dashboard) -> None:
+    """Moved sliders of a saved mix are offered for saving; a suggestion leaves it alone; the way out of a dead end."""
+    d.tab("mixes")
+    d.click("openMix")
+    d.until("e._s.tab === 'mix' && e._s.mix && e._s.shares")
+    key = d.ask("e._curKey()")
+    assert d.el(".kept").count() == 1
+    d.el("#sh-0").fill("33")
+    d.el("#sh-0").press("Tab")
+    d.until("e._s.shares[0] === 33")
+    d.el(".rate [data-a=keepMix]").click()
+    d.until(
+        "(() => { const m = e._mixEntry(e._s.selected); return m.shares[m.ids.indexOf(e._s.selected[0])] === 33 })()"
+    )
+    assert d.ask("e._curKey()") == key and d.el(".kept").count() == 1
+    for _ in range(8):  # now and then a saved mix is drawn again: discarding that one would ask first
+        d.click("matchNew")
+        d.until("e._mixEntry(e._s.selected) && e._s.mix && e._s.grams")
+        d.page.wait_for_timeout(300)
+        if d.ask("e._curKey() !== a && e._mixEntry(e._s.selected)?.suggested", key):
+            break
+    d.click("lock", "[aria-pressed=true]")
+    d.click("discard")
+    d.until("!e._s.selected.length")  # every lock was open: nothing stays
+    d.ask(
+        "(e._s.today.without = e._s.data.families.map((f) => `fam:${f}`), e._s.locks = null, e._s.selected = [], "
+        "e._refresh(), 1)"
+    )
+    d.click("match")
+    d.until("e._s.matchMsg")
+    d.click("wishClear")
+    d.until("!e._s.matchMsg && !e._s.today.without.length")
+
+
 def calm_start(d: Dashboard) -> None:
     """Options are folded on the phone and say what counts; a mix shows its tobaccos once; typed grams are one bowl."""
     d.tab("mix")
@@ -393,6 +427,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     backup,
     share_and_read,
     share_the_note,
+    saved_stays_saved,
     calm_start,
     open_ones,
 )

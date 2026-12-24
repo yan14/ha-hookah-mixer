@@ -45,6 +45,13 @@ export const EditorPart = (Base) => class extends Base {
       ${info ? `<p class="muted" style="margin:4px 0 0">${esc(info)}</p>` : ""}${e.price || e.rest_g ? `<p class="muted" style="margin:4px 0 0">${esc(e.pack_g ? "" : this._sizeWhy(ed.id))}</p>` : ""}`;
   }
 
+  // the searched text as a new kind: a brand that is known goes into its own field
+  _newFrom(text) {
+    const ed = this._s.editing, q = text.trim(), low = q.toLowerCase();
+    const brand = [...new Set(this._s.data.tobaccos.map((x) => x.brand))].filter((b) => b && (low === b.toLowerCase() || low.startsWith(`${b.toLowerCase()} `))).sort((a, b) => b.length - a.length)[0] || "";
+    ed.brand = brand; ed.name = q.slice(brand.length).trim().slice(0, 80);
+  }
+
   // back to the mix that sent me here
   _editDone() {
     const s = this._s;

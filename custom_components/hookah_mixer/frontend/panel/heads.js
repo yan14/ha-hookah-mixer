@@ -75,8 +75,11 @@ export const HeadsPart = (Base) => class extends Base {
       const r = await this._ws("head_save", {
         ...(d.id ? { head_id: d.id } : {}), name: d.name, grams: d.grams, count: d.count, default: !!d.default,
       });
+      const made = !d.id && r.heads.find((h) => !(s.data.heads || []).some((x) => x.id === h.id));
       s.data.heads = r.heads;
       s.headDraft = null;
+      // a new default profile, or one made right at the mix, is what the mix is for
+      if (made && s.rounds.length === 1 && !s.rounds[0].headId && (made.default || s.tab === "mix")) s.rounds = [{ headId: made.id, count: made.count, g: roundGrams(made, made.count) }];
       this._fixRounds();
       this._refresh();
     } catch { s.headMsg = this._t.saveErr; this._render(); }

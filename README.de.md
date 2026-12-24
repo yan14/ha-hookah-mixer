@@ -60,7 +60,7 @@ Larder ist optional. Was dazukommt und welche Version du brauchst, steht in [Mit
 
 - **Schritt für Schritt:** Du wählst einen Tabak und bekommst passende Vorschläge. Wählst du einen zweiten, werden die Vorschläge für die Kombination neu berechnet.
 - **Mix and Match:** Du wählst einen Tabak, und der Mixer baut einen Mix darum. Es ist gewichteter Zufall und kein „bester Treffer“, du bekommst also nicht jedes Mal denselben Mix. Zuletzt gebaute Mixe werden vermieden.
-- **Festhalten:** Ein Schloss an jedem Tabak zeigt, was beim neuen Mischen im Mix bleibt. Am Anfang ist der Grundtabak festgehalten. Öffne sein Schloss, wenn du etwas ganz Neues willst, oder halte fest, was dir gefällt.
+- **Festhalten:** Ein Schloss an jedem Tabak zeigt, was beim neuen Mischen im Mix bleibt. Am Anfang ist der Grundtabak festgehalten. Öffne sein Schloss oder halte fest, was dir gefällt. „Ganz neuer Mix“ behält nichts.
 - **Einen Tabak ersetzen:** „Ersetzen“ zeigt ähnliche Tabake aus deinem Regal und andere, die zum Rest passen, jeweils mit der Passung des ganzen Mixes nach dem Tausch. Der Anteil bleibt gleich.
 - **Aromen wünschen:** „Heute gern“ im Mixer nimmt einzelne Aromen, ganze Gruppen oder einfach Frucht, bis Mitternacht. Der Mixer sorgt dafür, dass jeder Wunsch im Mix ist, wenn dein Regal das hergibt, und sagt sonst Bescheid. In der Aktion `generate_mix` heißt das `wanted`.
 - **Aromen weglassen:** „Heute ohne“ im Mixer schließt einzelne Aromen oder ganze Gruppen bis Mitternacht aus. Was nie in einen Mix soll, trägst du unter „Mehr → Gäste und Abneigungen“ ein; das gilt auch für den Mix des Tages und die Aktion. Wählst du einen Tabak selbst aus, darf er trotzdem hinein, Mixmaker weist dann nur darauf hin.
@@ -128,7 +128,7 @@ Mit Larder gibt es noch mehr: echter Verbrauch, Abbuchen und Rückgängig, alle 
 
 ![Karte mit dem Mix des Tages](docs/images/de/card.png)
 
-Bearbeite ein Dashboard, füge eine Karte hinzu und wähle „Mixmaker“. Sie zeigt den Mix des Tages oder den letzten Mix, ein Knopf öffnet genau diesen Mix im Mixer. Du musst nichts installieren oder eintragen. In YAML:
+Bearbeite ein eigenes Dashboard (die Startseite „Übersicht“ nimmt keine Karten auf), füge eine Karte hinzu und wähle „Mixmaker“. Sie zeigt den Mix des Tages oder den letzten Mix, ein Knopf öffnet genau diesen Mix im Mixer. Du musst nichts installieren oder eintragen. In YAML:
 
 ```yaml
 type: custom:mixmaker-card

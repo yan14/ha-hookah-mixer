@@ -94,7 +94,10 @@ export const PacksPart = (Base) => class extends Base {
     if (!grams || grams.length !== ids.length || !this._usesPrices()) return "";
     const t = this._t, c = this._mixCost(ids, grams);
     const fix = (list) => list.map((id) => `<button class="link" data-a="fixPack" data-id="${esc(id)}">${esc(this._label(id))}</button>`).join(", ");
-    if (c == null) return `<div class="cost">${esc(t.costMissing)} ${fix(ids.filter((id) => this._perGram(id) == null))}</div>`;
+    if (c == null) {
+      const known = ids.reduce((sum, id, i) => sum + (this._perGram(id) || 0) * grams[i], 0);
+      return `<div class="cost">${known ? `<b>${esc(t.costAtLeast)} ${esc(this._money(known))}</b> · ${esc(t.costMissToo)}` : esc(t.costMissing)} ${fix(ids.filter((id) => this._perGram(id) == null))}</div>`;
+    }
     const guess = ids.filter((id) => this._packSize(id).guess);
     return `<div class="cost" title="${esc(t.costHint)}"><b>${esc(t.costLine)} ${esc(this._money(c))}</b>${bowls > 1 ? ` · ${esc(this._money(c / bowls))} ${esc(t.costBowl)}` : ""}
       ${guess.length ? `<div class="muted">${esc(t.costGuess.replace("{n}", this._num(this._s.data.larder.pack_g, 0)))} ${fix(guess)}</div>` : ""}</div>`;

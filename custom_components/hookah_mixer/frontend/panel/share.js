@@ -212,6 +212,8 @@ export const SharePart = (Base) => class extends Base {
     s.shPrev = null; s.shMsg = "";
     try { s.shPrev = await this._ws("mix_decode", { text: s.shText }); } catch { s.shMsg = t.shBad; }
     this._render();
+    // what was read is below the field: bring its buttons into view
+    this.shadowRoot.querySelector("[data-a=shSave]")?.scrollIntoView({ block: "center" });
   }
 
   async _shSave(addUnknown) {
@@ -220,7 +222,7 @@ export const SharePart = (Base) => class extends Base {
       const r = await this._ws("mix_import", { text: s.shText, add_unknown: !!addUnknown });
       s.shKey = r.mix.key;
       const name = s.shPrev?.name;
-      s.shPrev = null; s.shText = ""; s.shMsg = `${t.shDone}${name ? (this._lang === "de" ? ` „${name}“` : ` “${name}”`) : ""}`;
+      s.shPrev = null; s.shText = ""; s.shMsg = r.kept === "same" ? t.shSame.replace("{x}", this._mixName(r.mix)) : `${r.kept === "beside" ? t.shBeside : t.shDone}${name ? (this._lang === "de" ? ` „${name}“` : ` “${name}”`) : ""}`;
       await this._load();
     } catch (err) { s.shMsg = `${t.shErr}: ${err?.message || ""}`; }
     this._render();

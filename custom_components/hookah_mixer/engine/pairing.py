@@ -11,7 +11,7 @@ from itertools import combinations
 
 from .model import MixScore, PairResult, Reason, Tobacco
 from .structure import balance
-from .taxonomy import COOLANT, FAMILIES, family_of, repeated_notes
+from .taxonomy import COOLANT, FAMILIES, FRUIT, family_of, repeated_notes
 
 CLASH_LIMIT = 2.5
 SAME_FAMILY = 5.0
@@ -193,7 +193,7 @@ def _reason_code(score: float, families: frozenset[str]) -> str:
         return "clash"
     if score >= 7:
         if COOLANT in families:
-            return "cooling_lift"
+            return "cooling_lift" if families & FRUIT else "cooling_fresh"
         if "citrus" in families:
             return "sweet_tart_balance"
         if families & {"cream", "bakery"}:

@@ -13,6 +13,7 @@ from ..const import DOMAIN, SHARE_URL
 from ..engine import tobacco_id
 from ..share import decode as decode_share, encode as encode_share, share_text
 from ..store import HookahStore
+from ..store.common import entry_key, mix_key
 from .common import MAX_SELECTION, _entry_json, _pick, _store
 
 
@@ -101,11 +102,22 @@ def ws_mix_import(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         store.import_entries([{"brand": i["brand"], "name": i["name"]} for i in preview["items"] if i["id"] is None])
     ids = [i["id"] or tobacco_id(i["brand"], i["name"]) for i in preview["items"]]
     shares = [i["share"] for i in preview["items"]]
-    entry = store.save_mix(
-        ids,
-        shares=None if any(s is None for s in shares) else shares,
-        total_g=preview["total_g"],
-        name=preview["name"] or "Imported mix",
-        note=preview["note"],
-    )
-    connection.send_result(msg["id"], {"mix": _entry_json(entry), "added": preview["unknown"]})
+    given = None if any(s is None for s in shares) else shares
+    name = preview["name"] or "Imported mix"
+    # a saved mix of the same tobaccos keeps its shares, name and note: the shared one goes next to it
+    kept = "new"
+    entry = store.mixes.get(mix_key(ids))
+    if entry is not None and not entry["suggested"]:
+        kept = "same"
+        if given is not None:
+            try:
+                beside = f"{name} (2)" if name == entry["name"] else name
+                entry = store.save_variant(mix_key(ids), ids, given, preview["total_g"], beside)
+                kept = "beside"
+                if preview["note"]:
+                    entry = store.save_mix(ids, note=preview["note"], key=entry_key(entry))
+            except ValueError:  # the same shares, or too many variations
+                kept = "same"
+    else:
+        entry = store.save_mix(ids, shares=given, total_g=preview["total_g"], name=name, note=preview["note"])
+    connection.send_result(msg["id"], {"mix": _entry_json(entry), "added": preview["unknown"], "kept": kept})

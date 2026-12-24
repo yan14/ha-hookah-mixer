@@ -31,9 +31,9 @@ export const MorePart = (Base) => class extends Base {
     const s = this._s, t = this._t;
     if (file.size > 3500000) { s.bk = { msg: t.bkBig }; this._render(); return; }
     let backup;
-    try { backup = JSON.parse(await file.text()); } catch { s.bk = { msg: t.bkBad }; this._render(); return; }
+    try { backup = JSON.parse(await file.text()); } catch { s.bk = { msg: `${file.name}: ${t.bkBad}` }; this._render(); return; }
     try { s.bk = { backup, prev: await this._ws("backup_preview", { backup }) }; }
-    catch { s.bk = { msg: Number(backup?.version) > 1 ? t.bkNewer : t.bkBad }; }
+    catch { s.bk = { msg: `${file.name}: ${Number(backup?.version) > 1 ? t.bkNewer : t.bkBad}` }; }
     this._render();
   }
 
@@ -88,7 +88,7 @@ export const MorePart = (Base) => class extends Base {
   _renderView() {
     const s = this._s, t = this._t, colors = ["#F7A325", "#F3D32B", "#35C4A3"];
     const pic = (v) => (v === "bowl" ? `<span class="vpic">${bowlSvg(colors, [60, 30, 10], null, 92)}</span>`
-      : `<span class="vpic" style="background:radial-gradient(circle at 30% 40%,${colors[0]},transparent 60%),radial-gradient(circle at 80% 20%,${colors[1]},transparent 55%),radial-gradient(circle at 70% 85%,${colors[2]},transparent 50%)"><b>8,7</b></span>`);
+      : `<span class="vpic" style="background:radial-gradient(circle at 30% 40%,${colors[0]},transparent 60%),radial-gradient(circle at 80% 20%,${colors[1]},transparent 55%),radial-gradient(circle at 70% 85%,${colors[2]},transparent 50%)"><b>${esc(this._num(8.7))}</b></span>`);
     return `${this._back()}<div class="card"><h2>${esc(t.moreView)}</h2><p class="muted">${esc(t.viewIntro)}</p>${s.viewMsg ? `<div class="warn">${esc(s.viewMsg)}</div>` : ""}
       <div class="views" role="radiogroup" aria-label="${esc(t.moreView)}">${["smoke", "bowl"].map((v) => `<button class="view ${s.data.mixer_view === v ? "on" : ""}" role="radio" aria-checked="${s.data.mixer_view === v}" data-a="setView" data-v="${v}">${pic(v)}<span><strong>${esc(t["view_" + v])}</strong><br>${esc(t["viewDesc_" + v])}</span></button>`).join("")}</div></div>`;
   }

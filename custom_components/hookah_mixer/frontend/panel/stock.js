@@ -47,7 +47,7 @@ export const StockPart = (Base) => class extends Base {
     return `<div class="row" style="margin:10px 0 0"><button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button>
         ${this._can("strict") && this._can("undo") ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}
         <label class="muted" title="${esc(t.tkDiaryHint)}"><input type="checkbox" id="tkdiary" ${s.tkDiary ? "checked" : ""}> ${esc(t.tkDiary)}</label></div>
-      ${note ? `<div class="why" id="took"><b>${esc(note.title)}</b>${this._lines(note.lines)}</div>` : ""}
+      ${note ? `<div class="why" id="took">${note.booked ? `<div class="glad"><ha-icon icon="mdi:check-circle-outline"></ha-icon><strong>${esc(note.title)}</strong></div>` : `<b>${esc(note.title)}</b>`}${this._lines(note.lines)}</div>` : ""}
       ${b ? `<div class="row" id="booked" style="margin:4px 0 0"><span class="muted">${esc(this._bookingText(t.tkBooked, b))}</span><button class="btn sec" data-a="undoTake" data-v="${esc(b.id)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button></div>` : ""}`;
   }
 
@@ -72,6 +72,7 @@ export const StockPart = (Base) => class extends Base {
     } catch (err) { s.took = { key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
     s.taking = false;
     await this._load();
+    this.shadowRoot.getElementById("took")?.scrollIntoView({ block: "center" });
   }
 
   // put a deduction back; returns true when Larder took all of it back

@@ -575,7 +575,7 @@ def label_of(note: str, language: str = "en") -> str:
     """Display name of a canonical note in ``de`` or ``en``."""
     if language == "de" and note in NOTE_LABELS_DE:
         return NOTE_LABELS_DE[note]
-    return note.replace("_", " ").capitalize()
+    return "Iced tea" if note == "ice_tea" else note.replace("_", " ").capitalize()
 
 
 def family_of(note: str) -> str:

@@ -70,6 +70,8 @@ class MixStore:
         entry = self.mixes.get(key)
         if entry is None:
             entry = self.mixes[key] = {**_new_entry(ids), "suggested": suggested}
+        elif suggested and not entry["suggested"]:
+            return entry  # mix and match drew a saved mix again: the saved one stays as it is
         elif not suggested:
             entry["suggested"] = False
         if mixed:

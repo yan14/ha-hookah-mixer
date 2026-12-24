@@ -22,7 +22,7 @@ export const ImportPagePart = (Base) => class extends Base {
         return;
       }
       const r = await this._ws("import_preview", { items });
-      const sel = new Set(r.items.filter((x) => x.status === "new" && x.notes.length).map((x) => x.key));
+      const sel = new Set(r.items.filter((x) => x.notes.length && (x.status === "new" || (x.status === "changed" && !x.old_notes.length))).map((x) => x.key));
       s.imp = { file: file.name, plan: r.items, counts: r.counts, sel, q: "", limit: 150 };
     } catch { s.imp = { error: this._t.impBad }; }
     this._render();
