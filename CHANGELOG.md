@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.4.1 - 2026-12-24
+
+Block B16 "Code review" (#66): the whole code was read. What you see stays the same, apart from the fixes.
+
+**Faster.** The tobaccos, their stock and their pack data are worked out once per change instead of up to ten times per click. Measured with 1500 tobaccos, 100 mixes and two years of history (work in Home Assistant per click, before and after): open Mixmaker 440 → 10 ms, statistics 330 → 19 ms, sensors 280 → 3 ms, suggestions from the shelf 118 → 5 ms, mix and match 68 → 8 ms. Stars, "Save" and the diary no longer read everything again, and the stock is not asked for them.
+
+**Fixed**
+
+- Mixes you kept can no longer drop out: above 100 mixes only suggestions make room. Before, a saved mix without stars, name, note or diary could go.
+- Mix and match without a chosen tobacco no longer gives up when it draws one that fits nothing (for example without flavours): it tries another one.
+- When something could not be saved, Mixmaker says so. Several places kept silent.
+- Going to the next number field with the Tab key and typing at once no longer adds the digits to the old number.
+- Choosing several tobaccos quickly: a late answer no longer replaces the newer one.
+- Opening a stand-in for a missing tobacco while a variation was being made no longer mixes up the two.
+- The search in "My mixes" finds everything from the diary again (setup, coals, degrees), not only the result.
+- Comparing variations works when one of the tobaccos was deleted.
+- Two deductions or undos at the same time run one after the other, so the same one is never taken back twice.
+- Unusable numbers in a backup or from Larder no longer stop the reading, and a shared mix with only zero shares is refused.
+
+**Under the hood**
+
+- ESLint checks the dashboard, the card and the demo in the job "lint".
+- Data of the older versions (from 0.4.0) was read with this version as a check.
+- For developers: new command `hookah_mixer/mixes` (mixes, taste, diary hints, bookings).
+- Unused texts and double code are gone; new pictures in the README.
+
 ## 1.4.0 - 2026-12-23
 
 Block B15 "Saving and typing", the first bigger findings of the user test.
