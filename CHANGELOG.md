@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0 - 2026-12-24
+
+Block B17 "Better mixing", from the user test.
+
+- **Replace a tobacco in the mix (#81).** "Replace" below every tobacco lists similar ones from your shelf and others that go with the rest, each with the match of the whole mix after the change. Share, place and lock stay. What is left out today and the guests count.
+- **Locks (#75).** "Mix again" always kept the first tobacco without saying so. Now a lock on every tobacco shows what stays. The base is locked as before; you can open it, or hold on to any others.
+- **Wishes (#75).** "In the mood for" takes flavours, families or simply fruit. The action `generate_mix` has it as `wanted`.
+- **Promises to guests are kept (#75).** The mixer draws again until every guest and every wish finds something in the mix. If that does not work out, it says so, and whether the shelf has nothing suitable or it goes badly with the rest.
+- **Numbers and words explained (#76).** A tap on the score shows the points it is made of (they add up to the score) and what base, partner, accent and fresh mean. So you can see why a mix can score more than its only pair: the balance of sweet, tart, fresh and rich gives up to half a point.
+- **Clearer words (#76).** The brand tiles say "3 kinds, 2 on shelf", and instead of a star with a number a tobacco says "in 2 mixes". German says "Aromen" everywhere (it was "Noten" in places); in English "flavours" now always means the taste, the number of tobaccos is called "Tobaccos".
+
 ## 1.4.3 - 2026-12-24
 
 - The travel bag is part of the backup: how many bowls of which mix, and the grams per bowl. The preview shows it. A backup from an older version has no travel bag; restoring it keeps the present one, as far as its mixes are there.
