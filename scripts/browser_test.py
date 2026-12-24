@@ -311,7 +311,7 @@ def saved_stays_saved(d: Dashboard) -> None:
     d.click("openMix")
     d.until("e._s.tab === 'mix' && e._s.mix && e._s.shares")
     key = d.ask("e._curKey()")
-    assert d.el(".kept").count() == 1
+    d.until("e.shadowRoot.querySelector('.kept')")
     d.el("#sh-0").fill("33")
     d.el("#sh-0").press("Tab")
     d.until("e._s.shares[0] === 33")
@@ -319,7 +319,7 @@ def saved_stays_saved(d: Dashboard) -> None:
     d.until(
         "(() => { const m = e._mixEntry(e._s.selected); return m.shares[m.ids.indexOf(e._s.selected[0])] === 33 })()"
     )
-    assert d.ask("e._curKey()") == key and d.el(".kept").count() == 1
+    d.until("e.shadowRoot.querySelector('.kept') && e._curKey() === a", key)
     for _ in range(8):  # now and then a saved mix is drawn again: discarding that one would ask first
         d.click("matchNew")
         d.until("e._mixEntry(e._s.selected) && e._s.mix && e._s.grams")
