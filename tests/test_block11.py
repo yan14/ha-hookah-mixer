@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
 
 import pytest
@@ -22,10 +21,9 @@ from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
-from .test_block12 import node, panel_part
+from .helpers import FRONTEND, panel_source
+from .test_block12 import node, take
 from .test_ha import call, ready  # noqa: F401
-
-FRONTEND = Path(__file__).parent.parent / "custom_components" / "hookah_mixer" / "frontend"
 
 
 def tob(name: str, *notes: str) -> Tobacco:
@@ -191,9 +189,31 @@ async def test_variation_from_an_odd_backup(hass, client) -> None:
 
 
 # ---- card ----
+async def _version(hass) -> str:
+    from homeassistant.loader import async_get_integration
+
+    return f"/{(await async_get_integration(hass, DOMAIN)).version}/"
+
+
+async def test_every_file_of_the_page_has_the_version_in_its_address(hass, ready, hass_client_no_auth) -> None:  # noqa: F811
+    """A browser that knows the files of the last version must never mix them with new ones."""
+    client = await hass_client_no_auth()
+    config = hass.data["frontend_panels"]["hookah-mixer"].config
+    module, base = config["_panel_custom"]["module_url"], config["static_url"]
+    assert module.startswith(f"{base}/") and f"{base}/".endswith(await _version(hass))
+    files = ["hookah-mixer-panel.js", *(f"panel/{f.name}" for f in (FRONTEND / "panel").iterdir()), "qr/jsQR.js"]
+    for name in files:
+        answer = await client.get(f"{base}/{name}")
+        assert answer.status == 200 and "javascript" in answer.headers["Content-Type"], name
+    assert (await client.get("/hookah_mixer_static/mixmaker-card.js")).status == 200  # noted by hand somewhere
+    # every import is relative, so the version of the first file counts for all
+    source = panel_source()
+    assert set(re.findall(r'from "([^"]+)"', source)) <= {f"./{f}" for f in files} | {f"./{f[6:]}" for f in files}
+
+
 async def test_card_is_loaded_with_the_integration(hass, ready) -> None:  # noqa: F811
     urls = {u for u in hass.data[DATA_EXTRA_MODULE_URL].urls if "mixmaker-card.js" in u}
-    assert len(urls) == 1 and "?v=" in next(iter(urls))
+    assert len(urls) == 1 and await _version(hass) in next(iter(urls))
     names = {e.translation_key for e in er.async_get(hass).entities.values() if e.platform == DOMAIN}
     source = (FRONTEND / "mixmaker-card.js").read_text(encoding="utf-8")
     assert {"mix_of_the_day", "last_mix"} <= names and all(n in source for n in ("mix_of_the_day", "last_mix"))
@@ -205,7 +225,7 @@ async def test_card_is_loaded_with_the_integration(hass, ready) -> None:  # noqa
 def test_card_has_the_colours_of_the_page() -> None:
     from custom_components.hookah_mixer.engine.taxonomy import NOTES, family_of
 
-    page = panel_part("const FAMILY_COLOR", "function mixHex")
+    page = take("FAMILY_COLOR, NOTE_COLOR", "drawing")
     family, note = node(page + "console.log(JSON.stringify([FAMILY_COLOR, NOTE_COLOR]));")
     source = (FRONTEND / "mixmaker-card.js").read_text(encoding="utf-8")
     part = source[source.index("const COLORS") : source.index("const PANEL")]

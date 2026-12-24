@@ -152,9 +152,11 @@ Das Geschmackswissen (Familien, Noten, welche Kombinationen passen) ist eigens f
 pip install -r requirements_test.txt
 pytest -q
 ruff check .
+npx eslint@10
+python scripts/build_demo.py _site && python scripts/browser_test.py _site   # braucht playwright
 ```
 
-Die Mix-Logik liegt in `custom_components/hookah_mixer/engine/` und kommt ohne Home-Assistant-Importe aus.
+Die Mix-Logik liegt in `custom_components/hookah_mixer/engine/` und kommt ohne Home-Assistant-Importe aus. Die gespeicherten Daten liegen in `store/`, die Befehle des Dashboards in `api/` und das Dashboard in `frontend/`: der Rahmen in `hookah-mixer-panel.js`, eine Datei je Seite in `panel/`, ohne Build-Schritt. `scripts/browser_test.py` bedient das Dashboard in einem echten Browser mit den Daten der Online-Demo.
 
 ## Lizenz
 

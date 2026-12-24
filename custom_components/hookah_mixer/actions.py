@@ -15,7 +15,8 @@ from .engine import TEMPLATES, Tobacco, build_mix, clean_wishes
 from .engine.larder import norm
 from .larder_source import async_refresh
 from .mixing import describe, label, make_mix, use_up_reasons, usual_total, wishes_for
-from .store import MAX_NAME, MAX_NOTE, HookahStore, mix_key
+from .store import HookahStore
+from .store.common import MAX_NAME, MAX_NOTE, mix_key
 
 _GRAMS = vol.All(vol.Coerce(float), vol.Range(min=1, max=500))
 _TEXT = vol.All(cv.string, vol.Length(min=1, max=150))

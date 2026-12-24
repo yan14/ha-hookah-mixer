@@ -1,0 +1,202 @@
+"""Commands of the mixer: suggestions, mix and match, grams, stand-ins."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+
+from ..const import DOMAIN
+from ..engine import build_mix, split_grams, stock_shortages, substitutes, suggest
+from ..larder_source import async_refresh
+from ..mixing import make_mix, use_up_reasons, wishes_for
+from ..store.common import MIXER_VIEWS
+from .common import _WISH_LIST, _WISHES, MAX_SELECTION, _mix_json, _mix_result, _pick, _reasons_json, _store
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/suggest",
+        vol.Required("selected"): vol.All([str], vol.Length(max=MAX_SELECTION)),
+        vol.Optional("limit", default=10): vol.All(int, vol.Range(min=1, max=50)),
+        vol.Optional("only_shelf", default=True): bool,
+        **_WISHES,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """What fits to the selection? Also scores the selection itself."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["selected"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    wishes = wishes_for(store, msg["without"], msg["guests"])
+    pool = wishes.pool(store.tobaccos())
+    ranked = suggest(
+        chosen,
+        pool,
+        limit=msg["limit"],
+        stock_only=msg["only_shelf"],
+        ratings=store.ratings(),
+        bonus=wishes.bonus(pool),
+    )
+    connection.send_result(
+        msg["id"],
+        {
+            "suggestions": [
+                {
+                    "id": s.tobacco.id,
+                    "score": s.score,
+                    "reasons": _reasons_json(s.reasons),
+                    "warnings": list(s.warnings),
+                }
+                for s in ranked
+            ],
+            "mix": _mix_json(chosen) if len(chosen) >= 2 else None,
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/mix_and_match",
+        vol.Optional("start"): str,
+        vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=4)),
+        vol.Optional("template"): vol.All(str, vol.Length(max=40)),
+        vol.Optional("use_up", default=False): bool,
+        **_WISHES,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_mix_and_match(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """A fresh mix around the chosen tobacco (or around a random one from the shelf).
+
+    With ``template`` (a template id, or ``auto`` to let the mixer choose) the mix follows that recipe
+    template and ``size`` is ignored; the answer then also names the template that was used.
+    """
+    store = _store(hass)
+    await async_refresh(hass, store)
+    try:
+        mix, used = make_mix(
+            store,
+            start_id=msg.get("start"),
+            size=msg["size"],
+            template=msg.get("template"),
+            use_up=msg["use_up"],
+            wishes=wishes_for(store, msg["without"], msg["guests"]),
+        )
+    except LookupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
+        return
+    result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
+    if msg.get("template") is not None:
+        result["template"] = used
+    if msg["use_up"] and mix is not None:
+        reasons = use_up_reasons(store, list(mix.tobaccos))
+        result["use_up"] = [
+            {"id": t.id, "reasons": [{"kind": u.kind, "value": u.value} for u in reasons[t.id]]}
+            for t in mix.tobaccos
+            if t.id in reasons
+        ]
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/grams",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+        vol.Optional("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How many grams of which tobacco (one decimal place), and what is missing in stock."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["ids"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    shares = msg.get("shares")
+    if shares is not None and (len(shares) != len(chosen) or sum(shares) <= 0):
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
+        return
+    shares = shares or list(build_mix(chosen).shares)
+    try:
+        grams = split_grams(msg["total_g"], shares)
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    short = [{"id": t.id, "missing_g": missing} for t, missing in stock_shortages(chosen, grams)]
+    connection.send_result(msg["id"], {"grams": list(grams), "shares": shares, "short": short})
+
+
+# ---- unwanted flavours and guests ----
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_avoid", vol.Required("avoid"): _WISH_LIST})
+@websocket_api.require_admin
+@callback
+def ws_set_avoid(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The flavours that must never be in a mix."""
+    connection.send_result(msg["id"], {"avoid": _store(hass).set_avoid(msg["avoid"])})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/set_view", vol.Required("view"): vol.In(MIXER_VIEWS)}
+)
+@websocket_api.require_admin
+@callback
+def ws_set_view(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Choose how the panel draws a mix."""
+    _store(hass).set_mixer_view(msg["view"])
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/substitutes",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("missing"): str,
+        **_WISHES,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Stand-ins from the shelf for one tobacco of a mix that is missing."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["ids"])
+    if chosen is None or msg["missing"] not in msg["ids"]:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    missing = next(t for t in chosen if t.id == msg["missing"])
+    others = [t for t in chosen if t.id != missing.id]
+    wishes = wishes_for(store, msg["without"], msg["guests"])
+    pool = wishes.pool(store.tobaccos())
+    found = substitutes(missing, others, pool, ratings=store.ratings(), bonus=wishes.bonus(pool))
+    connection.send_result(
+        msg["id"],
+        {
+            "missing": missing.id,
+            "substitutes": [
+                {
+                    "id": s.tobacco.id,
+                    "score": s.score,
+                    "similarity": s.similarity,
+                    "reasons": _reasons_json(s.reasons),
+                }
+                for s in found
+            ],
+        },
+    )

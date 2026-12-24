@@ -1,0 +1,48 @@
+{
+ "custom": {
+  "nordlicht-sorte-0": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 0",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-1": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 1",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-2": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 2",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-3": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 3",
+   "notes": [
+    "mint"
+   ]
+  }
+ },
+ "overrides": {},
+ "owned": [
+  "nordlicht-sorte-0",
+  "nordlicht-sorte-1",
+  "nordlicht-sorte-2",
+  "nordlicht-sorte-3"
+ ],
+ "recent": [],
+ "settings": {
+  "areas": [],
+  "use_larder": true
+ }
+}

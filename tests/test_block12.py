@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import shutil
 import subprocess
 
@@ -13,9 +12,9 @@ from custom_components.hookah_mixer.const import SHARE_URL
 from custom_components.hookah_mixer.share import decode, encode
 from homeassistant.core import HomeAssistant
 
+from .helpers import FRONTEND
 from .test_ha import FakeLarder, call, product, ready  # noqa: F401
 
-FRONTEND = Path(__file__).parent.parent / "custom_components" / "hookah_mixer" / "frontend"
 KNOWN = {"brand": "Aino", "name": "Smash", "aromas": ["kiwi"], "on_stock": True}
 UNKNOWN = {"brand": "Nordlicht", "name": "Mango Tango", "aromas": ["mango"], "on_stock": True}
 
@@ -30,9 +29,9 @@ def node(script: str):
     return json.loads(done.stdout)
 
 
-def panel_part(start: str, end: str) -> str:
-    source = (FRONTEND / "hookah-mixer-panel.js").read_text(encoding="utf-8")
-    return source[source.index(start) : source.index(end)]
+def take(names: str, module: str) -> str:
+    """The line that imports something from a module of the dashboard."""
+    return f'import {{ {names} }} from "{(FRONTEND / "panel" / module).as_uri()}.js";'
 
 
 # ---- shelf ----
@@ -92,7 +91,7 @@ async def test_shelf_with_larder(hass: HomeAssistant, ready, hass_ws_client) -> 
 
 # ---- taking a tobacco out ----
 def test_taking_one_out_keeps_the_proportions() -> None:
-    func = panel_part("function dropShare", "// Changing one share")
+    func = take("dropShare", "numbers")
     cases = "[[[50,30,20],0],[[33.4,33.3,33.3],1],[[60,40],0],[[100,0,0],0],[[25,25,25,25],3]]"
     out = node(func + f"console.log(JSON.stringify({cases}.map(([a,b])=>dropShare(a,b))));")
     assert out[0] == [60, 40]
@@ -143,8 +142,7 @@ def test_qr_code_can_be_read_with_the_logo(filler: int, level: str) -> None:
     """The logo covers the middle (`qrLogo` modules wide): the rest is enough to read the code."""
     code = encode([("A", "Mint", 60.0), ("B", "Größe", 40.0)], "Abend", "", 20.0)
     text = f"{SHARE_URL}#{code}" + "x" * filler
-    source = (FRONTEND / "hookah-mixer-panel.js").read_text(encoding="utf-8")
-    helpers = "\n".join(x for x in source.splitlines() if x.startswith(("const qrLevel", "const qrLogo")))
+    helpers = take("qrLevel, qrLogo", "qr-code")
     libs = (FRONTEND / "qr").as_uri()
     out = node(f"""
       const make = (await import("{libs}/qrcode.js")).default; const read = (await import("{libs}/jsQR.js")).default;

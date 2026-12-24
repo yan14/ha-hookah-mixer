@@ -25,7 +25,8 @@ SOURCE = ROOT / "custom_components" / "hookah_mixer"
 DEMO = ROOT / "docs" / "demo"
 PAGES = ("index.html", "mix.html", "demo.css", "demo.js", "demo-worker.js", "common.js", "mix.js", "mix-code.js")
 PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
-MODULES = ("api", "backup", "const", "larder_source", "mixing", "share", "stats", "store")
+MODULES = ("backup", "const", "larder_source", "mixing", "share", "stats")
+PACKAGES = ("api", "engine", "store")
 NPM = {
     "pyodide@314.0.8": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb",
     "@mdi/js@7.4.47": "83c7da0af018050b208e61629bbfb549bfad2eed57482e0923eff2eeaeb12d93",
@@ -67,9 +68,9 @@ def npm(package: str, folder: Path) -> Path:
 
 def icons(mdi: Path) -> str:
     """Only the icons the dashboard uses."""
-    names = sorted(
-        set(re.findall(r"mdi:[a-z0-9-]+", (SOURCE / "frontend" / "hookah-mixer-panel.js").read_text("utf-8")))
-    )
+    folder = SOURCE / "frontend"
+    code = "".join(f.read_text("utf-8") for f in [folder / "hookah-mixer-panel.js", *folder.glob("panel/*.js")])
+    names = sorted(set(re.findall(r"mdi:[a-z0-9-]+", code)))
     source = (mdi / "mdi.js").read_text("utf-8")
     paths = {}
     for name in names:
@@ -90,7 +91,8 @@ def engine(target: Path, wheel: Path) -> None:
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
         out.writestr("custom_components/__init__.py", "")
         out.writestr(f"{package}/__init__.py", "")  # the real one sets up Home Assistant
-        for file in [*(SOURCE / f"{m}.py" for m in MODULES), *sorted((SOURCE / "engine").glob("*.py"))]:
+        packages = [file for name in PACKAGES for file in sorted((SOURCE / name).glob("*.py"))]
+        for file in [*(SOURCE / f"{m}.py" for m in MODULES), *packages]:
             out.write(file, f"{package}/{file.relative_to(SOURCE).as_posix()}")
         out.write(SOURCE / "manifest.json", f"{package}/manifest.json")
         out.writestr(f"{package}/data/flavors.json", json.dumps(catalog(), ensure_ascii=False))
@@ -121,10 +123,20 @@ def build(site: Path) -> None:
     shutil.copyfile(SOURCE / "brand" / "icon.png", site / "app" / "icon.png")
     for name in PAGES:
         shutil.copyfile(DEMO / name, site / name)
+    # the version at the address of every module: a browser that knows the last demo does not mix old and new ones
+    version = json.loads((SOURCE / "manifest.json").read_text("utf-8"))["version"]
+    for file in [site / "demo.js", site / "app" / "hookah-mixer-panel.js", *(site / "app" / "panel").glob("*.js")]:
+        code = re.sub(r'(["(]\./(?:app/|panel/)?[a-z-]+\.js)"', rf'\1?v={version}"', file.read_text("utf-8"))
+        file.write_text(code, "utf-8")
     # GitHub Pages sends the files compressed
     size = sum(
         len(gzip.compress(f.read_bytes(), 6))
-        for f in [site / "engine.zip", *(site / "pyodide").iterdir(), *(site / "app").iterdir()]
+        for f in [
+            site / "engine.zip",
+            *(site / "pyodide").iterdir(),
+            *(site / "app").iterdir(),
+            *(site / "app" / "panel").iterdir(),
+        ]
         if f.is_file()
     )
     script = site / "demo.js"

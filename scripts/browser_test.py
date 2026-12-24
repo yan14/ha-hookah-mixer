@@ -1,0 +1,331 @@
+"""Use the dashboard in a real browser: the online demo with made-up data, no Home Assistant needed.
+
+    python scripts/build_demo.py _site
+    python scripts/browser_test.py _site            # or only some steps: _site editor
+
+Needs ``playwright``. ``CHROME=/path/to/chrome`` uses an installed browser. When a step fails, its picture and
+what the browser said are in ``browser-test/``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import sys
+from threading import Thread
+from typing import Any
+
+from playwright.sync_api import Browser, Locator, Page, sync_playwright
+
+OUT = Path("browser-test")
+# width, height, language, dark, touch
+SCREENS = {
+    "phone-de-dark": (390, 844, "de", True, True),
+    "phone-en-light": (375, 700, "en", False, True),
+    "desktop-de-light": (1280, 850, "de", False, False),
+    "desktop-en-dark": (1280, 850, "en", True, False),
+}
+PAGES = ("settings", "guests", "kinds", "view", "profiles", "stats", "shopping", "bag", "templates", "backup")
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    """The files of the demo, without a line per request."""
+
+    def log_message(self, *args: Any) -> None:
+        """Say nothing."""
+
+
+@contextmanager
+def served(site: Path) -> Iterator[str]:
+    """The demo at a local address."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(site)))
+    Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/"
+    finally:
+        server.shutdown()
+
+
+class Dashboard:
+    """The dashboard in a page, with short words for what a user does."""
+
+    def __init__(self, page: Page, url: str) -> None:
+        self.page, self.url = page, url
+        self.errors: list[str] = []
+        self.foreign: list[str] = []
+        self.asked: list[str] = []
+        self.answer = True  # to questions such as "Really delete?"
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
+        page.on("request", lambda r: None if r.url.startswith((url, "data:", "blob:")) else self.foreign.append(r.url))
+        page.on("dialog", self._dialog)
+
+    def _dialog(self, dialog: Any) -> None:
+        self.asked.append(dialog.message)
+        if self.answer:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    def open(self) -> None:
+        """Say yes to the age and wait for the dashboard."""
+        self.page.goto(self.url)
+        self.page.click("#yes")
+        self.page.wait_for_selector("hookah-mixer-panel .nav", timeout=90_000)
+        self.until("e._s.data")
+
+    def el(self, selector: str) -> Locator:
+        """Something in the dashboard."""
+        return self.page.locator("hookah-mixer-panel").locator(selector)
+
+    def click(self, action: str, more: str = "") -> None:
+        """The first button with this action."""
+        self.el(f"[data-a={action}]{more}").first.click()
+
+    def ask(self, code: str, arg: Any = None) -> Any:
+        """Look into the dashboard ``e``."""
+        return self.page.evaluate(
+            f"(a) => {{ const e = document.querySelector('hookah-mixer-panel'); return {code} }}", arg
+        )
+
+    def until(self, code: str, arg: Any = None) -> None:
+        """Wait until something is true in the dashboard ``e``."""
+        self.page.wait_for_function(
+            f"(a) => {{ const e = document.querySelector('hookah-mixer-panel'); return !!({code}) }}",
+            arg=arg,
+            timeout=15_000,
+        )
+
+    def tab(self, name: str) -> None:
+        """One of the entries of the bar."""
+        self.click("tab", f"[data-v={name}]")
+        self.until("e._s.tab === a", name)
+
+    def more(self, name: str) -> None:
+        """A page under "More"."""
+        self.click("more")
+        self.click("moreItem", f"[data-v={name}]")
+        self.until("e._s.tab === a", name)
+
+    def mix(self) -> str:
+        """Let Mixmaker make a mix; its key."""
+        self.tab("mix")
+        turn = self.ask("e._turn || 0")
+        self.click("match")
+        self.until("e._turn > a && e._s.mix && e._s.grams && e._mixEntry(e._s.selected)", turn)
+        return self.ask("e._curKey()")
+
+
+def rate_save_discard(d: Dashboard) -> None:
+    """A mix is a suggestion until it is kept; the bin asks first."""
+    key = d.mix()
+    assert d.ask("e._mixEntry(e._s.selected).suggested")
+    d.click("keepMix")
+    d.until("!e._s.data.mixes.find((m) => m.key === a).suggested", key)
+    assert d.el(".kept").count() == 1
+    d.click("rate", "[data-n='4']")
+    d.until("e._s.data.mixes.find((m) => m.key === a).rating === 4", key)
+    d.tab("mixes")
+    d.answer = False
+    d.click("delMix", f"[data-k='{key}']")
+    assert d.asked and d.ask("e._s.data.mixes.some((m) => m.key === a)", key)
+    d.answer = True
+    d.click("delMix", f"[data-k='{key}']")
+    d.until("!e._s.data.mixes.some((m) => m.key === a)", key)
+    count = d.ask("e._s.data.mixes.length")
+    d.mix()
+    d.click("discard")
+    d.until("e._s.data.mixes.length === a", count)
+
+
+def number_fields(d: Dashboard) -> None:
+    """Tab to the next number and type at once: the new number replaces the old one."""
+    d.mix()
+    d.click("roundsToggle")
+    d.click("addRound")
+    d.until("e._s.rounds.length === 2")
+    first = d.el("[data-a=rg]").nth(0)
+    first.click()
+    d.page.keyboard.press("Control+A")
+    d.page.keyboard.type("13")
+    for _ in range(8):
+        d.page.keyboard.press("Tab")
+        if d.ask("e.shadowRoot.activeElement?.dataset.a === 'rg'"):
+            break
+    d.page.wait_for_timeout(150)  # the page is drawn anew meanwhile
+    d.page.keyboard.type("11")
+    d.page.keyboard.press("Tab")
+    d.until("e._s.rounds.map((r) => r.g).join() === '13,11'")
+    d.el("#sh-0").fill("50")
+    d.el("#sh-0").press("Tab")
+    d.until("e._s.shares?.[0] === 50 && Math.abs(e._s.shares.reduce((x, y) => x + y) - 100) < 0.01")
+
+
+def quick_choice(d: Dashboard) -> None:
+    """Two tobaccos chosen right after another: both are in the mix and the numbers belong to it."""
+    d.tab("mix")
+    d.ask("(e._s.selected = e._s.data.tobaccos.filter((x) => x.owned).slice(0, 1).map((x) => x.id), e._refresh(), 1)")
+    d.ask("(e._s.selected = e._s.data.tobaccos.filter((x) => x.owned).slice(0, 2).map((x) => x.id), e._refresh(), 1)")
+    d.until("e._s.grams?.length === 2 && e._s.mix?.shares.length === 2")
+    d.page.wait_for_timeout(300)
+    assert d.ask("e._s.grams.length === 2 && e._s.selected.length === 2 && !e._s.error")
+
+
+def editor(d: Dashboard) -> None:
+    """Price and size, the question about an odd price, the search for a flavour, Back with changes."""
+    d.tab("shelf")
+    one = d.ask("e._s.data.tobaccos.find((x) => !x.owned && x.name === 'Polarminze').id")
+    d.more("kinds")
+    d.el("#pq-kinds").fill("Polarminze")
+    d.until("e.shadowRoot.querySelectorAll('[data-a=edit]').length === 1")
+    d.click("edit", f"[data-id='{one}']")
+    d.until("e._s.editing")
+    d.el("#nq").click()
+    d.page.keyboard.type("ban")
+    d.until("e.shadowRoot.querySelectorAll('.editor [data-a=note]').length > 0")
+    assert d.el("#nq").input_value() == "ban"
+    d.el("[data-f=price]").fill("1890")
+    d.el("[data-f=pack_g]").fill("200")
+    d.asked.clear()
+    d.answer = False
+    d.click("save")
+    d.page.wait_for_timeout(200)
+    assert len(d.asked) == 1 and d.ask("!!e._s.editing"), d.asked
+    d.answer = True
+    d.el("[data-f=price]").fill("18.9")
+    d.click("save")
+    d.until("!e._s.editing && e._extra(a).price === 18.9 && e._extra(a).pack_g === 200", one)
+
+
+def back_button(d: Dashboard) -> None:
+    """Back goes through the pages and the mix stays."""
+    d.mix()
+    chosen = d.ask("e._s.selected.join()")
+    d.tab("mixes")
+    d.tab("shelf")
+    for page in ("mixes", "mix"):
+        d.page.go_back()
+        d.until("e._s.tab === a", page)
+    assert d.ask("e._s.selected.join()") == chosen
+
+
+def share_and_read(d: Dashboard) -> None:
+    """A mix as a QR code; the code brings the same mix back, also on its own page."""
+    d.tab("mixes")
+    d.click("openMix")
+    d.until("e._s.tab === 'mix' && e._s.mix")
+    name = d.ask("e._mixEntry(e._s.selected).name")
+    d.click("shareMix")
+    d.until("e._s.sharing")
+    d.click("qrMake")
+    d.until("e._s.sharing.qr")
+    link = d.ask("e._s.sharing.qr_link")
+    read = d.ask(
+        """(async () => { const { qr_link } = e._s.sharing, img = new Image(); img.src = e._s.sharing.qr.url;
+        await img.decode(); const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0); await import(e._static + '/qr/jsQR.js');
+        return jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data === qr_link })()"""
+    )
+    assert read, "the QR code cannot be read"
+    code = link.split("#", 1)[1]
+    d.tab("mixes")
+    d.el("#shin").fill(code)
+    d.click("shRead")
+    d.until("e._s.shPrev?.items.length > 1")
+    page = d.page.context.new_page()
+    page.goto(f"{d.url}mix.html#{code}")
+    page.click("button")  # yes, old enough
+    page.wait_for_selector(".mix")
+    assert page.inner_text("h1") == name, page.inner_text("h1")
+    page.close()
+
+
+def every_page(d: Dashboard) -> None:
+    """Every page opens, fits the width of the screen and has no texts or numbers that are missing."""
+    for name in ("mix", "mixes", "shelf", *PAGES):
+        (d.more if name in PAGES else d.tab)(name)
+        d.page.wait_for_timeout(150)
+        assert d.el(".err").count() == 0, f"{name}: error message"
+        assert d.ask("document.documentElement.scrollWidth <= innerWidth"), f"{name}: wider than the screen"
+        text = d.el(".wrap").inner_text()
+        assert len(text) > 40, f"{name}: empty"
+        for bad in ("undefined", "NaN", "[object", "{x}", "{n}"):
+            assert bad not in text, f"{name}: {bad}"
+
+
+def stock(d: Dashboard) -> None:
+    """Deduct the grams of a mix and take it back."""
+    grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.mix()
+    before = d.ask(grams)
+    d.click("takeGrams")
+    d.until(f"{grams} < a", before)
+    d.click("undoTake")
+    d.until(f"Math.abs({grams} - a) < 0.01", before)
+
+
+STEPS: tuple[Callable[[Dashboard], None], ...] = (
+    every_page,
+    rate_save_discard,
+    number_fields,
+    quick_choice,
+    back_button,
+    editor,
+    stock,
+    share_and_read,
+)
+
+
+def run(browser: Browser, url: str, name: str, steps: list[Callable[[Dashboard], None]]) -> list[str]:
+    """All steps on one screen, each in a fresh demo; what went wrong."""
+    width, height, language, dark, touch = SCREENS[name]
+    failed = []
+    for step in steps:
+        context = browser.new_context(
+            viewport={"width": width, "height": height},
+            locale="de-DE" if language == "de" else "en-US",
+            color_scheme="dark" if dark else "light",
+            has_touch=touch,
+            is_mobile=touch,
+        )
+        d = Dashboard(context.new_page(), url)
+        try:
+            d.open()
+            step(d)
+            assert d.ask("e._lang") == language
+            assert not d.errors, f"the browser says: {d.errors[:3]}"
+            assert not d.foreign, f"asked other sites: {d.foreign[:3]}"
+        except Exception as err:  # every kind of failure is reported, the other steps still run
+            what = f"{name}, {step.__name__}: {type(err).__name__} {str(err).splitlines()[0] if str(err) else ''}"
+            failed.append(what)
+            OUT.mkdir(exist_ok=True)
+            d.page.screenshot(path=OUT / f"{name}-{step.__name__}.png")
+            (OUT / f"{name}-{step.__name__}.txt").write_text(f"{err}\n\n" + "\n".join(d.errors), "utf-8")
+            print("FAILED", what)
+        else:
+            print("ok", f"{name}, {step.__name__}")
+        context.close()
+    return failed
+
+
+def main(site: Path, only: str = "") -> int:
+    """Run everything (or only the steps with ``only`` in the name); the number of failed steps is the exit code."""
+    if not (site / "index.html").is_file():
+        raise SystemExit(f"{site} holds no demo, build it first: python scripts/build_demo.py {site}")
+    steps = [step for step in STEPS if only in step.__name__]
+    with served(site) as url, sync_playwright() as play:
+        browser = play.chromium.launch(executable_path=os.environ.get("CHROME"))
+        failed = [x for name in SCREENS for x in run(browser, url, name, steps)]
+        browser.close()
+    print(f"{len(SCREENS) * len(steps) - len(failed)} ok, {len(failed)} failed")
+    return min(len(failed), 100)
+
+
+if __name__ == "__main__":
+    sys.exit(main(Path(sys.argv[1] if len(sys.argv) > 1 else "_site").resolve(), *sys.argv[2:3]))

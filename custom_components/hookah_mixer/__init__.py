@@ -46,9 +46,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not hass.data.get(_FLAG_API):
         api.async_register(hass)
         hass.data[_FLAG_API] = True
+    # the panel is made of several modules: with the version in the address of all of them a browser never mixes
+    # old and new ones after an update; the short address stays for what others may have noted
+    base = f"{STATIC_URL}/{(await async_get_integration(hass, DOMAIN)).version}"
     if not hass.data.get(_FLAG_STATIC):
+        folder = str(Path(__file__).parent / "frontend")
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "frontend"), cache_headers=False)]
+            [StaticPathConfig(url, folder, cache_headers=False) for url in (base, STATIC_URL)]
         )
         hass.data[_FLAG_STATIC] = True
 
@@ -56,15 +60,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         webcomponent_name="hookah-mixer-panel",
         frontend_url_path=PANEL_URL_PATH,
-        module_url=f"{STATIC_URL}/hookah-mixer-panel.js",
+        module_url=f"{base}/hookah-mixer-panel.js",
         sidebar_title="Mixmaker",
         sidebar_icon="mdi:smoke",
         require_admin=True,
-        config={"static_url": STATIC_URL},  # where the font is
+        config={"static_url": base},  # where the font and the QR libraries are
     )
 
-    # the card for dashboards; the version makes browsers fetch a new one after an update
-    card = f"{STATIC_URL}/mixmaker-card.js?v={(await async_get_integration(hass, DOMAIN)).version}"
+    card = f"{base}/mixmaker-card.js"  # for dashboards
     frontend.add_extra_js_url(hass, card)
     entry.async_on_unload(lambda: frontend.remove_extra_js_url(hass, card))
 

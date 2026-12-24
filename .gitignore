@@ -224,3 +224,4 @@ __marimo__/
 
 # Online demo, built by scripts/build_demo.py
 /_site/
+/browser-test/

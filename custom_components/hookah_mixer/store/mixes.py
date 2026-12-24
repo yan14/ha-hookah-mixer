@@ -1,0 +1,244 @@
+"""Saved mixes, their diary, variations and how often they were smoked."""
+
+from __future__ import annotations
+
+from collections import Counter
+from datetime import timedelta
+from typing import Any
+
+from homeassistant.util import dt as dt_util
+
+from ..engine import sessions_of
+from .common import (
+    MAX_DIARY,
+    MAX_KEPT,
+    MAX_MIXES,
+    MAX_NAME,
+    MAX_NOTE,
+    MAX_RECENT,
+    MAX_VARIANTS,
+    _new_entry,
+    entry_key,
+    mix_key,
+)
+
+
+class MixStore:
+    """Mixes and diary."""
+
+    def set_daily(self, daily: dict[str, Any]) -> None:
+        """Remember the mix of the day (quietly: the sensors are just being worked out)."""
+        self.daily = daily
+        self._save(notify=False, shelf=False)
+
+    def history(self) -> list[dict[str, Any]]:
+        """The saved mixes, the most recently touched first."""
+        return sorted(self.mixes.values(), key=lambda m: m["ts"], reverse=True)
+
+    def add_recent(self, ids: list[str]) -> None:
+        """Remember a generated mix so the next one differs. It is not saved and not shown."""
+        key = mix_key(ids)
+        self.recent = [r for r in self.recent if mix_key(r) != key]
+        self.recent.insert(0, list(ids))
+        del self.recent[MAX_RECENT:]
+        self._save(shelf=False)
+
+    def save_mix(
+        self,
+        ids: list[str],
+        *,
+        shares: list[float] | None = None,
+        total_g: float | None = None,
+        rating: int | None = None,
+        favorite: bool | None = None,
+        mixed: bool = False,
+        name: str | None = None,
+        note: str | None = None,
+        key: str | None = None,
+        suggested: bool = False,
+        made: bool = False,
+    ) -> dict[str, Any]:
+        """Save a mix (or update it): when it was smoked, rated, marked as a favourite, named or annotated.
+
+        ``suggested`` only remembers what mix and match made; every other call means the user keeps the mix.
+        ``made`` shows it as the last mix without counting it as smoked.
+
+        ``key`` names a saved variation with these tobaccos; without it the original is meant.
+        """
+        known = self.mixes.get(key) if key else None
+        key = key if key and known and mix_key(known["ids"]) == mix_key(ids) else mix_key(ids)
+        entry = self.mixes.get(key)
+        if entry is None:
+            entry = self.mixes[key] = {**_new_entry(ids), "suggested": suggested}
+        elif not suggested:
+            entry["suggested"] = False
+        if mixed:
+            self._smoked(entry)
+        if made:
+            entry["mixed_ts"] = dt_util.utcnow().isoformat()
+        entry["ts"] = dt_util.utcnow().isoformat()
+        if shares is not None and len(shares) == len(ids):
+            entry["ids"], entry["shares"] = list(ids), [round(float(s), 1) for s in shares]
+        if total_g is not None:
+            entry["total_g"] = round(float(total_g), 1)
+        if rating is not None:
+            entry["rating"] = max(0, min(5, int(rating)))
+        if favorite is not None:
+            entry["favorite"] = bool(favorite)
+        if name is not None:
+            entry["name"] = " ".join(str(name).split())[:MAX_NAME]
+        if note is not None:
+            entry["note"] = str(note).strip()[:MAX_NOTE]
+        self._prune_mixes()
+        self._save(shelf=False)
+        return entry
+
+    def count_booking(self, key: str) -> None:
+        """A deduction that got no diary entry is a session as well."""
+        if (entry := self.mixes.get(key)) is not None:
+            self._smoked(entry)
+            self._save(shelf=False)
+
+    def smoked_counts(self) -> dict[str, int]:
+        """How often each saved mix was smoked: counted here or found in Larder's history, whatever is more."""
+        out = {key: m["count"] for key, m in self.mixes.items()}
+        if not self.larder_can("history"):
+            return out
+        tobaccos = {t.id: f"{t.brand} {t.name}".strip() for t in self.tobaccos()}
+        keys: dict[str, str] = {}
+        for key, m in self.mixes.items():
+            keys.setdefault(m["name"] or " + ".join(tobaccos.get(i, i) for i in m["ids"]), key)
+        for name, times in sessions_of(self.bookings_of()[0]).items():
+            if key := keys.get(name):
+                out[key] = max(out[key], times)
+        return out
+
+    def diary_hints(self, limit: int = 8) -> dict[str, list[str]]:
+        """What was entered before (head descriptions, coal setups, layouts), most used first."""
+        counts: dict[str, Counter[str]] = {"head_desc": Counter(), "coals": Counter(), "layout": Counter()}
+        for mix in self.mixes.values():
+            for e in mix.get("diary", []):
+                counts["head_desc"][e["setup"]["head_desc"]] += 1
+                for phase in (e["start"], e["smoke"]):
+                    counts["coals"][phase["coals"]] += 1
+                    counts["layout"][phase["layout"]] += 1
+        return {k: [v for v, _ in c.most_common(limit + 1) if v][:limit] for k, c in counts.items()}
+
+    def add_diary(
+        self,
+        key: str,
+        *,
+        setup: dict[str, Any] | None = None,
+        start: dict[str, Any] | None = None,
+        smoke: dict[str, Any] | None = None,
+        result: str = "",
+        booked: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry.
+
+        ``booked`` is a deduction in Larder. What is written down within a day goes into that entry.
+        """
+        entry = self.mixes.get(key)
+        if entry is None:
+            return None
+        now = dt_util.utcnow().isoformat()
+        new = self._clean_diary(
+            [{"ts": now, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
+        )[0]
+        empty = self._entry_empty(new)
+        if empty and new["booked"] is None:
+            return None
+        diary = entry.get("diary", [])
+        last = diary[-1] if diary else None
+        yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
+        if not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
+            new = {**new, "ts": last["ts"], "booked": last["booked"]}
+            diary = diary[:-1]
+        elif new["booked"] or not self._just_booked(key, diary):
+            self._smoked(entry)
+        entry["suggested"] = False
+        entry["diary"] = (diary + [new])[-MAX_DIARY:]
+        entry["ts"] = now
+        self._save(shelf=False)
+        return entry
+
+    def _just_booked(self, key: str, diary: list[dict[str, Any]]) -> bool:
+        """Deducted within a day and not written down yet: the entry is about that session, which counted already."""
+        last = next((b for b in reversed(self.bookings) if b["key"] == key), None)
+        yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
+        return last is not None and last["ts"] > yesterday and not any(e["ts"] >= last["ts"] for e in diary)
+
+    def delete_diary(self, key: str, ts: str) -> dict[str, Any] | None:
+        """Remove one diary entry."""
+        entry = self.mixes.get(key)
+        if entry is None:
+            return None
+        gone = [e for e in entry.get("diary", []) if e["ts"] == ts]
+        entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
+        self._smoked(entry, -sum(1 for e in gone if not e["booked"]))
+        self._save(shelf=False)
+        return entry
+
+    def delete_mix(self, key: str) -> bool:
+        """Remove a mix from the history."""
+        if key not in self.mixes:
+            return False
+        self._drop_mix(key)
+        self._save(shelf=False)
+        return True
+
+    def _drop_mix(self, key: str) -> None:
+        """Remove a mix; when it had variations, the oldest one becomes the original."""
+        self.mixes.pop(key, None)
+        heirs = [m for m in self.mixes.values() if m["of"] == key]
+        for heir in heirs:
+            heir["of"] = "" if heir is heirs[0] else entry_key(heirs[0])
+
+    def save_variant(
+        self, of: str, ids: list[str], shares: list[float], total_g: float | None, name: str
+    ) -> dict[str, Any]:
+        """Save a variation next to the mix it was made from: other shares, or another tobacco.
+
+        ``LookupError`` for an unknown mix, ``ValueError`` when nothing was changed or there are too many.
+        """
+        source = self.mixes.get(of)
+        if source is None:
+            raise LookupError("Unknown mix")
+        root = source["of"] or of
+        wanted = {i: round(float(s), 1) for i, s in zip(ids, shares, strict=True)}
+        used = set()
+        for mix in self.mixes.values():
+            if mix_key(mix["ids"]) == mix_key(ids):
+                used.add(mix["variant"])
+                if mix["shares"] and dict(zip(mix["ids"], mix["shares"], strict=True)) == wanted:
+                    raise ValueError("There is already a mix with these shares")
+        number = next((n for n in range(MAX_VARIANTS + 1) if n not in used), None)
+        if number is None:
+            raise ValueError("Too many variations")
+        now = dt_util.utcnow().isoformat()
+        entry = {**_new_entry(ids), "shares": list(wanted.values()), "ts": now, "variant": number, "of": root}
+        entry["total_g"] = round(float(total_g), 1) if total_g else source["total_g"]
+        entry["name"] = " ".join(name.split())[:MAX_NAME]
+        self.mixes[entry_key(entry)] = entry
+        self._save(shelf=False)
+        return entry
+
+    def _prune_mixes(self) -> None:
+        """Keep the list within its limits. The newest suggestion always stays: it is in the mixer right now."""
+        oldest = list(reversed(self.history()))
+        suggested = [m for m in oldest if m["suggested"]][:-1]
+        for entry in suggested[: max(0, len(self.mixes) - MAX_MIXES)]:
+            self._drop_mix(entry_key(entry))
+        plain = [m for m in oldest if not (m["suggested"] or m["count"] or m["favorite"] or m["rating"])]
+        plain = [m for m in plain if not (m["name"] or m["note"] or m["diary"] or m["variant"] or m["of"])]
+        for entry in plain[: max(0, len(self.mixes) - MAX_KEPT)]:
+            self._drop_mix(entry_key(entry))
+
+    def ratings(self) -> list[tuple[list[str], int]]:
+        """Rated mixes for the taste nudge; a favourite without stars counts as 5."""
+        out = []
+        for m in self.mixes.values():
+            value = m["rating"] or (5 if m["favorite"] else 0)
+            if value:
+                out.append((list(m["ids"]), value))
+        return out

@@ -1,0 +1,100 @@
+// Bookings in Larder: always after a question.
+import { esc } from "./common.js";
+
+export const StockPart = (Base) => class extends Base {
+  async _usedUp(id) {
+    const s = this._s, t = this._t, x = this._by[id];
+    if (!x) return;
+    const larder = s.data.larder.status === "ok";
+    if (!window.confirm((larder ? t.usedUpAskLarder : t.usedUpAskOwn).replace("{n}", this._label(id)))) return;
+    try {
+      await this._ws("used_up", { tobacco_id: id });
+      s.impMsg = `${this._label(id)}: ${t.usedUpDone}`;
+    } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
+    await this._load();
+  }
+
+  async _opened(id) {
+    const s = this._s, t = this._t;
+    const larder = (s.data.larder.features || []).includes("open");
+    if (!window.confirm((larder ? t.opAskLarder : t.opAskOwn).replace("{n}", this._label(id)))) return;
+    try {
+      const r = await this._ws("opened", { tobacco_id: id });
+      s.impMsg = `${this._label(id)}: ${r.already_open ? t.opAlready : r.source === "larder" ? `${t.opDone}${r.area ? ` (${r.area})` : ""}` : t.opOwn}`;
+    } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
+    await this._load();
+  }
+
+  // ---- deduct the grams of the mix in Larder: only on a confirmed click ----
+  _takeItems() {
+    const s = this._s;
+    return s.grams ? s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0) : [];
+  }
+
+  _can(f) { return this._s.data.larder.status === "ok" && (this._s.data.larder.features || []).includes(f); }
+  _hoursAgo(ts) { return (Date.now() - new Date(ts).getTime()) / 3600000; }
+  // the latest deduction of a mix that Larder can still take back
+  _booking(key) { return (this._s.data.bookings || []).find((b) => b.key === key); }
+  _bookingText(text, b) { return text.replace("{d}", this._date(b.ts)).replace("{g}", this._num(b.items.reduce((n, i) => n + i.grams, 0))); }
+  _lines(rows) { return rows.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join(""); }
+
+  _takeBar() {
+    const s = this._s, t = this._t;
+    if (s.data.larder.status !== "ok" || !this._takeItems().length) return "";
+    if (!this._can("grams")) return `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>`;
+    const key = this._curKey(), b = this._booking(key);
+    const note = s.took && s.took.key === key ? s.took : null;
+    return `<div class="row" style="margin:10px 0 0"><button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button>
+        ${this._can("strict") && this._can("undo") ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}
+        <label class="muted" title="${esc(t.tkDiaryHint)}"><input type="checkbox" id="tkdiary" ${s.tkDiary ? "checked" : ""}> ${esc(t.tkDiary)}</label></div>
+      ${note ? `<div class="why" id="took"><b>${esc(note.title)}</b>${this._lines(note.lines)}</div>` : ""}
+      ${b ? `<div class="row" id="booked" style="margin:4px 0 0"><span class="muted">${esc(this._bookingText(t.tkBooked, b))}</span><button class="btn sec" data-a="undoTake" data-v="${esc(b.id)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button></div>` : ""}`;
+  }
+
+  async _takeGrams() {
+    const s = this._s, t = this._t, items = this._takeItems();
+    let key = this._curKey();
+    if (s.taking || !items.length) return;
+    const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
+    const again = (s.took && s.took.key === key && s.took.booked) || (last && this._hoursAgo(last.ts) < 1) ? `${t.tkAgain}\n\n` : "";
+    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${this._num(x.grams)} ${t.g}`).join("\n");
+    if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${strict ? `${t.tkStrictHint} ` : ""}${this._can("undo") ? t.tkCanUndo : t.tkNoUndo}`)) return;
+    if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
+    s.taking = true; this._render();
+    try {
+      const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(s.tkDiary ? { diary: true } : {}) });
+      const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
+      s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
+        bad: !!x.error || x.short > 0,
+        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : `${this._num(x.taken)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${this._num(x.short)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
+      })) };
+      if (r.diary) s.took.lines.push({ bad: false, text: t.tkDiaryDone });
+    } catch (err) { s.took = { key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
+    s.taking = false;
+    await this._load();
+  }
+
+  // put a deduction back; returns true when Larder took all of it back
+  async _undoBooking(b) {
+    const s = this._s, t = this._t;
+    let ok = false;
+    s.taking = true; this._render();
+    try {
+      const r = await this._ws("undo_take", { booking: b.id });
+      ok = r.results.every((x) => !x.error);
+      s.took = { key: b.key, title: t.tkUndone, lines: r.results.map((x) => ({ bad: !!x.error, text: `${this._label(x.id)}: ${this._num(x.grams)} ${t.g}${x.error ? ` · ${x.error}` : ""}` })) };
+      if (!ok && s.discAsk) s.took.title = t.daUndoErr;
+    } catch (err) { s.took = { key: b.key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
+    s.taking = false;
+    return ok;
+  }
+
+  async _undoTake(id) {
+    const t = this._t, b = (this._s.data.bookings || []).find((x) => x.id === id);
+    if (!b || this._s.taking) return;
+    const list = b.items.map((x) => `${this._label(x.id)}: ${this._num(x.grams)} ${t.g}`).join("\n");
+    if (!window.confirm(`${t.tkUndoAsk}\n\n${list}`)) return;
+    await this._undoBooking(b);
+    await this._load();
+  }
+};

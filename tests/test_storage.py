@@ -1,0 +1,82 @@
+"""Files as older versions wrote them (``scripts/storage_sample.py``): updating must never lose anything."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from custom_components.hookah_mixer import backup
+from custom_components.hookah_mixer.const import DOMAIN
+from custom_components.hookah_mixer.store import HookahStore
+
+SAMPLES = Path(__file__).parent / "storage"
+FIRST, SECOND, THIRD = (f"nordlicht-sorte-{n}" for n in range(3))
+KEY = f"{FIRST}|{SECOND}"
+
+
+def _version(file: Path) -> tuple[int, ...]:
+    return tuple(int(x) for x in file.stem.split("."))
+
+
+FILES = sorted(SAMPLES.glob("*.json"), key=_version)
+
+
+def _check(store: HookahStore, version: tuple[int, ...]) -> None:
+    """Everything the user had in that version is there."""
+    assert {t["name"] for t in store.custom.values()} == {f"Sorte {n}" for n in range(4)}
+    assert store.owned == set(store.custom) and store.custom[FIRST]["notes"] == ["mint"]
+    if version < (0, 4):
+        return
+    mix = store.mixes[KEY]
+    assert (mix["rating"], mix["favorite"], mix["shares"], mix["total_g"]) == (5, True, [60.0, 40.0], 20.0)
+    assert not mix["suggested"]
+    if version >= (0, 8):  # before, a mix nobody touched was only remembered to avoid repeats
+        assert f"{SECOND}|{THIRD}" in store.mixes
+    if version >= (0, 12):
+        assert (mix["name"], mix["note"]) == ("Abend", "gut")
+    if version >= (0, 13):
+        assert [(h["name"], h["grams"], h["count"], h["default"]) for h in store.heads] == [("Kopf", 15.0, 2, True)]
+    if version >= (0, 15):
+        assert len(store.events) == 4
+    if version >= (0, 16):
+        assert store.extras[FIRST] == {"opened": "2026-11-01", "price": 20.0, "pack_g": 200.0}
+        (entry,) = mix["diary"]
+        assert mix["count"] >= 1
+        if version < (0, 17):  # there were no phases yet: it is one free text now
+            assert entry["result"] == "Kokos x3 · HMD · 60 min · fein"
+        else:
+            assert entry["result"] == "fein" and entry["smoke"]["minutes"] == 60
+            assert entry["setup"] == {"device": "ehmd", "head": "phunnel", "head_desc": "Ton"}
+            assert entry["start"]["steps"] == [{"minutes": 8, "deg": 310}]
+    if version >= (0, 22):
+        assert [t["name"] for t in store.templates] == ["Vorlage"]
+        assert store.low_g == 30
+    if version >= (1, 2):
+        assert [(g["name"], g["likes"], g["dislikes"]) for g in store.guests] == [("Gast", ["mint"], ["peach"])]
+        assert store.avoid == ["anise"]
+        (other,) = [m for m in store.mixes.values() if m["of"]]
+        assert (other["name"], other["of"], other["variant"]) == ("Zwei", KEY, 1)
+
+
+@pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
+async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Path) -> None:
+    data = json.loads(file.read_text("utf-8"))
+    hass_storage[DOMAIN] = {"version": 1, "minor_version": 1, "key": DOMAIN, "data": data}
+    store = HookahStore(hass)
+    await store.async_load(hass)
+    _check(store, _version(file))
+    assert store.bag["bowls"] == ({KEY: 2} if _version(file) >= (0, 22) else {})  # not part of a backup
+    # written and read again nothing changes any more
+    first = json.loads(json.dumps(store.user_data()))
+    assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == HookahStore.clean_user_data(data)
+    # the same data from a backup
+    other = HookahStore(hass)
+    other.restore(backup.read({"format": backup.FORMAT, "version": 1, "data": data}))
+    _check(other, _version(file))
+
+
+def test_there_is_a_sample_of_every_kind_of_data() -> None:
+    """New parts of the saved data need a new sample."""
+    newest = json.loads(FILES[-1].read_text("utf-8"))
+    missing = set(HookahStore.clean_user_data({})) - set(newest) - set(newest["settings"])
+    assert not missing, f"add a sample with {missing}, see scripts/storage_sample.py"

@@ -152,9 +152,11 @@ The flavour knowledge (families, notes, which combinations work) is our own, wri
 pip install -r requirements_test.txt
 pytest -q
 ruff check .
+npx eslint@10
+python scripts/build_demo.py _site && python scripts/browser_test.py _site   # needs playwright
 ```
 
-The mixing logic is in `custom_components/hookah_mixer/engine/` and has no Home Assistant imports.
+The mixing logic is in `custom_components/hookah_mixer/engine/` and has no Home Assistant imports. The saved data is in `store/`, the commands of the dashboard in `api/`, and the dashboard in `frontend/`: the frame in `hookah-mixer-panel.js`, one file per page in `panel/`, without a build step. `scripts/browser_test.py` uses the dashboard in a real browser with the data of the online demo.
 
 ## License
 

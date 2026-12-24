@@ -1,0 +1,79 @@
+{
+ "custom": {
+  "nordlicht-sorte-0": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 0",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-1": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 1",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-2": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 2",
+   "notes": [
+    "mint"
+   ]
+  },
+  "nordlicht-sorte-3": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 3",
+   "notes": [
+    "mint"
+   ]
+  }
+ },
+ "mixes": [
+  {
+   "count": 0,
+   "favorite": true,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1"
+   ],
+   "rating": 5,
+   "shares": [
+    60.0,
+    40.0
+   ],
+   "total_g": 20.0,
+   "ts": "2026-12-24T09:12:39.334335+00:00"
+  },
+  {
+   "count": 0,
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-1",
+    "nordlicht-sorte-2"
+   ],
+   "rating": 0,
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "total_g": 20.0,
+   "ts": "2026-12-24T09:12:39.334412+00:00"
+  }
+ ],
+ "overrides": {},
+ "owned": [
+  "nordlicht-sorte-0",
+  "nordlicht-sorte-1",
+  "nordlicht-sorte-2",
+  "nordlicht-sorte-3"
+ ],
+ "settings": {
+  "areas": [],
+  "use_larder": true
+ }
+}

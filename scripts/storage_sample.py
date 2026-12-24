@@ -1,0 +1,59 @@
+"""Write the storage file of any version, with made-up data: a sample for ``tests/storage/``.
+
+    git worktree add --detach /tmp/v1.4.0 v1.4.0
+    python scripts/storage_sample.py /tmp/v1.4.0 tests/storage/1.4.0.json
+
+It runs the code of that version. Add a sample whenever the saved data gets new parts; never change an old one.
+"""
+
+import inspect
+import json
+from pathlib import Path
+import random
+import sys
+from typing import Any
+from unittest.mock import MagicMock, patch
+import uuid
+
+
+def main(root: str, target: str) -> None:
+    """Fill a store with a bit of everything that version knows, and write what it would save."""
+    sys.path.insert(0, root)
+    numbers = random.Random(7)
+    uuid.uuid4 = lambda: uuid.UUID(int=numbers.getrandbits(128))
+    from custom_components.hookah_mixer import store as module
+
+    with patch.object(module, "Store", MagicMock()):
+        store = module.HookahStore(MagicMock())
+
+    def do(what: str, /, *args: Any, **more: Any) -> Any:
+        """Call a method if that version has it, with the parameters it knows."""
+        if (method := getattr(store, what, None)) is None:
+            return None
+        known = inspect.signature(method).parameters
+        any_name = any(p.kind is p.VAR_KEYWORD for p in known.values())
+        return method(*args, **{k: v for k, v in more.items() if any_name or k in known})
+
+    ids = [do("save_entry", "Nordlicht", f"Sorte {n}", ["mint"], "dark") for n in range(4)]
+    key = "|".join(sorted(ids[:2]))
+    do("set_owned", ids[:3], True)
+    do("save_mix", ids[:2], shares=[60, 40], total_g=20, rating=5, favorite=True, mixed=True, name="Abend", note="gut")
+    do("save_mix", ids[1:3], shares=[50, 50], total_g=20, mixed=True)
+    phases = {"start": {"steps": [{"minutes": 8, "deg": 310}]}, "smoke": {"minutes": 60}}
+    setup = {"device": "ehmd", "head": "phunnel", "head_desc": "Ton"}
+    old = {"coal": "Kokos", "coals": 3, "heat": "HMD", "minutes": 60}  # the diary before 0.17
+    do("add_diary", key, setup=setup, result="fein", **phases, **old)
+    do("save_variant", key, ids[:2], [50, 50], 20, "Zwei")
+    do("save_head", None, "Kopf", 15, 2, True)
+    do("set_extra", ids[0], opened="2026-11-01", price=20, pack_g=200)
+    do("save_guest", None, "Gast", ["mint"], ["peach"])
+    do("set_avoid", ["anise"])
+    do("save_template", None, "Vorlage", "fresh", [{"role": "base", "families": ["berry"]}, {"role": "fresh"}])
+    do("set_low", 30)
+    do("set_bag", {key: 2}, 15)
+    saved = store._store.async_delay_save.call_args_list[-1].args[0]()
+    Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

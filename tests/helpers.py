@@ -1,4 +1,6 @@
-"""Test stock with made-up brands (the logic does not depend on brands)."""
+"""Test stock with made-up brands (the logic does not depend on brands), and the files of the dashboard."""
+
+from pathlib import Path
 
 from custom_components.hookah_mixer.engine import Tobacco
 
@@ -22,3 +24,11 @@ STOCK = [
 ]
 
 BY_ID = {t.id: t for t in STOCK}
+
+FRONTEND = Path(__file__).parent.parent / "custom_components" / "hookah_mixer" / "frontend"
+
+
+def panel_source() -> str:
+    """All files of the dashboard, one after the other."""
+    files = [FRONTEND / "hookah-mixer-panel.js", *sorted((FRONTEND / "panel").glob("*.js"))]
+    return "\n".join(f.read_text(encoding="utf-8") for f in files)

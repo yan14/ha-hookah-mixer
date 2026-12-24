@@ -1,0 +1,168 @@
+"""WebSocket commands used by the dashboard panel, for administrators only."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
+
+from ..const import DOMAIN, SIGNAL_STOCK
+from ..engine import BASES, FAMILIES, NOTES, STRENGTHS, family_of, label_of
+from ..larder_source import async_refresh
+from ..mixing import usual_bowl
+from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
+from .bookings import ws_opened, ws_take_grams, ws_undo_take, ws_used_up
+from .common import _info_json, _larder_json, _mixes_json, _store, _taste_json, _templates_json, _tobacco_json
+from .mixer import ws_grams, ws_mix_and_match, ws_set_avoid, ws_set_view, ws_substitutes, ws_suggest
+from .mixes import (
+    ws_diary_add,
+    ws_diary_delete,
+    ws_events,
+    ws_mix_delete,
+    ws_mix_save,
+    ws_mix_variant,
+    ws_mixes,
+    ws_stats,
+)
+from .profiles import (
+    ws_guest_delete,
+    ws_guest_save,
+    ws_head_delete,
+    ws_head_save,
+    ws_template_delete,
+    ws_template_draft,
+    ws_template_save,
+)
+from .sharing import ws_mix_decode, ws_mix_import, ws_mix_share
+from .shelf import (
+    ws_delete,
+    ws_extra_save,
+    ws_import_apply,
+    ws_import_preview,
+    ws_save,
+    ws_set_owned,
+    ws_set_source,
+    ws_shelf_export,
+    ws_shelf_import,
+    ws_tobaccos_export,
+)
+from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    """Register all commands."""
+    for handler in (
+        ws_state,
+        ws_mixes,
+        ws_set_owned,
+        ws_save,
+        ws_delete,
+        ws_suggest,
+        ws_mix_and_match,
+        ws_grams,
+        ws_import_preview,
+        ws_import_apply,
+        ws_tobaccos_export,
+        ws_shelf_export,
+        ws_shelf_import,
+        ws_used_up,
+        ws_opened,
+        ws_take_grams,
+        ws_undo_take,
+        ws_subscribe,
+        ws_set_source,
+        ws_mix_save,
+        ws_mix_delete,
+        ws_mix_variant,
+        ws_set_avoid,
+        ws_guest_save,
+        ws_guest_delete,
+        ws_head_save,
+        ws_head_delete,
+        ws_substitutes,
+        ws_events,
+        ws_extra_save,
+        ws_diary_add,
+        ws_template_save,
+        ws_template_delete,
+        ws_template_draft,
+        ws_shopping,
+        ws_shopping_add,
+        ws_set_todo_list,
+        ws_set_view,
+        ws_bag,
+        ws_backup_export,
+        ws_backup_preview,
+        ws_backup_restore,
+        ws_diary_delete,
+        ws_stats,
+        ws_mix_share,
+        ws_mix_decode,
+        ws_mix_import,
+    ):
+        websocket_api.async_register_command(hass, handler)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/state"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Everything the panel needs to start."""
+    store = _store(hass)
+    await async_refresh(hass, store, force=True)
+    known = store.tobaccos()
+    tobaccos = [_tobacco_json(store, t) for t in known]
+    infos, lasts = store.infos(), store.lasts(known, dt_util.utcnow())
+    for tobacco, data in zip(known, tobaccos, strict=True):
+        data["low"] = store.is_low(tobacco, infos.get(tobacco.id))
+        data["lasts_days"] = lasts.get(tobacco.id)
+    connection.send_result(
+        msg["id"],
+        {
+            "tobaccos": tobaccos,
+            "products": {tid: _info_json(info) for tid, info in infos.items()},
+            "larder": _larder_json(store, tobaccos),
+            "notes": [
+                {"key": key, "family": family_of(key), "de": label_of(key, "de"), "en": label_of(key, "en")}
+                for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
+            ],
+            "mixes": _mixes_json(store),
+            "heads": store.heads,
+            "extras": store.extras,
+            "packs": store.packs(),
+            "pack_data": store.pack_data(),
+            "bookings": store.bookings_json(),
+            "diary_hints": store.diary_hints(),
+            "taste": _taste_json(store),
+            "families": list(FAMILIES),
+            "templates": _templates_json(store),
+            "bases": list(BASES),
+            "strengths": list(STRENGTHS),
+            "bowl_g": usual_bowl(store),
+            "todo_list": store.todo_list,
+            "mixer_view": store.mixer_view,
+            "avoid": store.avoid,
+            "guests": store.guests,
+            "bag": store.bag,
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@websocket_api.require_admin
+@callback
+def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Tell an open dashboard when the stock in Larder changed."""
+
+    @callback
+    def changed() -> None:
+        connection.send_event(msg["id"], {"changed": "stock"})
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_STOCK, changed)
+    connection.send_result(msg["id"])

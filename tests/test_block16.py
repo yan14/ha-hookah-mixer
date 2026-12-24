@@ -11,7 +11,8 @@ from custom_components.hookah_mixer.engine import parse_stock
 from custom_components.hookah_mixer.larder_source import LarderSnapshot
 from custom_components.hookah_mixer.mixing import make_mix
 from custom_components.hookah_mixer.share import PREFIX, decode, encode
-from custom_components.hookah_mixer.store import MAX_MIXES, HookahStore
+from custom_components.hookah_mixer.store import HookahStore
+from custom_components.hookah_mixer.store.common import MAX_MIXES
 
 
 @pytest.fixture
@@ -133,8 +134,8 @@ async def test_two_undos_at_once_take_back_only_once(hass, hass_ws_client, store
 
     client = await hass_ws_client(hass)
     with (
-        patch("custom_components.hookah_mixer.api.async_refresh"),
-        patch("custom_components.hookah_mixer.api.async_undo", undo),
+        patch("custom_components.hookah_mixer.api.bookings.async_refresh"),
+        patch("custom_components.hookah_mixer.api.bookings.async_undo", undo),
     ):
         for _ in range(2):
             await client.send_json_auto_id({"type": f"{DOMAIN}/undo_take", "booking": booking["id"]})

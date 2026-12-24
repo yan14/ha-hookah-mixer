@@ -40,3 +40,24 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements_test.txt
       - run: pytest -q
+
+  # the dashboard in a real browser, with the made-up data of the online demo
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install playwright==1.63.0
+      - run: playwright install --with-deps --only-shell chromium
+      - run: python scripts/build_demo.py _site
+      - run: python scripts/browser_test.py _site
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test
+          path: browser-test
