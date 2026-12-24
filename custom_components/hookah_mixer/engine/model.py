@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .taxonomy import COOLANT, OTHER, family_of, notes_from_name, versatility_of
 
 ALLROUNDER_THRESHOLD = 0.75
+
+
+@lru_cache(maxsize=8192)
+def _families(notes: tuple[str, ...]) -> frozenset[str]:
+    return frozenset(family_of(n) for n in notes) or frozenset({OTHER})
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +42,7 @@ class Tobacco:
     @property
     def families(self) -> frozenset[str]:
         """Families of all notes (``other`` if the notes are unknown)."""
-        return frozenset(family_of(n) for n in self.notes) or frozenset({OTHER})
+        return _families(self.notes)
 
     @property
     def is_coolant(self) -> bool:

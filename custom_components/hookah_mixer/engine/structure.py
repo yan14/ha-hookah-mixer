@@ -10,6 +10,7 @@ of each* and whether the mix is *balanced*.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import lru_cache
 
 from .model import Tobacco
 from .taxonomy import COOLANT, OTHER, family_of, repeated_notes
@@ -101,18 +102,28 @@ def potency_of(tobacco: Tobacco) -> float:
     A cooling note on top of a fruit ("lychee ice") is a finish, not the flavour itself: it does not
     make the tobacco an accent, it only adds a little.
     """
-    flavour = [n for n in tobacco.notes if family_of(n) != COOLANT]
+    return _potency(tobacco.notes)
+
+
+@lru_cache(maxsize=8192)
+def _potency(notes: tuple[str, ...]) -> float:
+    flavour = [n for n in notes if family_of(n) != COOLANT]
     if not flavour:
-        return max((NOTE_POTENCY.get(n, POTENCY[COOLANT]) for n in tobacco.notes), default=1.0)
+        return max((NOTE_POTENCY.get(n, POTENCY[COOLANT]) for n in notes), default=1.0)
     loudest = max(NOTE_POTENCY.get(n, POTENCY.get(family_of(n), 1.0)) for n in flavour)
-    return loudest * (1.1 if len(flavour) < len(tobacco.notes) else 1.0)
+    return loudest * (1.1 if len(flavour) < len(notes) else 1.0)
 
 
 def taste_of(tobacco: Tobacco) -> tuple[float, float, float, float]:
     """Average (sweet, tart, fresh, rich) of the notes."""
-    if not tobacco.notes:
+    return _taste(tobacco.notes)
+
+
+@lru_cache(maxsize=8192)
+def _taste(notes: tuple[str, ...]) -> tuple[float, float, float, float]:
+    if not notes:
         return TASTE[OTHER]
-    rows = [TASTE.get(family_of(n), TASTE[OTHER]) for n in tobacco.notes]
+    rows = [TASTE.get(family_of(n), TASTE[OTHER]) for n in notes]
     return tuple(sum(r[i] for r in rows) / len(rows) for i in range(4))  # type: ignore[return-value]
 
 

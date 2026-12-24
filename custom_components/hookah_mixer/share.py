@@ -97,6 +97,8 @@ def decode(text: str) -> dict[str, Any]:
     shares = [i["share"] for i in items]
     if any(s is None for s in shares) and any(s is not None for s in shares):
         raise ValueError("shares incomplete")
+    if None not in shares and not sum(shares):
+        raise ValueError("no shares")
     total = data.get("g")
     if total is not None and not (isinstance(total, int | float) and 0.5 <= total <= 500):
         raise ValueError("wrong grams")

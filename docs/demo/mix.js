@@ -34,7 +34,7 @@ function ring(items) {
 }
 
 async function copy(button, code) {
-  try { await navigator.clipboard.writeText(code); } catch (err) {
+  try { await navigator.clipboard.writeText(code); } catch {
     const box = el("textarea", { value: code, style: "position:fixed;opacity:0" });
     document.body.append(box); box.select(); document.execCommand("copy"); box.remove();
   }
@@ -43,7 +43,7 @@ async function copy(button, code) {
 
 function show() {
   let mix;
-  try { mix = decodeMix(decodeURIComponent(location.hash.slice(1))); } catch (err) {
+  try { mix = decodeMix(decodeURIComponent(location.hash.slice(1))); } catch {
     page.className = "gate";
     page.replaceChildren(el("h1", {}, "Mixmaker"), el("h2", {}, T.bad), el("p", {}, T.badHint), el("p", {}, el("a", { href: REPO }, T.what)));
     return;

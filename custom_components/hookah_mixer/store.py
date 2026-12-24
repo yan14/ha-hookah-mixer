@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -44,7 +45,8 @@ from .larder_source import LarderSnapshot
 STORAGE_VERSION = 1
 STORAGE_KEY = "hookah_mixer"
 MAX_RECENT = 20
-MAX_MIXES = 100  # saved mixes; unrated ones that are not favourites (and have no name or note) drop out first
+MAX_MIXES = 100  # above that the oldest suggestions drop out
+MAX_KEPT = 1000  # what the user kept only goes when an automation saves mixes without end
 MAX_NAME = 60
 MAX_NOTE = 300
 MAX_HEADS = 12
@@ -137,11 +139,45 @@ class HookahStore:
         self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder
         self.bookings: list[dict[str, Any]] = []  # deductions in Larder that can be undone, oldest first
         self.booking = 0  # own calls to Larder that are running right now
-        self.larder: LarderSnapshot | None = None  # last answer, not saved
+        self._larder: LarderSnapshot | None = None  # last answer, not saved
+        self._changes = 0  # goes up with every change; what was worked out before is then out of date
+        self._cached: dict[str, tuple[Any, Any]] = {}  # name -> (state it was worked out for, result)
+        self.busy = asyncio.Lock()  # deductions in Larder one after the other
         self._listeners: list[Callable[[], None]] = []
         self._placeholders: set[str] = set()
         self._estimates: set[str] = set()  # stock is an upper bound (place = compartment)
         self._lines: dict[str, list[LarderItem]] = {}  # Larder lines per tobacco id, for "used up"
+
+    @property
+    def larder(self) -> LarderSnapshot | None:
+        """The last answer of Larder."""
+        return self._larder
+
+    @larder.setter
+    def larder(self, snapshot: LarderSnapshot | None) -> None:
+        old, self._larder = self._larder, snapshot
+        same = old is not None and snapshot is not None
+        if not (same and (old.ok, old.features, old.items) == (snapshot.ok, snapshot.features, snapshot.items)):
+            self._changes += 1
+
+    def _state(self) -> tuple[Any, ...]:
+        """What the tobaccos and their stock depend on, cheap enough to compare on every call."""
+        return (
+            self._changes,
+            self.use_larder,
+            tuple(self.areas),
+            len(self.owned),
+            len(self.custom),
+            len(self.overrides),
+            len(self.eans),
+        )
+
+    def _remember(self, name: str, state: Any, work: Callable[[], Any]) -> Any:
+        """The result of ``work``, worked out once per state."""
+        found = self._cached.get(name)
+        if found is None or found[0] != state:
+            found = self._cached[name] = (state, work())
+        return found[1]
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Read the dataset (off the event loop) and the saved user data."""
@@ -296,6 +332,7 @@ class HookahStore:
 
     def _set_user_data(self, data: dict[str, Any]) -> None:
         """Take over cleaned user data."""
+        self._changes += 1
         self.owned = set(data["owned"])
         self.custom, self.overrides = data["custom"], data["overrides"]
         self.mixes = {entry_key(m): m for m in data["mixes"]}
@@ -355,23 +392,23 @@ class HookahStore:
     def set_bag(self, bowls: dict[str, int], bowl_g: float | None) -> None:
         """Remember what is planned for the trip (only for mixes that are saved)."""
         self.bag = self._clean_bag({"bowls": {k: n for k, n in bowls.items() if k in self.mixes}, "bowl_g": bowl_g})
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
 
     def set_todo_list(self, entity_id: str) -> None:
         """The to-do list that takes the shopping when Larder does not."""
         self.todo_list = entity_id
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
 
     def set_mixer_view(self, view: str) -> None:
         """How the panel draws a mix: with smoke or as a bowl."""
         self.mixer_view = view
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
 
     # ---- unwanted flavours and guests ----
     def set_avoid(self, wishes: list[str]) -> list[str]:
         """The flavours that must never be in a mix."""
         self.avoid = list(clean_wishes(wishes))
-        self._save()
+        self._save(shelf=False)
         return self.avoid
 
     def save_guest(self, guest_id: str | None, name: str, likes: list[str], dislikes: list[str]) -> dict[str, Any]:
@@ -391,7 +428,7 @@ class HookahStore:
             self.guests.append(cleaned[0])
         else:
             self.guests[known.index(gid)] = cleaned[0]
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
         return cleaned[0]
 
     def delete_guest(self, guest_id: str) -> bool:
@@ -400,7 +437,7 @@ class HookahStore:
         if len(kept) == len(self.guests):
             return False
         self.guests = kept
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
         return True
 
     # ---- own recipe templates ----
@@ -440,7 +477,7 @@ class HookahStore:
             self.templates.append(cleaned[0])
         else:
             self.templates[known.index(tid)] = cleaned[0]
-        self._save()
+        self._save(shelf=False)
         return cleaned[0]
 
     def delete_template(self, template_id: str) -> bool:
@@ -449,7 +486,7 @@ class HookahStore:
         if len(kept) == len(self.templates):
             return False
         self.templates = kept
-        self._save()
+        self._save(shelf=False)
         return True
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -462,7 +499,10 @@ class HookahStore:
         for listener in list(self._listeners):
             listener()
 
-    def _save(self, *, notify: bool = True) -> None:
+    def _save(self, *, notify: bool = True, shelf: bool = True) -> None:
+        """Save soon. ``shelf=False``: nothing changed that the tobaccos, their stock or their pack data depend on."""
+        if shelf:
+            self._changes += 1
         if notify:
             self.notify()
         self._store.async_delay_save(
@@ -530,12 +570,15 @@ class HookahStore:
         return tobacco_id_ in self._estimates
 
     def tobaccos(self) -> list[Tobacco]:
-        """All tobaccos with their stock.
+        """All tobaccos with their stock (worked out once, until something changes).
 
         Own shelf: tobaccos not ticked have ``stock_g == 0`` so the engine skips them. From Larder:
         the grams in the chosen areas (``None`` = on stock, amount unknown); Larder products we do not
         know yet come as tobaccos without notes.
         """
+        return list(self._remember("tobaccos", self._state(), self._read_tobaccos))
+
+    def _read_tobaccos(self) -> list[Tobacco]:
         items = self._base_items()
         self._placeholders = set()
         if not self.larder_active() or self.larder is None:
@@ -551,8 +594,7 @@ class HookahStore:
             lines.setdefault(placeholder.id, []).append(item)
         self._lines = lines
         self._placeholders = {i for i in lines if i not in self._catalog and i not in self.custom}
-        known = self.known_places()
-        selected = {a for a in self.areas if a in known}
+        selected = self.selected_places()
         self._estimates = set()
         result = []
         for tid, tobacco in items.items():
@@ -577,9 +619,10 @@ class HookahStore:
         return {a for a in self.areas if a in known}
 
     def packs(self) -> dict[str, list[dict[str, Any]]]:
-        """The packs per tobacco as Larder lists them (7.13), for the dashboard. Call after ``tobaccos``."""
+        """The packs per tobacco as Larder lists them (7.13), for the dashboard."""
         if not self.larder_active():
             return {}
+        self.tobaccos()
         selected = self.selected_places()
         out: dict[str, list[dict[str, Any]]] = {}
         for tid, lines in self._lines.items():
@@ -616,6 +659,10 @@ class HookahStore:
         ``larder`` names the fields that came from Larder, so the dashboard can show them read-only. ``rest_g`` is a
         pack size from Larder that does not count because it is only what is left.
         """
+        found = self._remember("pack_data", self._state(), self._read_pack_data)
+        return {tid: dict(e) for tid, e in found.items()}
+
+    def _read_pack_data(self) -> dict[str, dict[str, Any]]:
         out: dict[str, dict[str, Any]] = {tid: dict(e) for tid, e in self.extras.items()}
         infos = self.infos()
         for tid, packs in self.packs().items():
@@ -652,7 +699,8 @@ class HookahStore:
         return {c.pack_g for c in packs if c.pack_g and c.size_g is None}
 
     def infos(self) -> dict[str, LarderInfo]:
-        """What Larder knows per tobacco as a product: minimum stock, prices (7.16). Call after ``tobaccos``."""
+        """What Larder knows per tobacco as a product: minimum stock, prices (7.16)."""
+        self.tobaccos()
         out: dict[str, LarderInfo] = {}
         for tid, lines in self._lines.items() if self.larder_active() else ():
             # the same tobacco under two names: the line that says more counts
@@ -676,18 +724,22 @@ class HookahStore:
             return True
         return tobacco.stock_g is not None and tobacco.stock_g < self.low_g
 
-    def bookings_of(self, tobaccos: list[Tobacco] | None = None) -> tuple[list[Booking], dict[tuple[str, str], str]]:
+    def bookings_of(self) -> tuple[list[Booking], dict[tuple[str, str], str]]:
         """What was taken out of the chosen places, and which tobacco a product (name, brand) is."""
         if not self.larder_active() or self.larder is None or not self.larder.history:
             return [], {}
+        state = (self._state(), self.larder.history_fetched, len(self.larder.history))
+        return self._remember("bookings", state, self._read_bookings)
+
+    def _read_bookings(self) -> tuple[list[Booking], dict[tuple[str, str], str]]:
         found = in_places(self.larder.history, self.selected_places())
         items = {(b.product, b.brand): b.item for b in found}
-        matched, _ = match_items(items.values(), self.tobaccos() if tobaccos is None else tobaccos, self.eans)
+        matched, _ = match_items(items.values(), self.tobaccos(), self.eans)
         return found, {(i.product, i.brand): tid for tid, lines in matched.items() for i in lines}
 
     def lasts(self, tobaccos: list[Tobacco], now: datetime) -> dict[str, int]:
         """For how many days the stock lasts: from the grams taken out, else what Larder says."""
-        bookings, tobacco_of = self.bookings_of(tobaccos)
+        bookings, tobacco_of = self.bookings_of()
         by_id: dict[str, list[Booking]] = {}
         for b in bookings:
             if tid := tobacco_of.get((b.product, b.brand)):
@@ -719,17 +771,17 @@ class HookahStore:
     def set_low(self, grams: float) -> None:
         """From which amount on a tobacco counts as almost empty."""
         self.low_g = round(float(grams), 1)
-        self._save()
+        self._save(shelf=False)
 
     def set_pack(self, grams: float) -> None:
         """How much a full pack holds when neither Larder nor the user says it."""
         self.pack_g = round(float(grams), 1)
-        self._save()
+        self._save(shelf=False)
 
     def set_daily(self, daily: dict[str, Any]) -> None:
         """Remember the mix of the day (quietly: the sensors are just being worked out)."""
         self.daily = daily
-        self._save(notify=False)
+        self._save(notify=False, shelf=False)
 
     def set_source(self, use_larder: bool | None = None, areas: list[str] | None = None) -> None:
         """Choose where the shelf comes from and which Larder areas count."""
@@ -803,7 +855,7 @@ class HookahStore:
         now = dt_util.utcnow()
         booking = {"id": f"{int(now.timestamp() * 1000):x}", "ts": now.isoformat(), "key": key, "items": items}
         self.bookings = self._clean_bookings([*self.bookings, booking])
-        self._save()
+        self._save(shelf=False)
         return booking
 
     def drop_undone(self, undo_ids: set[str]) -> None:
@@ -825,7 +877,7 @@ class HookahStore:
                         e["booked"]["undone"] = "part" if items else "all"
         if kept != self.bookings:
             self.bookings = kept
-            self._save()
+            self._save(shelf=False)
 
     def bookings_json(self) -> list[dict[str, Any]]:
         """The deductions that can still be undone, newest first (empty if Larder cannot undo)."""
@@ -899,16 +951,19 @@ class HookahStore:
         if kind not in EVENT_KINDS or not ids:
             return
         names = labels or {}
-        base = self._base_items()
         now = dt_util.utcnow().isoformat(timespec="seconds")
         for tobacco_id_ in ids:
-            tobacco = base.get(tobacco_id_)
-            label = names.get(tobacco_id_) or (
-                f"{tobacco.brand} {tobacco.name}".strip() if tobacco is not None else tobacco_id_
-            )
+            label = names.get(tobacco_id_) or self._name_of(tobacco_id_)
             self.events.append({"ts": now, "kind": kind, "id": tobacco_id_, "label": label[:80]})
         self.events = self._trim_events(self.events)
-        self._save()
+        self._save(shelf=False)
+
+    def _name_of(self, tobacco_id_: str) -> str:
+        """Brand and name of a tobacco of the dataset or an own one, else its id."""
+        if (own := self.custom.get(tobacco_id_)) is not None:
+            return f"{own['brand']} {own['name']}".strip()
+        known = self._catalog.get(tobacco_id_)
+        return f"{known.brand} {known.name}".strip() if known is not None else tobacco_id_
 
     def events_for(self, tobacco_id_: str | None = None, limit: int = 200) -> list[dict[str, str]]:
         """The newest events first, for one tobacco or for all."""
@@ -923,7 +978,7 @@ class HookahStore:
         current = {t.id for t in tobaccos if t.available}
         if self.stock_seen is None:  # first look: nothing is "new" yet
             self.stock_seen = current
-            self._save()
+            self._save(shelf=False)
             return
         if not current and len(self.stock_seen) > 1:
             return  # everything gone at once: Larder is starting or reloading, not a real change
@@ -933,9 +988,8 @@ class HookahStore:
         # "put away" already says it
         self.log_event("stock_in", [i for i in came if not self.logged_lately(("put_away",), i, 60)], labels)
         self.log_event("stock_out", went, labels)
-        if not (came or went):
-            return
-        self._save()
+        if came or went:
+            self._save(shelf=False)
 
     def is_custom(self, tobacco_id_: str) -> bool:
         """True for tobaccos the user added (not part of the dataset)."""
@@ -1076,7 +1130,7 @@ class HookahStore:
         self.recent = [r for r in self.recent if mix_key(r) != key]
         self.recent.insert(0, list(ids))
         del self.recent[MAX_RECENT:]
-        self._save()
+        self._save(shelf=False)
 
     def save_mix(
         self,
@@ -1125,7 +1179,7 @@ class HookahStore:
         if note is not None:
             entry["note"] = str(note).strip()[:MAX_NOTE]
         self._prune_mixes()
-        self._save()
+        self._save(shelf=False)
         return entry
 
     @staticmethod
@@ -1139,7 +1193,7 @@ class HookahStore:
         """A deduction that got no diary entry is a session as well."""
         if (entry := self.mixes.get(key)) is not None:
             self._smoked(entry)
-            self._save()
+            self._save(shelf=False)
 
     def smoked_counts(self) -> dict[str, int]:
         """How often each saved mix was smoked: counted here or found in Larder's history, whatever is more."""
@@ -1165,7 +1219,7 @@ class HookahStore:
             try:
                 grams = round(float(item.get("grams")), 1)
                 count = int(item.get("count") or 1)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             name = " ".join(str(item.get("name") or "").split())[:MAX_HEAD_NAME]
             if not name or not 0 < grams <= 200:
@@ -1212,7 +1266,7 @@ class HookahStore:
             for h in self.heads:
                 h["default"] = h["id"] == entry["id"]
         self.heads = self._clean_heads(self.heads)
-        self._save()
+        self._save(shelf=False)
         return next(h for h in self.heads if h["id"] == entry["id"])
 
     def delete_head(self, head_id: str) -> bool:
@@ -1221,7 +1275,7 @@ class HookahStore:
         if len(kept) == len(self.heads):
             return False
         self.heads = self._clean_heads(kept)
-        self._save()
+        self._save(shelf=False)
         return True
 
     @staticmethod
@@ -1233,18 +1287,18 @@ class HookahStore:
             if not isinstance(step, dict):
                 continue
             minutes, deg = step.get("minutes"), step.get("deg")
-            if isinstance(minutes, int | float) and not isinstance(minutes, bool) or isinstance(deg, int | float):
+            if _number(minutes) or _number(deg):
                 steps.append(
                     {
-                        "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
-                        "deg": max(50, min(500, int(deg))) if isinstance(deg, int | float) else None,
+                        "minutes": max(0, min(600, int(minutes))) if _number(minutes) else None,
+                        "deg": max(50, min(500, int(deg))) if _number(deg) else None,
                     }
                 )
         minutes = raw.get("minutes")
         phase: dict[str, Any] = {
             "coals": " ".join(str(raw.get("coals") or "").split())[:MAX_DIARY_TEXT],
             "layout": " ".join(str(raw.get("layout") or "").split())[:MAX_DIARY_TEXT],
-            "minutes": max(0, min(600, int(minutes))) if isinstance(minutes, int | float) else None,
+            "minutes": max(0, min(600, int(minutes))) if _number(minutes) else None,
             "steps": steps[:MAX_STEPS],
         }
         return phase
@@ -1362,7 +1416,7 @@ class HookahStore:
         entry["suggested"] = False
         entry["diary"] = (diary + [new])[-MAX_DIARY:]
         entry["ts"] = now
-        self._save()
+        self._save(shelf=False)
         return entry
 
     def _just_booked(self, key: str, diary: list[dict[str, Any]]) -> bool:
@@ -1379,7 +1433,7 @@ class HookahStore:
         gone = [e for e in entry.get("diary", []) if e["ts"] == ts]
         entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
         self._smoked(entry, -sum(1 for e in gone if not e["booked"]))
-        self._save()
+        self._save(shelf=False)
         return entry
 
     @staticmethod
@@ -1394,7 +1448,7 @@ class HookahStore:
                 clean["opened"] = opened
             for field, top in (("price", 10000.0), ("pack_g", 5000.0)):
                 value = e.get(field)
-                if isinstance(value, int | float) and not isinstance(value, bool) and 0 < value <= top:
+                if _number(value) and 0 < value <= top:
                     clean[field] = round(float(value), 2)
             if clean:
                 out[str(tid)] = clean
@@ -1421,7 +1475,7 @@ class HookahStore:
         if key not in self.mixes:
             return False
         self._drop_mix(key)
-        self._save()
+        self._save(shelf=False)
         return True
 
     def _drop_mix(self, key: str) -> None:
@@ -1457,20 +1511,18 @@ class HookahStore:
         entry["total_g"] = round(float(total_g), 1) if total_g else source["total_g"]
         entry["name"] = " ".join(name.split())[:MAX_NAME]
         self.mixes[entry_key(entry)] = entry
-        self._save()
+        self._save(shelf=False)
         return entry
 
     def _prune_mixes(self) -> None:
-        extra = len(self.mixes) - MAX_MIXES
-        if extra <= 0:
-            return
-        droppable = [
-            m
-            for m in reversed(self.history())
-            if not m["favorite"] and not m["rating"] and not m.get("name") and not m.get("note") and not m.get("diary")
-        ]
-        droppable.sort(key=lambda m: not m["suggested"])  # suggestions go first
-        for entry in droppable[:extra]:
+        """Keep the list within its limits. The newest suggestion always stays: it is in the mixer right now."""
+        oldest = list(reversed(self.history()))
+        suggested = [m for m in oldest if m["suggested"]][:-1]
+        for entry in suggested[: max(0, len(self.mixes) - MAX_MIXES)]:
+            self._drop_mix(entry_key(entry))
+        plain = [m for m in oldest if not (m["suggested"] or m["count"] or m["favorite"] or m["rating"])]
+        plain = [m for m in plain if not (m["name"] or m["note"] or m["diary"] or m["variant"] or m["of"])]
+        for entry in plain[: max(0, len(self.mixes) - MAX_KEPT)]:
             self._drop_mix(entry_key(entry))
 
     def ratings(self) -> list[tuple[list[str], int]]:

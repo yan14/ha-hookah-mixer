@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from .model import Reason, Tobacco
+from .model import MixScore, Reason, Tobacco
 from .pairing import mix_score
 from .taste import Ratings, taste_bonus
 
@@ -21,6 +21,12 @@ class Suggestion:
     score: float
     reasons: tuple[Reason, ...]
     warnings: tuple[str, ...]
+
+
+def reasons_for(tobacco_id: str, result: MixScore) -> tuple[Reason, ...]:
+    """Why a tobacco goes with the others of a mix: the reasons of its best pairs."""
+    pairs = sorted((p for p in result.pairs if tobacco_id in (p.a_id, p.b_id)), key=lambda p: -p.score)
+    return tuple(dict.fromkeys(r for p in pairs for r in p.reasons))[:3]
 
 
 def suggest(
@@ -49,14 +55,7 @@ def suggest(
         result = mix_score([*selected, candidate])
         if result.total < min_score:
             continue
-        own_pairs = [p for p in result.pairs if candidate.id in (p.a_id, p.b_id)]
-        own_pairs.sort(key=lambda p: -p.score)
-        reasons: list[Reason] = []
-        for pair in own_pairs:
-            for reason in pair.reasons:
-                if reason not in reasons:
-                    reasons.append(reason)
-        ranked.append(Suggestion(candidate, result.total, tuple(reasons[:3]), result.warnings))
+        ranked.append(Suggestion(candidate, result.total, reasons_for(candidate.id, result), result.warnings))
 
     chosen_list = [t.id for t in selected]
     ranked.sort(

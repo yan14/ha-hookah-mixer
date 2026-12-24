@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from functools import lru_cache
+from math import isfinite
 import re
 from typing import Any
 
@@ -184,8 +185,8 @@ class LarderItem:
 
 
 def number(value: Any) -> float | None:
-    """A number, or ``None`` for anything else."""
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    """A finite number, or ``None`` for anything else."""
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) else None
 
 
 def _prices(raw: Any) -> tuple[LarderPrice, ...]:
@@ -307,12 +308,12 @@ def parse_stock(response: Any) -> list[LarderItem]:
         for area in line.get("areas") or ():
             if not isinstance(area, Mapping) or not area.get("area_id"):
                 continue
-            packs = area.get("packs")
+            packs = number(area.get("packs"))
             areas.append(
                 LarderArea(
                     area_id=str(area["area_id"]),
                     name=str(area.get("name") or area["area_id"]),
-                    packs=int(packs) if isinstance(packs, (int, float)) else 0,
+                    packs=int(packs) if packs is not None else 0,
                     grams=number(area.get("grams")),
                     compartments=tuple(
                         dict.fromkeys(

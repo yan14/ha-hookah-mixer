@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .model import Reason, Tobacco
 from .pairing import mix_score
-from .suggest import DEFAULT_MIN_SCORE, TASTE_NUDGE
+from .suggest import DEFAULT_MIN_SCORE, TASTE_NUDGE, reasons_for
 from .taste import Ratings, taste_bonus
 
 MIN_SIMILARITY = 0.15
@@ -81,13 +81,8 @@ def substitutes(
         result = mix_score([*others, candidate])
         if result.total < min_score:
             continue
-        reasons: list[Reason] = []
-        for pair in sorted((p for p in result.pairs if candidate.id in (p.a_id, p.b_id)), key=lambda p: -p.score):
-            for reason in pair.reasons:
-                if reason not in reasons:
-                    reasons.append(reason)
         rank = result.total + SIMILARITY_WEIGHT * sim + TASTE_NUDGE * taste_bonus(candidate.id, kept_ids, ratings)
         rank += (bonus or {}).get(candidate.id, 0.0)
-        ranked.append((rank, Substitute(candidate, result.total, sim, tuple(reasons[:3]))))
+        ranked.append((rank, Substitute(candidate, result.total, sim, reasons_for(candidate.id, result))))
     ranked.sort(key=lambda item: (-item[0], not item[1].tobacco.is_allrounder, item[1].tobacco.sort_key))
     return [sub for _, sub in ranked[:limit]]

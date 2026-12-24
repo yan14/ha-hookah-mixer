@@ -29,6 +29,7 @@ from .engine import (
 from .store import HookahStore
 
 DEFAULT_TOTAL_G = 20.0
+MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
 
 
 def label(tobacco: Tobacco) -> str:
@@ -108,15 +109,26 @@ def make_mix(
         if made is not None:
             used, mix = made
     else:
-        if start is None and shelf:
-            start = rng.choices(shelf, weights=[boost.get(t.id, 1.0) for t in shelf])[0]
-        if start is not None:
-            mix = mix_and_match(
-                start, shelf, size=size, rng=rng, recent=store.recent, ratings=store.ratings(), boost=boost
-            )
+        # a random start may go with nothing (no flavours known yet): then another one gets its turn
+        starts = [start] if start is not None else _draw(shelf, boost, rng)
+        ratings = store.ratings()
+        for first in starts:
+            mix = mix_and_match(first, shelf, size=size, rng=rng, recent=store.recent, ratings=ratings, boost=boost)
+            if mix is not None:
+                break
     if mix is not None:
         store.add_recent([t.id for t in mix.tobaccos])
     return mix, used
+
+
+def _draw(shelf: list[Tobacco], boost: dict[str, float], rng: random.Random) -> list[Tobacco]:
+    """A few tobaccos to start with, drawn by weight; those without known flavours come last."""
+    pool, out = list(shelf), []
+    while pool and len(out) < MAX_STARTS:
+        known = [t for t in pool if t.notes] or pool
+        out.append(rng.choices(known, weights=[boost.get(t.id, 1.0) for t in known])[0])
+        pool.remove(out[-1])
+    return out
 
 
 def _days(day: str, today: date) -> int | None:

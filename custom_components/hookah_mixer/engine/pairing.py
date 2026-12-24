@@ -6,6 +6,7 @@ affinities (sweet with tart, creamy with warm spice, cooling lifts fruit …).
 
 from __future__ import annotations
 
+from functools import lru_cache
 from itertools import combinations
 
 from .model import MixScore, PairResult, Reason, Tobacco
@@ -207,6 +208,7 @@ def _reason_code(score: float, families: frozenset[str]) -> str:
     return "weak"
 
 
+@lru_cache(maxsize=32768)
 def note_pair(a: str, b: str) -> tuple[float, str]:
     """Score and reason code for two canonical notes."""
     override = NOTE_OVERRIDES.get(frozenset((a, b)))

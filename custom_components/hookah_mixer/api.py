@@ -9,6 +9,7 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.loader import async_get_integration
@@ -78,7 +79,10 @@ MAX_SELECTION = 6
 
 
 def _store(hass: HomeAssistant) -> HookahStore:
-    return hass.data[DOMAIN]
+    store = hass.data.get(DOMAIN)
+    if store is None:  # a dashboard that is still open after the integration was removed or while it reloads
+        raise HomeAssistantError("Mixmaker is not loaded")
+    return store
 
 
 def _pick(store: HookahStore, ids: list[str]) -> list[Tobacco] | None:
@@ -134,9 +138,14 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
     }
 
 
+def _entry_json(entry: dict[str, Any]) -> dict[str, Any]:
+    """A saved mix with its key."""
+    return {"key": entry_key(entry), **entry}
+
+
 def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
     counts = store.smoked_counts()
-    return [{"key": key, **m, "count": counts[key]} for m in store.history() for key in [entry_key(m)]]
+    return [{**m, "count": counts[m["key"]]} for m in map(_entry_json, store.history())]
 
 
 def _taste_json(store: HookahStore) -> dict[str, Any]:
@@ -195,6 +204,7 @@ def async_register(hass: HomeAssistant) -> None:
     """Register all commands."""
     for handler in (
         ws_state,
+        ws_mixes,
         ws_set_owned,
         ws_save,
         ws_delete,
@@ -285,6 +295,23 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "avoid": store.avoid,
             "guests": store.guests,
             "bag": store.bag,
+        },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mixes"})
+@websocket_api.require_admin
+@callback
+def ws_mixes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Only what changes when a mix is saved, rated or written about; Larder is not asked."""
+    store = _store(hass)
+    connection.send_result(
+        msg["id"],
+        {
+            "mixes": _mixes_json(store),
+            "taste": _taste_json(store),
+            "diary_hints": store.diary_hints(),
+            "bookings": store.bookings_json(),
         },
     )
 
@@ -598,6 +625,11 @@ async def ws_used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnec
 
     Only on an explicit click in the panel. Larder decides about its shopping list itself (per product).
     """
+    async with _store(hass).busy:  # one booking after the other, also from two open dashboards
+        await _used_up(hass, connection, msg)
+
+
+async def _used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     store = _store(hass)
     await async_refresh(hass, store)
     tobacco_id = msg["tobacco_id"]
@@ -719,6 +751,11 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
     The tobaccos are taken one after the other, so the answer says for every one what really happened. With
     ``strict`` (7.16) it is all or nothing: if one is short, what was booked before is taken back.
     """
+    async with _store(hass).busy:  # one booking after the other, also from two open dashboards
+        await _take_grams(hass, connection, msg)
+
+
+async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     store = _store(hass)
     await async_refresh(hass, store)
     ids = [i["tobacco_id"] for i in msg["items"]]
@@ -786,6 +823,11 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
 @websocket_api.async_response
 async def ws_undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Take the deduction of a mix back in Larder (7.16); says per tobacco if Larder refused."""
+    async with _store(hass).busy:  # one booking after the other, also from two open dashboards
+        await _undo_take(hass, connection, msg)
+
+
+async def _undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     store = _store(hass)
     await async_refresh(hass, store)
     booking = next((b for b in store.bookings if b["id"] == msg["booking"]), None)
@@ -881,7 +923,7 @@ def ws_mix_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         key=msg.get("key"),
         suggested=msg.get("suggested", False),
     )
-    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}, "taste": _taste_json(store)})
+    connection.send_result(msg["id"], {"mix": _entry_json(entry), "taste": _taste_json(store)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/mix_delete", vol.Required("key"): str})
@@ -922,7 +964,7 @@ def ws_mix_variant(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     except ValueError as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
-    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}})
+    connection.send_result(msg["id"], {"mix": _entry_json(entry)})
 
 
 # ---- unwanted flavours and guests ----
@@ -1399,7 +1441,7 @@ def ws_mix_import(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         name=preview["name"] or "Imported mix",
         note=preview["note"],
     )
-    connection.send_result(msg["id"], {"mix": {"key": entry_key(entry), **entry}, "added": preview["unknown"]})
+    connection.send_result(msg["id"], {"mix": _entry_json(entry), "added": preview["unknown"]})
 
 
 @websocket_api.websocket_command(
@@ -1477,7 +1519,7 @@ def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if entry is None:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Empty entry")
         return
-    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}, "hints": store.diary_hints()})
+    connection.send_result(msg["id"], {"mix": _entry_json(entry), "hints": store.diary_hints()})
 
 
 @websocket_api.websocket_command(
@@ -1491,4 +1533,4 @@ def ws_diary_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     if entry is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
         return
-    connection.send_result(msg["id"], {"mix": {"key": msg["key"], **entry}})
+    connection.send_result(msg["id"], {"mix": _entry_json(entry)})

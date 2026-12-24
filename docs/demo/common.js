@@ -10,8 +10,8 @@ export function followDark(changed) {
   set();
 }
 // remembered for this tab only, so the two pages do not ask twice
-export const isAdult = () => { try { return sessionStorage.getItem("mixmaker_adult") === "1"; } catch (err) { return false; } };
-export const rememberAdult = () => { try { sessionStorage.setItem("mixmaker_adult", "1"); } catch (err) { /* then it asks again */ } };
+export const isAdult = () => { try { return sessionStorage.getItem("mixmaker_adult") === "1"; } catch { return false; } };
+export const rememberAdult = () => { try { sessionStorage.setItem("mixmaker_adult", "1"); } catch { /* then it asks again */ } };
 
 export const AGE = {
   de: { question: "Bist du 18 oder älter?", yes: "Ja", no: "Nein", stopped: "Diese Seite ist nur für Erwachsene.", harm: "Rauchen schadet deiner Gesundheit. Hier wird nichts verkauft und nicht für Tabak geworben." },
