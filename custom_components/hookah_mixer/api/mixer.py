@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -10,9 +11,9 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import DOMAIN
-from ..engine import build_mix, split_grams, stock_shortages, substitutes, suggest
+from ..engine import BALANCE_LIMIT, balance, build_mix, split_grams, stock_shortages, substitutes, suggest
 from ..larder_source import async_refresh
-from ..mixing import make_mix, use_up_reasons, wishes_for
+from ..mixing import WEAK_SCORE, make_mix, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
 from .common import _WISH_LIST, _WISHES, MAX_SELECTION, _mix_json, _mix_result, _pick, _reasons_json, _store
 
@@ -69,6 +70,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Optional("start"): str,
         vol.Optional("keep", default=list): vol.All([str], vol.Length(max=MAX_SELECTION)),
         vol.Optional("lead", default=True): bool,
+        vol.Optional("held", default=dict): {str: vol.All(vol.Coerce(float), vol.Range(min=0, max=100))},
         vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=MAX_SELECTION)),
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
         vol.Optional("use_up", default=False): bool,
@@ -89,21 +91,31 @@ async def ws_mix_and_match(
     """
     store = _store(hass)
     await async_refresh(hass, store)
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
+    draw = partial(
+        make_mix,
+        store,
+        start_id=msg.get("start"),
+        keep=msg["keep"],
+        lead=msg["lead"],
+        size=msg["size"],
+        template=msg.get("template"),
+        use_up=msg["use_up"],
+        wishes=wishes,
+        held=msg["held"],
+    )
     try:
-        mix, used = make_mix(
-            store,
-            start_id=msg.get("start"),
-            keep=msg["keep"],
-            lead=msg["lead"],
-            size=msg["size"],
-            template=msg.get("template"),
-            use_up=msg["use_up"],
-            wishes=wishes_for(store, msg["without"], msg["guests"], msg["wanted"]),
-        )
+        mix, used = draw()
+        weak = mix is None
+        if weak:  # better a so-so mix that says so than none at all
+            mix, used = draw(min_score=WEAK_SCORE)
     except LookupError as err:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
         return
     result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
+    if weak:
+        result["weak"] = mix is not None
+        result["left"] = sum(1 for t in wishes.pool([t for t in store.tobaccos() if t.available]) if t.notes)
     if msg.get("template") is not None:
         result["template"] = used
     if msg["use_up"] and mix is not None:
@@ -145,7 +157,17 @@ async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
     short = [{"id": t.id, "missing_g": missing} for t, missing in stock_shortages(chosen, grams)]
-    connection.send_result(msg["id"], {"grams": list(grams), "shares": shares, "short": short})
+    # whether it is too sweet or too sharp depends on the shares that are set, the score does not
+    value, taste = balance(chosen, shares)
+    connection.send_result(
+        msg["id"],
+        {
+            "grams": list(grams),
+            "shares": shares,
+            "short": short,
+            "taste": taste if value < BALANCE_LIMIT else None,
+        },
+    )
 
 
 # ---- unwanted flavours and guests ----

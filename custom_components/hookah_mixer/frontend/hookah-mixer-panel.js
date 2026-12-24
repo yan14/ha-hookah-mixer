@@ -23,7 +23,7 @@ import { ShoppingPart } from "./panel/shopping.js";
 import { StatisticsPart } from "./panel/statistics.js";
 import { StockPart } from "./panel/stock.js";
 import { TemplatesPart } from "./panel/templates.js";
-import { WishesPart } from "./panel/wishes.js";
+import { FRUIT, WishesPart } from "./panel/wishes.js";
 
 const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
@@ -211,7 +211,7 @@ class HookahMixerPanel extends Parts {
         });
         if (late()) return;
         s.grams = g.grams;
-        s.short = g.short || [];
+        s.short = g.short || []; s.taste = g.taste || "";
       } catch { if (late()) return; s.grams = null; s.short = []; }
     }
     if (render) this._render();
@@ -277,6 +277,9 @@ class HookahMixerPanel extends Parts {
     else if (a === "stepAdd") { const d = (s.dd[el.dataset.k] ||= this._diaryDraft()); ((d[el.dataset.p] ||= {}).steps ||= [{}]).push({}); this._render(); }
     else if (a === "stepDel") { const d = s.dd[el.dataset.k]; if (d && d[el.dataset.p]?.steps) { d[el.dataset.p].steps.splice(Number(el.dataset.i), 1); this._render(); } }
     else if (a === "diaryAdd") this._diaryAdd(el.dataset.k);
+    else if (a === "diaryEdit") this._diaryEdit(el.dataset.k, el.dataset.ts);
+    else if (a === "diaryStop") { s.dd[el.dataset.k] = this._diaryDraft(); s.dBad = ""; this._render(); }
+    else if (a === "whyToggle") { s.whyOpen = !s.whyOpen; this._render(); }
     else if (a === "diaryDel") this._diaryDel(el.dataset.k, el.dataset.ts);
     else if (a === "statsRange") { s.statsRange = el.dataset.v; this._loadStats(); }
     else if (a === "slAdd") this._shopAdd(id);
@@ -289,7 +292,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "tplCancel") { s.td = null; s.tplMsg = ""; this._render(); }
     else if (a === "tplAdd") { s.td.slots.push({ role: "partner", families: [], optional: false }); this._render(); }
     else if (a === "tplSlotDel") { s.td.slots.splice(Number(el.dataset.i), 1); this._render(); }
-    else if (a === "tplFam") { const f = s.td.slots[Number(el.dataset.i)].families, v = el.dataset.v; if (f.includes(v)) f.splice(f.indexOf(v), 1); else f.push(v); s.tplMsg = ""; this._render(); }
+    else if (a === "tplFam") { const slot = s.td.slots[Number(el.dataset.i)], f = slot.families, v = el.dataset.v; if (v === "fruit") slot.families = this._allFruit(f) ? f.filter((x) => !FRUIT.includes(x)) : [...new Set([...f, ...FRUIT])]; else if (f.includes(v)) f.splice(f.indexOf(v), 1); else f.push(v); s.tplMsg = ""; this._render(); }
     else if (a === "tplFromMix") this._tplFromMix();
     else if (a === "bkSave") this._bkSave();
     else if (a === "bkPick") this.shadowRoot.getElementById("bkfile")?.click();

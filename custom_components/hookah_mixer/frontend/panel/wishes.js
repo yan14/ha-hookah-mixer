@@ -2,7 +2,7 @@
 import { esc } from "./common.js";
 
 // the families that count as fruit, as in the engine (taxonomy.py)
-const FRUIT = ["citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"];
+export const FRUIT = ["citrus", "berry", "stone_fruit", "tropical", "orchard", "melon", "grape"];
 
 export const WishesPart = (Base) => class extends Base {
   // ---- wishes: what must not be in the mix, and who is there ----
@@ -14,7 +14,7 @@ export const WishesPart = (Base) => class extends Base {
   _here() { return (this._s.data?.guests || []).filter((g) => this._s.today.guests.includes(g.id)); }
   _wishes() { const s = this._s; return { without: s.today.without, wanted: s.today.wanted, guests: this._here().map((g) => g.id) }; }
   // nothing found: name the wishes that count right now
-  _noMatchText() {
+  _noMatchText(left) {
     const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
     const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
     now.push(...this._here().map((g) => g.name), ...(tpl ? [tpl] : []));
@@ -22,7 +22,7 @@ export const WishesPart = (Base) => class extends Base {
     if (places.length) now.push(t.onlyAt.replace("{x}", places.join(", ")));
     if (here < 2) return (places.length ? t.fewThere.replace("{x}", places.join(", ")) : t.fewHere).replace("{n}", here);
     const kept = this._locks(), fixed = kept.length ? ` ${(kept.length > 1 ? t.matchFixedN : t.matchFixed).replace("{x}", kept.map((id) => this._label(id)).join(", "))}` : "";
-    return now.length ? `${s.size > 2 && !tpl ? t.matchNoneW : t.matchNoneTwo} ${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
+    return now.length ? `${s.size > 2 && !tpl ? t.matchNoneW : t.matchNoneTwo} ${left == null ? "" : `${left === 1 ? t.matchLeft1 : t.matchLeft.replace("{n}", left)} `}${t.matchNow} ${now.join(", ")}.${fixed}` : t.matchNone + fixed;
   }
   // the names of the places that count, when it is not all of them
   _places() {

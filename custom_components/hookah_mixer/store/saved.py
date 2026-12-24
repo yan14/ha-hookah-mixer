@@ -218,7 +218,15 @@ class SavedData:
                 if isinstance(i, dict) and i.get("id") and i.get("undo_id")
             ]
             if items and b.get("id"):
-                out.append({"id": str(b["id"]), "ts": str(b["ts"]), "key": str(b.get("key") or ""), "items": items})
+                out.append(
+                    {
+                        "id": str(b["id"]),
+                        "ts": str(b["ts"]),
+                        "key": str(b.get("key") or ""),
+                        "items": items,
+                        "fresh": bool(b.get("fresh")),
+                    }
+                )
         return out[-MAX_BOOKINGS:]
 
     @staticmethod

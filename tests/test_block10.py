@@ -211,6 +211,7 @@ async def test_diary_entry_with_the_deduction(hass, hass_ws_client, ready) -> No
 async def test_undo_in_larder_marks_the_entry(hass, hass_ws_client, ready) -> None:  # noqa: F811
     larder = Larder716(hass, stock())
     client = await hass_ws_client(hass)
+    await call(client, "mix_save", ids=[SMASH, NANA], name="Mine")  # one that only the deduction made would go back
     await call(client, "take_grams", items=items(), diary=True)
     larder.fire("undo", "smash", undo_id="u1")
     larder.fire("undo", "nana", undo_id="u2")

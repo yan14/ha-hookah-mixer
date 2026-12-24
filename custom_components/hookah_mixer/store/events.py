@@ -14,13 +14,22 @@ from .common import EVENT_KINDS
 class EventStore:
     """History and deductions."""
 
-    def add_booking(self, key: str, items: list[dict[str, Any]]) -> dict[str, Any] | None:
-        """Remember what a deduction booked; only what Larder can take back is worth it."""
+    def add_booking(self, key: str, items: list[dict[str, Any]], fresh: bool = False) -> dict[str, Any] | None:
+        """Remember what a deduction booked; only what Larder can take back is worth it.
+
+        ``fresh``: only the deduction made it a mix of "My mixes".
+        """
         items = [i for i in items if i.get("undo_id")]
         if not items:
             return None
         now = dt_util.utcnow()
-        booking = {"id": f"{int(now.timestamp() * 1000):x}", "ts": now.isoformat(), "key": key, "items": items}
+        booking = {
+            "id": f"{int(now.timestamp() * 1000):x}",
+            "ts": now.isoformat(),
+            "key": key,
+            "items": items,
+            "fresh": fresh,
+        }
         self.bookings = self._clean_bookings([*self.bookings, booking])
         self._save(shelf=False)
         return booking
@@ -42,9 +51,22 @@ class EventStore:
                 for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):
                     if e["booked"] and e["booked"]["id"] == b["id"]:
                         e["booked"]["undone"] = "part" if items else "all"
+            if not items and b["fresh"]:
+                self._back_to_suggested(b)
         if kept != self.bookings:
             self.bookings = kept
             self._save(shelf=False)
+
+    def _back_to_suggested(self, booking: dict[str, Any]) -> None:
+        """The deduction was all that made it a saved mix: without it, it is a suggestion again."""
+        mix = self.mixes.get(booking["key"])
+        if mix is None or mix["count"] or any(mix[f] for f in ("rating", "favorite", "name", "note", "of")):
+            return
+        rest = [
+            e for e in mix["diary"] if not (e["booked"] and e["booked"]["id"] == booking["id"] and self._entry_empty(e))
+        ]
+        if not rest and not any(m["of"] == booking["key"] for m in self.mixes.values()):
+            mix.update(diary=[], suggested=True, mixed_ts="")
 
     def bookings_json(self) -> list[dict[str, Any]]:
         """The deductions that can still be undone, newest first (empty if Larder cannot undo)."""

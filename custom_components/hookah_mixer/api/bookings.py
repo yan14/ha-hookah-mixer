@@ -169,6 +169,7 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     strict = msg["strict"] and store.larder_can("strict") and store.larder_can("undo")
     key, context = _key_for(store, msg.get("key"), ids), connection.context(msg)
     saved = store.mixes.get(key)
+    saved_as_suggestion = saved is not None and saved["suggested"]  # asked now: the deduction changes it
     by_id = {t.id: label(t) for t in store.tobaccos()}
     note = f"Mix: {(saved or {}).get('name') or ' + '.join(by_id[i] for i in ids)}"[:200]
     results: list[dict[str, Any]] = []
@@ -203,7 +204,7 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
                 result.update(taken=0, short=0)
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
-    booking = store.add_booking(key, booked)
+    booking = store.add_booking(key, booked, fresh=saved is None or saved_as_suggestion)
     noted = msg["diary"] and _note_booking(store, key, msg["items"], booked, booking["id"] if booking else "")
     if not noted and any(b["grams"] > 0 for b in booked):
         store.count_booking(key)

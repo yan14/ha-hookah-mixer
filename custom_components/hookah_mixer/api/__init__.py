@@ -22,6 +22,7 @@ from .mixer import ws_grams, ws_mix_and_match, ws_set_avoid, ws_set_view, ws_sub
 from .mixes import (
     ws_diary_add,
     ws_diary_delete,
+    ws_diary_edit,
     ws_events,
     ws_mix_delete,
     ws_mix_save,
@@ -101,6 +102,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_backup_preview,
         ws_backup_restore,
         ws_diary_delete,
+        ws_diary_edit,
         ws_stats,
         ws_mix_share,
         ws_mix_decode,

@@ -23,3 +23,21 @@ def now() -> datetime:
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def as_utc(value: datetime) -> datetime:
+    """The same moment in UTC."""
+    return value.astimezone(UTC)
+
+
+def as_local(value: datetime) -> datetime:
+    """The same moment in the time zone of the visitor."""
+    return value.astimezone(get_default_time_zone())
+
+
+def parse_datetime(value: str) -> datetime | None:
+    """An ISO time, or nothing."""
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None

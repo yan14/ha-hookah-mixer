@@ -18,7 +18,18 @@ export const DiaryPart = (Base) => class extends Base {
     let last = null;
     for (const m of this._s.data.mixes || []) for (const e of m.diary || []) if (!last || e.ts > last.ts) last = e;
     const su = last?.setup || {};
-    return { device: su.device || "", head: su.head || "", head_desc: su.head_desc || "", st: {}, sm: {}, result: "" };
+    return { device: su.device || "", head: su.head || "", head_desc: su.head_desc || "", st: {}, sm: {}, result: "", day: this._today() };
+  }
+  _today() { return new Date().toLocaleDateString("sv-SE"); }
+
+  // an entry back into the form
+  _diaryEdit(key, ts) {
+    const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key), e = m?.diary?.find((x) => x.ts === ts);
+    if (!e) return;
+    s.dd[key] = { ...e.setup, st: JSON.parse(JSON.stringify(e.start || {})), sm: JSON.parse(JSON.stringify(e.smoke || {})), result: e.result || "", day: new Date(ts).toLocaleDateString("sv-SE"), edit: ts };
+    s.dDone = "";
+    this._render();
+    this.shadowRoot.getElementById("dform")?.scrollIntoView({ block: "start" });
   }
 
   _phaseText(ph) {
@@ -69,16 +80,18 @@ export const DiaryPart = (Base) => class extends Base {
     const rows = [...list].reverse().map((e) => {
       const lines = [...this._diaryLines(e), this._bookedText(e.booked)].filter(Boolean);
       return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span><br>${lines.map(esc).join("<br>")}</span>
+        <button class="btn sec" data-a="diaryEdit" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dEdit)}" aria-label="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
         <button class="btn sec" data-a="diaryDel" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dDel)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`;
     }).join("");
-    return `<div class="why" style="margin-top:6px"><div class="row" style="margin:0 0 4px">${toggle}</div>
-      ${this._fillsBooked(m) ? `<p class="muted" style="margin:0 0 6px">${esc(t.dFill)}</p>` : ""}<b>${esc(t.dSetup)}</b>
+    return `<div class="why" id="dform" style="margin-top:6px"><div class="row" style="margin:0 0 4px">${toggle}</div>
+      ${d.edit ? `<p class="muted" style="margin:0 0 6px"><b>${esc(t.dEditing)}</b></p>` : ""}<div class="row" style="margin:4px 0"><label class="muted">${esc(t.dDay)} <input type="date" max="${this._today()}" data-a="dfield" data-k="${esc(m.key)}" data-f="day" value="${esc(d.day || this._today())}"></label></div>
+      ${!d.edit && this._fillsBooked(m) ? `<p class="muted" style="margin:0 0 6px">${esc(t.dFill)}</p>` : ""}<b>${esc(t.dSetup)}</b>
       <div class="row" style="margin:4px 0"><span class="muted">${esc(t.dDevice)}</span>${chips("device", ["hmd", "chimney", "foil", "ehmd"], "dev_")}</div>
       <div class="row" style="margin:4px 0"><span class="muted">${esc(t.dHead)}</span>${chips("head", ["phunnel", "vortex", "multi", "xkah", "other"], "head_")}</div>
       <div class="row"><label class="muted" style="flex:1">${esc(t.dHeadDesc)} <input type="text" maxlength="80" list="dl-head" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="head_desc" value="${esc(d.head_desc || "")}"></label></div>
       <b>${esc(t.dStart)}</b>${this._phaseForm(m.key, d, "st", ehmd)}
       <b>${esc(t.dSmoke)}</b>${this._phaseForm(m.key, d, "sm", ehmd)}
-      <div class="row">${`<label class="muted" style="flex:1">${esc(t.dResult)} <input type="text" maxlength="200" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="result" value="${esc(d.result || "")}"></label>`}<button class="btn" data-a="diaryAdd" data-k="${esc(m.key)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.dAdd)}</button></div>${s.dDone === m.key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}
+      <div class="row">${`<label class="muted" style="flex:1">${esc(t.dResult)} <input type="text" maxlength="200" style="width:100%;box-sizing:border-box" data-a="dfield" data-k="${esc(m.key)}" data-f="result" value="${esc(d.result || "")}"></label>`}<button class="btn" data-a="diaryAdd" data-k="${esc(m.key)}"><ha-icon icon="${d.edit ? "mdi:check" : "mdi:plus"}"></ha-icon>${esc(d.edit ? t.save : t.dAdd)}</button>${d.edit ? `<button class="btn sec" data-a="diaryStop" data-k="${esc(m.key)}">${esc(t.cancel)}</button>` : ""}</div>${s.dBad === m.key ? `<div class="warn" role="status">${esc(t.dBadDay)}</div>` : ""}${s.dDone === m.key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}
       ${dl("dl-head", hints.head_desc)}${dl("dl-coals", hints.coals)}${dl("dl-layout", hints.layout)}
       ${rows || `<p class="muted" style="margin:4px 0 0">${esc(t.dEmpty)}</p>`}</div>`;
   }
@@ -99,11 +112,18 @@ export const DiaryPart = (Base) => class extends Base {
     const s = this._s, d = s.dd[key] || this._diaryDraft(), ehmd = d.device === "ehmd";
     const clean = (ph) => { const p = this._phasePayload(ph || {}); if (ehmd) { delete p.coals; delete p.layout; delete p.minutes; } else delete p.steps; return p; };
     const p = { key, setup: { device: d.device || "", head: d.head || "", head_desc: (d.head_desc || "").trim() }, start: clean(d.st), smoke: clean(d.sm), result: (d.result || "").trim() };
+    if (d.day && (d.edit || d.day !== this._today())) p.day = d.day;
+    if (d.day > this._today()) { s.dBad = key; this._render(); return; }
+    s.dBad = "";
+    // 326 minutes of heating up are more likely a slip than a session
+    const long = (ph) => Math.max(ph.minutes || 0, ...(ph.steps || []).map((x) => x.minutes || 0));
+    const odd = [[this._t.dStart, long(p.start), 45], [this._t.dSmoke, long(p.smoke), 240]].filter(([, v, top]) => v > top);
+    if (odd.length && !window.confirm(this._t.dLong.replace("{x}", odd.map(([name, v]) => `${name} ${v} min`).join(", ")))) return;
     try {
-      const r = await this._ws("diary_add", p);
+      const r = await this._ws(d.edit ? "diary_edit" : "diary_add", d.edit ? { ...p, ts: d.edit } : p);
       s.data.diary_hints = r.hints;
       s.dDone = key;
-      s.dd[key] = { ...d, st: {}, sm: {}, result: "" }; // the setup stays for the next entry
+      s.dd[key] = { ...d, st: {}, sm: {}, result: "", day: this._today(), edit: undefined }; // the setup stays for the next entry
       await this._reloadMixes();
     } catch (err) { if (err?.code !== "invalid_format") this._failed(err); } // an empty entry: nothing to add
   }

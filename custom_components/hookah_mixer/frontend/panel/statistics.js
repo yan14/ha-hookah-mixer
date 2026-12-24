@@ -8,6 +8,18 @@ export const StatisticsPart = (Base) => class extends Base {
     this._render();
   }
 
+  // your taste: bars for the notes of well rated and badly rated mixes
+  _tasteCard() {
+    const t = this._t, p = this._s.data.taste;
+    if (!p || !p.rated) return "";
+    const bars = (list, cls) => list.map((x) => `<div class="tbar"><span class="tn">${this._chip(x.note)}</span>
+      <span class="tt"><span class="tf ${cls}" style="width:${Math.max(6, Math.round(Math.abs(x.score) * 100))}%"></span></span><span class="tm muted">${x.mixes}×</span></div>`).join("");
+    const body = p.liked.length || p.disliked.length
+      ? `${p.liked.length ? `<h3 style="margin:8px 0 2px">${esc(t.tasteLiked)}</h3>${bars(p.liked, "up")}` : ""}${p.disliked.length ? `<h3 style="margin:10px 0 2px">${esc(t.tasteDisliked)}</h3>${bars(p.disliked, "down")}` : ""}`
+      : `<p class="muted">${esc(t.tasteFew)}</p>`;
+    return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${esc(p.rated === 1 ? t.rated1 : `${p.rated} ${t.tasteRated}`)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
+  }
+
   async _loadHist(id) {
     const s = this._s;
     try { s.hist = (await this._ws("events", { tobacco_id: id, limit: 10 })).events; } catch { s.hist = []; }
@@ -24,13 +36,15 @@ export const StatisticsPart = (Base) => class extends Base {
   _renderStats() {
     const s = this._s, t = this._t, st = s.stats;
     const chips = ["30d", "year", "all"].map((r) => `<span class="chip pick ${s.statsRange === r ? "on" : ""}" data-a="statsRange" data-v="${r}">${esc(t["rng" + { "30d": "30d", year: "Year", all: "All" }[r]])}</span>`).join("");
-    let body = `<p class="muted">…</p>`;
+    let body = `<p class="muted">…</p>`, extra = "";
     if (st) {
       const list = (title, rows) => rows.length ? `<h3 style="margin:12px 0 4px">${esc(title)}</h3>${rows.join("")}` : "";
       const line = (name, extra) => `<div class="statrow"><span class="n">${esc(name)}</span><span class="muted">${esc(extra)}</span></div>`;
       const tot = st.totals;
       body = tot.mixes || tot.shelf ? `<p>${esc(t.stTotals.replace("{m}", tot.mixes).replace("{c}", tot.mixed).replace("{s}", tot.shelf).replace("{u}", tot.unused))}</p>` : `<p class="muted">${esc(t.stEmpty)}</p>`;
-      body += this._realHtml(st.real, list, line);
+      const real = this._realHtml(st.real, list, line);
+      extra = real ? `<div class="card">${real}</div>` : "";
+      if (real) body += `<p class="muted">${esc(t.stAll)}</p>`;
       body += list(t.stMost, st.most_mixed.map((x) => line(x.label, `${x.count}×`)));
       body += list(t.stBest, st.best_rated.map((x) => line(this._mixName(x), `${"★".repeat(x.rating)} · ${x.count}×`)));
       body += list(t.stBrands, st.brands.map((x) => line(x.brand, `${x.count}×`)));
@@ -38,7 +52,7 @@ export const StatisticsPart = (Base) => class extends Base {
       body += list(t.stUsedUp, st.used_up.map((x) => line(x.label, this._date(x.ts))));
       body += list(t.stAdded, st.added.map((x) => line(x.label, this._date(x.ts))));
     }
-    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>`;
+    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._tasteCard()}`;
   }
 
   // what Larder says was really taken out: per month, per tobacco, per mix
@@ -50,7 +64,7 @@ export const StatisticsPart = (Base) => class extends Base {
     const both = (x) => [gr(x.grams), cost(x)].filter(Boolean).join(" · ");
     const notes = [real.thrown_g ? t.realThrown.replace("{g}", real.thrown_g) : "", real.without_grams ? t.realNoG.replace("{n}", real.without_grams) : "", [real.total, ...real.months, ...real.tobaccos, ...real.mixes].some((x) => x.partly) ? t.realPartly : "", real.assumed ? t.realGuess.replace("{n}", this._num(this._s.data.larder.pack_g, 0)) : ""].filter(Boolean).join(" ");
     const foot = notes ? `<p class="muted">${esc(notes)}</p>` : "";
-    const head = `<h3 style="margin:12px 0 4px">${esc(t.realTitle)}${real.total.grams ? ` <span class="muted">${esc(both(real.total))}</span>` : ""}</h3>`;
+    const head = `<h2>${esc(t.realTitle)}${real.total.grams ? ` <small>· ${esc(both(real.total))}</small>` : ""}</h2>`;
     if (!real.total.grams) return `${head}<p class="muted">${esc(t.realNone)}</p>${foot}`;
     const max = Math.max(...real.months.map((m) => m.grams), 1);
     const month = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString(this._lang === "de" ? "de-DE" : "en", { month: "short", year: "2-digit" });

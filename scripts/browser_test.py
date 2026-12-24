@@ -339,6 +339,37 @@ def saved_stays_saved(d: Dashboard) -> None:
     d.until("!e._s.matchMsg && !e._s.today.without.length")
 
 
+def diary_and_folds(d: Dashboard) -> None:
+    """A diary entry of another day can be corrected; reasons are folded; fruit as a whole in a template; taste."""
+    d.tab("mixes")
+    d.click("diaryToggle")
+    field = d.el("#dform [data-f=result]")
+    field.fill("rund")
+    d.el("#dform [data-f=day]").fill("2026-01-05")
+    n = d.ask("e._s.data.mixes.flatMap((m) => m.diary || []).length")
+    d.click("diaryAdd")
+    d.until("e._s.data.mixes.flatMap((m) => m.diary || []).length === a", n + 1)
+    d.until("e.shadowRoot.querySelector('#dform .okmsg')")
+    ts = d.ask("e._s.data.mixes.flatMap((m) => m.diary || []).find((x) => x.result === 'rund').ts")
+    assert ts.startswith("2026-01-05"), ts
+    d.click("diaryEdit", f"[data-ts='{ts}']")
+    assert d.el("#dform [data-f=result]").input_value() == "rund"
+    d.el("#dform [data-f=result]").fill("cremig")
+    d.click("diaryAdd")
+    d.until("e._s.data.mixes.flatMap((m) => m.diary || []).some((x) => x.result === 'cremig')")
+    assert d.ask("e._s.data.mixes.flatMap((m) => m.diary || []).length") == n + 1
+    d.more("stats")
+    d.until("e._s.stats && e.shadowRoot.querySelector('.tbar')")
+    d.more("templates")
+    d.click("tplNew")
+    d.click("tplFam", "[data-v=fruit]")
+    assert d.ask("e._s.td.slots[0].families.length") == 7
+    d.mix()
+    assert d.ask("e.shadowRoot.querySelector('[data-a=whyToggle]').getAttribute('aria-expanded')") == "false"
+    d.click("whyToggle")
+    assert d.ask("e.shadowRoot.querySelector('[data-a=whyToggle]').nextElementSibling.className") == "why"
+
+
 def calm_start(d: Dashboard) -> None:
     """Options are folded on the phone and say what counts; a mix shows its tobaccos once; typed grams are one bowl."""
     d.tab("mix")
@@ -428,6 +459,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     share_and_read,
     share_the_note,
     saved_stays_saved,
+    diary_and_folds,
     calm_start,
     open_ones,
 )

@@ -334,7 +334,7 @@ async def test_recipe_templates(hass, hass_ws_client, ready) -> None:
 async def test_recipe_template_without_shelf(hass, hass_ws_client, ready) -> None:
     client = await hass_ws_client(hass)
     result = (await call(client, "mix_and_match", template="auto"))["result"]
-    assert result == {"mix": None, "template": None}
+    assert result == {"mix": None, "template": None, "weak": False, "left": 0}
 
 
 async def test_suggest_reports_repeated_flavours(hass, hass_ws_client, ready) -> None:

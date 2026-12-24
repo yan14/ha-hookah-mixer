@@ -139,18 +139,6 @@ export const MixesPart = (Base) => class extends Base {
     return `${back}<div class="ptitle"><h1>${esc(t.varCmp)}</h1><p class="sub">${esc(!done ? t.varRate : best.length > 1 ? t.varTie : `${t.varWin} ${this._mixName(best[0])}`)}</p></div><div class="cmps">${list.map(col).join("")}</div>`;
   }
 
-  // your taste: bars for the notes of well rated and badly rated mixes
-  _tasteCard() {
-    const t = this._t, p = this._s.data.taste;
-    if (!p || !p.rated) return "";
-    const bars = (list, cls) => list.map((x) => `<div class="tbar"><span class="tn">${this._chip(x.note)}</span>
-      <span class="tt"><span class="tf ${cls}" style="width:${Math.max(6, Math.round(Math.abs(x.score) * 100))}%"></span></span><span class="tm muted">${x.mixes}×</span></div>`).join("");
-    const body = p.liked.length || p.disliked.length
-      ? `${p.liked.length ? `<h3 style="margin:8px 0 2px">${esc(t.tasteLiked)}</h3>${bars(p.liked, "up")}` : ""}${p.disliked.length ? `<h3 style="margin:10px 0 2px">${esc(t.tasteDisliked)}</h3>${bars(p.disliked, "down")}` : ""}`
-      : `<p class="muted">${esc(t.tasteFew)}</p>`;
-    return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${esc(p.rated === 1 ? t.rated1 : `${p.rated} ${t.tasteRated}`)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
-  }
-
   // a line per missing tobacco of a saved mix, with stand-ins on request
   _subsHtml(m) {
     const s = this._s, t = this._t;
@@ -227,7 +215,7 @@ export const MixesPart = (Base) => class extends Base {
         <div class="row"><button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button><button class="btn sec" data-a="keepMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.mxKeep)}</button>
         <button class="btn sec" data-a="delMix" data-k="${esc(m.key)}" title="${esc(t.mxDelete)}" aria-label="${esc(t.mxDelete)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div></div>`).join("")}
       ${shown.length < made.length ? `<button class="btn sec" style="margin-top:8px" data-a="sugAll">${esc(t.sugAll.replace("{n}", made.length))}</button>` : ""}</div>` : "";
-    return `<div class="ptitle"><h1>${esc(t.tabMixes)}</h1><p class="sub">${esc(t.mixCount.replace("{n}", all.length))}</p></div>${this._shareCard()}${this._tasteCard()}<div class="card"><p class="muted">${esc(t.mxHint)}</p>
+    return `<div class="ptitle"><h1>${esc(t.tabMixes)}</h1><p class="sub">${esc(t.mixCount.replace("{n}", all.length))}</p></div>${this._shareCard()}<div class="card"><p class="muted">${esc(t.mxHint)}</p>
       <div class="row"><input type="text" class="full" style="flex:1;min-width:160px" id="mq" placeholder="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
         <label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label></div>${tobFilter}
       ${rows || `<p class="muted">${esc(t.mxEmpty)}</p>`}</div>${sugCard}${this._importCard()}`;

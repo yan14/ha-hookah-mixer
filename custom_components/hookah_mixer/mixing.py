@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 import random
@@ -11,6 +11,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .engine import (
+    DEFAULT_MIN_SCORE,
     LIKE_POINTS,
     PUSH,
     TEMPLATES,
@@ -22,6 +23,7 @@ from .engine import (
     boosts,
     build_mix,
     clean_wishes,
+    hold_shares,
     like_boosts,
     liked_by,
     matches,
@@ -35,6 +37,7 @@ from .store import HookahStore
 
 DEFAULT_TOTAL_G = 20.0
 MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
+WEAK_SCORE = 5.0  # what is still offered, clearly marked, when nothing good fits the wishes
 MAX_DRAWS = 8  # how many mixes are drawn until everybody's wish is in one; the best one counts
 
 
@@ -88,6 +91,8 @@ def make_mix(
     template: str | None = None,
     use_up: bool = False,
     wishes: Wishes | None = None,
+    held: Mapping[str, float] | None = None,
+    min_score: float = DEFAULT_MIN_SCORE,
 ) -> tuple[Mix | None, str | None]:
     """A fresh mix around a tobacco (or a random one from the shelf) and the template that was used.
 
@@ -97,7 +102,7 @@ def make_mix(
     allows; without it the standing exclusions count. The start and the tobaccos in ``keep`` are always taken.
 
     With ``lead`` the first tobacco that stays is the base of the mix, else a drawn one becomes the base (templates
-    choose the base themselves).
+    choose the base themselves). ``held`` are the shares that tobaccos in ``keep`` have now and stay with.
 
     ``LookupError`` for an unknown tobacco or template; ``None`` as the mix when nothing fits.
     """
@@ -122,7 +127,15 @@ def make_mix(
     def draw(weights: dict[str, float], recent: Sequence[Sequence[str]]) -> tuple[Mix | None, str | None]:
         if template is not None:
             made = mix_from_template(
-                template, shelf, keep=fixed, rng=rng, own=own, recent=recent, ratings=ratings, boost=weights
+                template,
+                shelf,
+                keep=fixed,
+                rng=rng,
+                own=own,
+                recent=recent,
+                ratings=ratings,
+                boost=weights,
+                min_score=min_score,
             )
             return (made[1], made[0]) if made is not None else (None, None)
         # a random start may go with nothing (no flavours known yet): then another one gets its turn
@@ -136,6 +149,7 @@ def make_mix(
                 recent=recent,
                 ratings=ratings,
                 boost=weights,
+                min_score=min_score,
             )
             if mix is not None:
                 return mix, None
@@ -156,6 +170,9 @@ def make_mix(
     if mix is not None and fixed and not lead and template is None:
         drawn = [t for t in mix.tobaccos if t.id not in ids]
         mix = replace(build_mix([*drawn, *fixed]), warnings=mix.warnings)
+    if mix is not None and held:
+        stay = {tid: share for tid, share in held.items() if tid in ids}
+        mix = replace(mix, shares=hold_shares(mix.tobaccos, mix.shares, stay))
     if mix is not None:
         store.add_recent([t.id for t in mix.tobaccos])
     return mix, used

@@ -10,7 +10,7 @@ from functools import lru_cache
 from itertools import combinations
 
 from .model import MixScore, PairResult, Reason, Tobacco
-from .structure import balance
+from .structure import BALANCE_LIMIT, balance
 from .taxonomy import COOLANT, FAMILIES, FRUIT, family_of, repeated_notes
 
 CLASH_LIMIT = 2.5
@@ -284,7 +284,7 @@ def mix_score(tobaccos: list[Tobacco] | tuple[Tobacco, ...]) -> MixScore:
 
     balance_value, balance_issue = balance(items)
     parts.append(("balance", max(-1.5, min(0.5, (balance_value - 0.6) * 2.5))))
-    if balance_issue is not None and balance_value < 0.7:
+    if balance_issue is not None and balance_value < BALANCE_LIMIT:
         warnings.append(balance_issue)
 
     bases = {t.base for t in items if t.base}

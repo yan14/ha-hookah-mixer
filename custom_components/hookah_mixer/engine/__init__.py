@@ -33,12 +33,12 @@ from .larder import (
     stock_features,
     unmatched_tobacco,
 )
-from .matchmaker import mix_and_match
+from .matchmaker import DEFAULT_MIN_SCORE, mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .pairing import mix_score, pair_score
 from .shopping import missing_in_mixes, most_useful
-from .structure import assign_roles, balance, role_shares
+from .structure import BALANCE_LIMIT, assign_roles, balance, hold_shares, role_shares
 from .substitute import Substitute, similarity, substitutes
 from .suggest import Suggestion, suggest
 from .taste import Ratings, TasteNote, taste_bonus, taste_factor, taste_profile
@@ -56,6 +56,9 @@ from .useup import UseUp, boosts, urgency
 from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches, unkept
 
 __all__ = [
+    "BALANCE_LIMIT",
+    "DEFAULT_MIN_SCORE",
+    "hold_shares",
     "LIKE_POINTS",
     "PUSH",
     "WANTED_POINTS",

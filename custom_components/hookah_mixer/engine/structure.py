@@ -9,7 +9,7 @@ of each* and whether the mix is *balanced*.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 
 from .model import Tobacco
@@ -90,9 +90,11 @@ REPEAT_SHARE_FACTOR = 0.8  # a tobacco that repeats a flavour of the mix gets a 
 ROLE_WEIGHT = {BASE: 1.0, PARTNER: 0.55, ACCENT: 0.2, FRESH: 0.12}
 ACCENT_POTENCY = 1.4  # a flavour at least this loud becomes the accent
 COOLANT_CAP = 10.0  # percent
+MIN_NEW_SHARE = 5.0  # what a tobacco gets at least next to those that keep their share
 HERBAL_CAP = 30.0
 ACCENT_CAP = 20.0
 DARK_FACTOR = 0.75  # a dark leaf next to a light one is turned down
+BALANCE_LIMIT = 0.7  # below that the mix gets a warning
 IDEAL_LIFT = (0.35, 1.2)  # lift (tart + fresh) relative to sweetness
 
 
@@ -203,6 +205,37 @@ def role_shares(tobaccos: Sequence[Tobacco], roles: Sequence[str] | None = None)
             shares[base_index] += shares[i] - cap
             shares[i] = cap
     return tuple(_round_to_steps(shares))
+
+
+def hold_shares(tobaccos: Sequence[Tobacco], shares: Sequence[float], held: Mapping[str, float]) -> tuple[float, ...]:
+    """The shares when some tobaccos keep the ones they have; the others divide the rest.
+
+    A cooling newcomer never gets more than its cap, and every newcomer gets at least a little.
+    """
+    old = {i: max(0.0, float(held[t.id])) for i, t in enumerate(tobaccos) if t.id in held}
+    new = [i for i in range(len(tobaccos)) if i not in old]
+    if not old or not new or sum(old.values()) <= 0:
+        return tuple(shares)
+    room = 100.0 - MIN_NEW_SHARE * len(new)
+    if (kept := sum(old.values())) > room:
+        old = {i: v * room / kept for i, v in old.items()}
+    out = [old.get(i, 0.0) for i in range(len(tobaccos))]
+    rest = 100.0 - sum(old.values())
+    cool = [i for i in new if tobaccos[i].is_coolant]
+    others = [i for i in new if i not in cool]
+    total = sum(shares[i] for i in new) or 1.0
+    for i in cool:
+        out[i] = min(COOLANT_CAP, rest * shares[i] / total)
+    rest -= sum(out[i] for i in cool)
+    # only something cooling is new: what it does not need goes back to the others
+    takers = {i: shares[i] for i in others} or old
+    weight = sum(takers.values()) or 1.0
+    for i, part in takers.items():
+        out[i] += rest * part / weight
+    tenths = [round(v, 1) for v in out]
+    top = max(range(len(out)), key=lambda i: tenths[i])
+    tenths[top] = round(tenths[top] + 100.0 - sum(tenths), 1)
+    return tuple(tenths)
 
 
 def balance(tobaccos: Sequence[Tobacco], shares: Sequence[float] | None = None) -> tuple[float, str | None]:

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from homeassistant.util import dt as dt_util
@@ -135,8 +135,11 @@ class MixStore:
         smoke: dict[str, Any] | None = None,
         result: str = "",
         booked: dict[str, Any] | None = None,
+        day: date | None = None,
     ) -> dict[str, Any] | None:
         """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry.
+
+        ``day`` is an earlier day the session was on; then it is an entry of its own.
 
         ``booked`` is a deduction in Larder. What is written down within a day goes into that entry.
         """
@@ -144,8 +147,10 @@ class MixStore:
         if entry is None:
             return None
         now = dt_util.utcnow().isoformat()
+        past = day is not None and day != dt_util.now().date()
+        when = self._diary_ts(entry, day) if past else now
         new = self._clean_diary(
-            [{"ts": now, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
+            [{"ts": when, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
         )[0]
         empty = self._entry_empty(new)
         if empty and new["booked"] is None:
@@ -153,14 +158,54 @@ class MixStore:
         diary = entry.get("diary", [])
         last = diary[-1] if diary else None
         yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
-        if not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
+        if past:
+            seen = entry["mixed_ts"]
+            self._smoked(entry)
+            entry["mixed_ts"] = max(seen, when)
+        elif not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
             new = {**new, "ts": last["ts"], "booked": last["booked"]}
             diary = diary[:-1]
         elif new["booked"] or not self._just_booked(key, diary):
             self._smoked(entry)
         entry["suggested"] = False
-        entry["diary"] = (diary + [new])[-MAX_DIARY:]
+        entry["diary"] = sorted([*diary, new], key=lambda e: e["ts"])[-MAX_DIARY:]
         entry["ts"] = now
+        self._save(shelf=False)
+        return entry
+
+    @staticmethod
+    def _diary_ts(entry: dict[str, Any], day: date) -> str:
+        """A time on that day (noon, as nobody asked for the hour) that no other entry of the mix has."""
+        when = datetime.combine(day, time(12), dt_util.get_default_time_zone())
+        taken = {e["ts"] for e in entry["diary"]}
+        while (ts := dt_util.as_utc(when).isoformat()) in taken:
+            when += timedelta(minutes=1)
+        return ts
+
+    def edit_diary(
+        self,
+        key: str,
+        ts: str,
+        *,
+        setup: dict[str, Any] | None = None,
+        start: dict[str, Any] | None = None,
+        smoke: dict[str, Any] | None = None,
+        result: str = "",
+        day: date | None = None,
+    ) -> dict[str, Any] | None:
+        """Correct an entry; what was deducted stays. ``None`` if there is no such entry or nothing would be left."""
+        entry = self.mixes.get(key)
+        old = next((e for e in (entry or {}).get("diary", ()) if e["ts"] == ts), None)
+        if entry is None or old is None:
+            return None
+        moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
+        raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": old["booked"]}
+        new = self._clean_diary([raw])[0]
+        if self._entry_empty(new) and new["booked"] is None:
+            return None
+        if moved and day is not None:
+            new["ts"] = self._diary_ts(entry, day)
+        entry["diary"] = sorted([new if e is old else e for e in entry["diary"]], key=lambda e: e["ts"])
         self._save(shelf=False)
         return entry
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 import voluptuous as vol
@@ -182,22 +182,37 @@ _PHASE = vol.Schema(
 )
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): f"{DOMAIN}/diary_add",
-        vol.Required("key"): str,
-        vol.Optional("setup"): vol.Schema(
-            {
-                vol.Optional("device"): vol.In(["", *DIARY_DEVICES]),
-                vol.Optional("head"): vol.In(["", *DIARY_HEADS]),
-                vol.Optional("head_desc"): vol.All(str, vol.Length(max=80)),
-            }
-        ),
-        vol.Optional("start"): _PHASE,
-        vol.Optional("smoke"): _PHASE,
-        vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
+_SESSION = {
+    vol.Required("key"): str,
+    vol.Optional("setup"): vol.Schema(
+        {
+            vol.Optional("device"): vol.In(["", *DIARY_DEVICES]),
+            vol.Optional("head"): vol.In(["", *DIARY_HEADS]),
+            vol.Optional("head_desc"): vol.All(str, vol.Length(max=80)),
+        }
+    ),
+    vol.Optional("start"): _PHASE,
+    vol.Optional("smoke"): _PHASE,
+    vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
+    vol.Optional("day"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$")),
+}
+
+
+def _session(msg: dict[str, Any]) -> dict[str, Any]:
+    """What was written down about a session; ``ValueError`` for a day that does not exist or is still to come."""
+    day = date.fromisoformat(msg["day"]) if msg.get("day") else None
+    if day is not None and day > dt_util.now().date():
+        raise ValueError("The day is still to come")
+    return {
+        "setup": msg.get("setup"),
+        "start": msg.get("start"),
+        "smoke": msg.get("smoke"),
+        "result": msg["result"],
+        "day": day,
     }
-)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/diary_add", **_SESSION})
 @websocket_api.require_admin
 @callback
 def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -206,11 +221,30 @@ def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if msg["key"] not in store.mixes:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
         return
-    entry = store.add_diary(
-        msg["key"], setup=msg.get("setup"), start=msg.get("start"), smoke=msg.get("smoke"), result=msg["result"]
-    )
+    try:
+        entry = store.add_diary(msg["key"], **_session(msg))
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
     if entry is None:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Empty entry")
+        return
+    connection.send_result(msg["id"], {"mix": _entry_json(entry), "hints": store.diary_hints()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/diary_edit", vol.Required("ts"): str, **_SESSION})
+@websocket_api.require_admin
+@callback
+def ws_diary_edit(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Correct a diary entry, also its day."""
+    store = _store(hass)
+    try:
+        entry = store.edit_diary(msg["key"], msg["ts"], **_session(msg))
+    except ValueError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    if entry is None:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Unknown or empty entry")
         return
     connection.send_result(msg["id"], {"mix": _entry_json(entry), "hints": store.diary_hints()})
 

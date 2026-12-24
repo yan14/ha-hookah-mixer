@@ -1,13 +1,16 @@
 // Own recipe templates.
 import { esc } from "./common.js";
+import { FRUIT } from "./wishes.js";
 
 export const TemplatesPart = (Base) => class extends Base {
   // ---- own recipe templates ----
   _tplName(id) { return (this._s.data.templates || []).find((x) => x.id === id)?.name || this._t["tpl_" + id] || id; }
 
+  _allFruit(families) { return FRUIT.every((f) => families.includes(f)); }
   _tplSlots(x) {
     const t = this._t;
-    return x.slots.map((sl) => `<span class="chip">${esc(t["role_" + sl.role])}: ${esc(sl.families.map((f) => t["fam_" + f] || f).join(" / "))}${sl.optional ? ` (${esc(t.tplOptional)})` : ""}</span>`).join("");
+    const names = (list) => (this._allFruit(list) ? [t.wishAll.replace("{x}", t.fam_fruit), ...list.filter((f) => !FRUIT.includes(f)).map((f) => t["fam_" + f] || f)] : list.map((f) => t["fam_" + f] || f));
+    return x.slots.map((sl) => `<span class="chip">${esc(t["role_" + sl.role])}: ${esc(names(sl.families).join(" / "))}${sl.optional ? ` (${esc(t.tplOptional)})` : ""}</span>`).join("");
   }
 
   _tplDraft(x, copy = false) {
@@ -61,7 +64,7 @@ export const TemplatesPart = (Base) => class extends Base {
           <select data-a="tplrole" data-i="${i}" ${i === 0 ? "disabled" : ""}>${roles.map((x) => `<option value="${x}" ${x === sl.role ? "selected" : ""}>${esc(t["role_" + x])}</option>`).join("")}</select></label>
         ${i === 0 ? "" : `<label class="muted"><input type="checkbox" data-a="tplopt" data-i="${i}" ${sl.optional ? "checked" : ""}> ${esc(t.tplOptional)}</label>`}
         ${i > 0 && d.slots.length > 2 ? `<button class="btn sec" data-a="tplSlotDel" data-i="${i}" title="${esc(t.del)}" aria-label="${esc(t.del)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</div>
-        ${sl.role === "fresh" ? `<p class="muted" style="margin:6px 0 0">${esc(t.tplCool)}</p>` : `<p class="muted" style="margin:6px 0 0">${esc(t.tplFams)}</p><div class="chips">${fams.map((f) => `<span class="chip pick ${sl.families.includes(f) ? "on" : ""}" data-a="tplFam" data-i="${i}" data-v="${f}">${esc(t["fam_" + f])}</span>`).join("")}</div>`}</div>`;
+        ${sl.role === "fresh" ? `<p class="muted" style="margin:6px 0 0">${esc(t.tplCool)}</p>` : `<p class="muted" style="margin:6px 0 0">${esc(t.tplFams)}</p><div class="chips"><span class="chip pick ${this._allFruit(sl.families) ? "on" : ""}" data-a="tplFam" data-i="${i}" data-v="fruit">${esc(t.wishAll.replace("{x}", t.fam_fruit))}</span>${fams.map((f) => `<span class="chip pick ${sl.families.includes(f) ? "on" : ""}" data-a="tplFam" data-i="${i}" data-v="${f}">${esc(t["fam_" + f])}</span>`).join("")}</div>`}</div>`;
     };
     return `<div class="card"><h2>${esc(d.id ? this._tplName(d.id) : t.tplNew)}</h2><div class="row">
         <label class="muted">${esc(t.tplName)} <input type="text" id="tplname" maxlength="40" value="${esc(d.name)}"></label>

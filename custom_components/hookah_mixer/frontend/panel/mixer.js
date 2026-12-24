@@ -52,11 +52,13 @@ export const MixerPart = (Base) => class extends Base {
       const r = await this._ws("mix_and_match", {
         ...(s.template ? { template: s.template } : { size: Math.max(s.size, keep.length + 1) }),
         keep, lead: !s.selected.length || keep.includes(base),
+        // what you hold on to keeps its share as well
+        ...(s.shares && s.selected.length > 1 && !s.template ? { held: Object.fromEntries(keep.map((id) => [id, s.shares[s.selected.indexOf(id)]])) } : {}),
         ...(s.useUp ? { use_up: true } : {}), ...this._wishes(),
       });
-      if (!r.mix) { s.matchMsg = this._noMatchText(); this._render(); return; }
+      if (!r.mix) { s.matchMsg = this._noMatchText(r.left); this._render(); return; }
       s.vd = null; s.varKey = "";
-      s.matchMsg = "";
+      s.matchMsg = r.weak ? this._t.matchWeak.replace("{n}", r.left) : "";
       s.usedTemplate = r.template || "";
       s.why = { key: this._mixKey(r.mix.ids), list: r.use_up || [] };
       s.base = s.selected.length && keep.includes(base) ? base : r.mix.ids[0];
@@ -322,11 +324,11 @@ export const MixerPart = (Base) => class extends Base {
           <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon><span>${esc(t.resetShares)}</span></button>
           <button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button></div>${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._discardAsk()}
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
-        ${s.mix.warnings.map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._dryWarn(s.selected)}${this._wishNotes(s.selected)}
+        ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._dryWarn(s.selected)}${this._wishNotes(s.selected)}
         ${this._takeBar()}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
         ${this._noteBar(s.selected)}${this._mixActions(s.selected, this._curKey())}
-        <div class="why"><b>${esc(t.whyTitle)}</b></div>${pairs}
+        <button class="fold" data-a="whyToggle" aria-expanded="${!!s.whyOpen}"><span><b>${esc(t.whyTitle)}</b></span><ha-icon icon="${s.whyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.whyOpen ? pairs : ""}
       </div>`;
     } else if (s.selected.length === 1) main = selCard + (this._wishNotes(s.selected) ? `<div class="card">${this._wishNotes(s.selected)}</div>` : "");
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";

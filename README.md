@@ -59,8 +59,8 @@ Larder is optional. What it adds and which version you need is in [With and with
 ### Mixing
 
 - **Step by step:** choose one tobacco and get suggestions that fit. Add a second one and the suggestions are recalculated for the combination.
-- **Mix and match:** choose one tobacco and let the mixer build a mix around it. It is weighted randomness, not "the best hit", so you do not get the same mix every time. Recent mixes are avoided.
-- **Hold on to it:** a lock on every tobacco says what stays when you mix again. The base tobacco is locked at first; open it or lock what you like. "Completely new mix" keeps nothing.
+- **Mix and match:** choose one tobacco and let the mixer build a mix around it. It is weighted randomness, not "the best hit", so you do not get the same mix every time. Recent mixes are avoided. If nothing really fits your wishes, you get the best compromise, and Mixmaker says so.
+- **Hold on to it:** a lock on every tobacco says what stays when you mix again. The base tobacco is locked at first; open it or lock what you like. What you hold on to keeps its share as well. "Completely new mix" keeps nothing.
 - **Replace one tobacco:** "Replace" lists similar tobaccos from your shelf and others that go with the rest, each with the match of the whole mix after the change. The share stays the same.
 - **Wish for flavours:** "In the mood for" in the mixer takes single flavours, whole families or simply fruit, until midnight. The mixer sees to it that each wish is in the mix if your shelf allows it, and says so if not. The action `generate_mix` knows it as `wanted`.
 - **Leave out flavours:** "Not today" in the mixer excludes single flavours or whole families until midnight. What must never be in a mix goes under "More → Guests and dislikes"; that counts for the mix of the day and the action as well. A tobacco you choose yourself may still go in, Mixmaker just mentions it.
@@ -96,9 +96,9 @@ Larder is optional. What it adds and which version you need is in [With and with
 
 - **My mixes:** here is every mix you saved, named, rated or marked as a favourite, and how often you smoked it (counted when you deduct it in Larder, with a diary entry, and without Larder with "Smoked today"). What mix and match made stands separately below under "Suggested lately" until you keep it. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
 - **Names and notes:** saved mixes can get an optional name and a short note (for example "less mint next time"); both are shown in "My mixes" and are searchable there.
-- **Session diary:** per saved mix you note the setup (HMD, chimney, foil or e-HMD, bowl type and a description), the heat-up and the smoking phase with coals, layout and duration, or with minutes and degrees for an e-HMD. Earlier entries are offered as suggestions. The diary is searchable in "My mixes".
+- **Session diary:** per saved mix you note the setup (HMD, chimney, foil or e-HMD, bowl type and a description), the heat-up and the smoking phase with coals, layout and duration, or with minutes and degrees for an e-HMD. Earlier entries are offered as suggestions. The day can be chosen and an entry corrected later. The diary is searchable in "My mixes".
 - **Variations:** "Try a variation" makes a second version of a saved mix, with other shares or another tobacco. The original stays as it is. "Compare" shows both side by side with the differences, your stars and the winner.
-- **Your taste and stand-ins:** "My mixes" shows which flavours you like and like less, taken from your ratings. If a tobacco of a saved mix is not on your shelf, the mixer suggests similar ones that still fit and swaps them in with one click.
+- **Your taste and stand-ins:** "More → Statistics" shows which flavours you like and like less, taken from your ratings. If a tobacco of a saved mix is not on your shelf, the mixer suggests similar ones that still fit and swaps them in with one click.
 - **Nothing gets lost by accident:** every mix from mix and match stays under "Suggested lately", and the mix in the mixer is still there when you leave Mixmaker for a while. "Discard mix" removes it and keeps only the base tobacco; if the mix has a name, stars, a note or a diary, Mixmaker asks first.
 
 ### Guests and sharing
