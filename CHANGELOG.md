@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.7.0 - 2026-12-24
+
+Block B20 "Second user test" (#85): four new testers, and what they stumbled over.
+
+- **Fixed: a suggestion could change a saved mix.** When mix and match drew the same tobaccos as in one of your saved mixes, it replaced its shares and grams. A saved mix now only changes when you save it.
+- **Fixed: a shared mix could replace your own.** Reading a mix of tobaccos you already have a mix of puts it next to yours as a variation; if it is the same, Mixmaker says so.
+- **Fixed: importing a shelf lost flavours.** A tobacco without flavours now gets them from the file.
+- **"Save changes":** after moving the sliders of a saved mix there is a button instead of "Saved", so it is clear that nothing is kept yet.
+- **"Completely new mix"** next to "Mix again" keeps no tobacco. The first lock is on the base tobacco, also in mixes from elsewhere. "Discard mix" is always there, and with every lock open it empties the mixer.
+- **Dead ends show the way out:** when nothing goes together, the message is right below the button, names the wishes and places that count, and has "Clear wishes" and "All places".
+- **After deducting** the message is in view, and the stock you just used is no longer reported as missing.
+- **My mixes:** the list keeps its order while you give stars or write in the diary, and a diary entry is confirmed.
+- **Costs:** if a price is missing, the mix shows what it costs at least.
+- **Smaller things:** the score next to "Mix again", a button to the shelf when it is empty, a known brand goes into its own field for a new kind, a new default profile is used at once, "almost empty" also says since when it is open, clearer steps for the dashboard card, the name of the file when a backup cannot be read, "cooling lifts the fruit" only with fruit.
+
 ## 1.6.0 - 2026-12-24
 
 Block B18 "Tidy up and discover", from the user test.
