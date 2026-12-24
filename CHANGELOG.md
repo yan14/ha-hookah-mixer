@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.0 - 2026-12-24
+
+Block B18 "Tidy up and discover", from the user test.
+
+- **A calmer mixer (#78).** "Use up", wishes, guests, template and places are in one block, "Wishes and options". On the phone it is folded and says in one line what counts right now; on a large screen it is open. Your choice is remembered per browser. With a mix, its tobaccos are listed once and no longer a second time in the selection.
+- **Shelf cards (#78).** On large screens an opened card takes two columns instead of the whole width, and the other cards fill the space around it.
+- **Fixed: cost per bowl (#78).** An amount typed by hand counted as two bowls when a profile with two pods had been chosen before.
+- **On dashboard and phone (#82).** A new page under "More" explains in a few steps how the mix of the day gets on a dashboard and on your phone, with a button that opens the import of the blueprint, and names the sensors of your Home Assistant.
+- **Open the longest first (#83).** "Open" on the shelf is sorted by age. The order can be changed under "Filters", and the whole shelf can be sorted like this as well.
+- **Send the note along? (#84)** When you share a mix with a note, a tick decides whether it goes along, for the text, the code and the QR code alike. It is off at first; until now text and code always had the note and the QR code never. The page behind a QR link shows the note.
+- **README (#77).** The functions are under headings, everything about Larder and its versions is in docs/larder.md, the German README has German pictures, and the import formats are described in German, too.
+
 ## 1.5.0 - 2026-12-24
 
 Block B17 "Better mixing", from the user test.
