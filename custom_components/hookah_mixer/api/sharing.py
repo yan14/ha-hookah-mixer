@@ -40,15 +40,15 @@ def _share_items(
 @websocket_api.require_admin
 @callback
 def ws_mix_share(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """A text and a compact code for a mix; only names, shares and grams."""
+    """A text and a compact code for a mix: names, shares, grams and the note if there is one."""
     items = _share_items(_store(hass), msg["ids"], msg.get("shares"))
     if items is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
     name, note = " ".join(msg["name"].split()), msg["note"].strip()
     text = share_text(items, name, note, msg.get("total_g"), msg["lang"])
-    # the QR code goes without the note: it can be private, and it makes the picture dense
-    short = encode_share(items, name, "", msg.get("total_g"))
+    # the dashboard sends the note only when it is ticked: then the QR code has it as well
+    short = encode_share(items, name, note, msg.get("total_g"))
     connection.send_result(
         msg["id"],
         {"text": text, "code": text.rsplit(": ", 1)[-1], "qr_code": short, "qr_link": f"{SHARE_URL}#{short}"},

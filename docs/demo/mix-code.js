@@ -22,5 +22,5 @@ export function decodeMix(input) {
   if (open && open < items.length) throw new Error("shares incomplete");
   const total = data.g ?? null;
   if (total !== null && !number(total, 0.5, 500)) throw new Error("wrong grams");
-  return { name: text(data.n ?? "", 60), total_g: total === null ? null : round(total), items, code: `mxm1.${found[1]}` };
+  return { name: text(data.n ?? "", 60), note: text(data.o ?? "", 300), total_g: total === null ? null : round(total), items, code: `mxm1.${found[1]}` };
 }

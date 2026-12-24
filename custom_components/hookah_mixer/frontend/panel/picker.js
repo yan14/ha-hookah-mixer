@@ -18,7 +18,7 @@ export const PickerPart = (Base) => class extends Base {
   }
 
   _loadFilters() {
-    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", open: false, status: "", strength: "", origin: "", limit: 60 });
+    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", sortOpen: "opened", open: false, status: "", strength: "", origin: "", limit: 60 });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters2") || "{}"); } catch { saved = {}; }
     const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
@@ -57,19 +57,23 @@ export const PickerPart = (Base) => class extends Base {
   }
 
   _pickSort(list, ctx) {
-    const by = this._s.f[ctx].sort, cmp = new Intl.Collator(this._lang).compare;
+    const by = this._s.f[ctx][this._sortKey(ctx)], cmp = new Intl.Collator(this._lang).compare;
     let out;
     if (by === "rating") { const stars = this._tobaccoRatings(); out = [...list].sort((a, b) => stars(b.id) - stars(a.id) || cmp(a.name, b.name)); }
+    else if (by === "opened") { const days = (x) => this._daysOpen(x.id) ?? -1; out = [...list].sort((a, b) => days(b) - days(a) || cmp(a.name, b.name)); }
     else if (by === "strength") { const lv = { light: 1, medium: 2, strong: 3 }; out = [...list].sort((a, b) => (lv[b.strength] || 0) - (lv[a.strength] || 0) || cmp(a.name, b.name)); }
     else if (by === "origin") out = [...list].sort((a, b) => (!a.origin - !b.origin) || cmp(a.origin, b.origin) || cmp(a.name, b.name));
     else out = [...list].sort((a, b) => (by === "brand" ? cmp(a.brand, b.brand) || cmp(a.name, b.name) : cmp(a.name, b.name) || cmp(a.brand, b.brand)));
     return out;
   }
 
+  // the open tobaccos have their own order: the one that has been open the longest comes first
+  _sortKey(ctx) { return ctx === "shelf" && this._quickNow() === "open" ? "sortOpen" : "sort"; }
+
   // search field, brand tiles and filters; returns the controls and the filtered, sorted items
   // `fit` (optional): Map id -> rank; then the list keeps the order of fit instead of the chosen sort
   _picker(ctx, all, fit = null) {
-    const t = this._t, f = this._s.f[ctx];
+    const t = this._t, f = this._s.f[ctx], sk = this._sortKey(ctx);
     const filtered = this._pickFilter(all, ctx);
     const items = fit ? [...filtered].sort((x, y) => (fit.get(x.id) ?? 999) - (fit.get(y.id) ?? 999)) : this._pickSort(filtered, ctx);
     const brandBase = this._pickFilter(all, ctx, true);
@@ -102,12 +106,13 @@ export const PickerPart = (Base) => class extends Base {
         <label>${esc(t.pkNote)}${sel("note", noteOpts, f.note)}</label>
         <label>${esc(t.pkStrength)}${sel("strength", ["light", "medium", "strong"].map((x) => [x, t["str_" + x]]), f.strength)}</label>
         ${origins.length ? `<label>${esc(t.pkOrigin)}${sel("origin", origins, f.origin)}</label>` : ""}
-        ${fit ? "" : `<label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="sort">
-          <option value="name" ${f.sort === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
-          <option value="brand" ${f.sort === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
-          <option value="strength" ${f.sort === "strength" ? "selected" : ""}>${esc(t.pkByStrength)}</option>
-          <option value="origin" ${f.sort === "origin" ? "selected" : ""}>${esc(t.pkByOrigin)}</option>
-          <option value="rating" ${f.sort === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>`}
+        ${fit ? "" : `<label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="${sk}">
+          ${ctx === "shelf" ? `<option value="opened" ${f[sk] === "opened" ? "selected" : ""}>${esc(t.pkByOpened)}</option>` : ""}
+          <option value="name" ${f[sk] === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
+          <option value="brand" ${f[sk] === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
+          <option value="strength" ${f[sk] === "strength" ? "selected" : ""}>${esc(t.pkByStrength)}</option>
+          <option value="origin" ${f[sk] === "origin" ? "selected" : ""}>${esc(t.pkByOrigin)}</option>
+          <option value="rating" ${f[sk] === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>`}
       </div>` : "";
     const controls = `<div class="row">
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">

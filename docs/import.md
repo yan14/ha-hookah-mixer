@@ -1,5 +1,7 @@
 # Import formats
 
+🇬🇧 English · [🇩🇪 Deutsch](import.de.md)
+
 "More → Tobacco kinds → Import kinds" reads a **JSON**, **CSV** or **XML** file. The file is read in your browser and turned into the same
 list; nothing is sent anywhere except to your own Home Assistant. Before anything changes you see a preview (new,
 changed, identical) and decide per tobacco with a tick. A tobacco is matched by brand and name. No tobacco is ever

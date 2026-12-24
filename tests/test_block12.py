@@ -109,7 +109,7 @@ async def test_share_offers_code_and_link_without_the_note(hass, ready, hass_ws_
     out = (await call(client, "mix_share", ids=ids, shares=[60, 40], total_g=20, name="Abend", note="privat"))["result"]
     assert out["qr_link"] == f"{SHARE_URL}#{out['qr_code']}"
     assert decode(out["code"])["note"] == "privat"
-    assert decode(out["qr_code"])["note"] == ""
+    assert decode(out["qr_code"])["note"] == decode(out["text"])["note"] == "privat"  # one tick for all three
     assert decode(out["qr_link"]) == decode(out["qr_code"])  # the import field takes the link as well
     read = (await call(client, "mix_decode", text=out["qr_link"]))["result"]
     assert read["name"] == "Abend" and read["unknown"] == 0

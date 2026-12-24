@@ -13,7 +13,16 @@ export const SharePart = (Base) => class extends Base {
     this._render();
   }
 
-  async _share(key) {
+  // the note only goes along when it is ticked; that counts for the text, the code and the QR picture
+  async _shareNote(on) {
+    const s = this._s, x = s.sharing;
+    if (!x) return;
+    s.shNote = on;
+    await this._share(x.key, x);
+    if (x.qr && s.sharing && s.sharing !== x) await this._qrMake(x.qr.kind);
+  }
+
+  async _share(key, again = null) {
     const s = this._s, t = this._t;
     const m = (s.data.mixes || []).find((x) => x.key === key);
     const cur = key === this._curKey();
@@ -21,12 +30,12 @@ export const SharePart = (Base) => class extends Base {
     if (ids.length < 2) return;
     const shares = cur ? (s.shares || (s.mix && s.mix.shares)) : m?.shares;
     const total = cur ? this._amount() : m?.total_g;
-    const payload = { ids, lang: this._lang, name: m?.name || "", note: m?.note || "" };
+    const payload = { ids, lang: this._lang, name: m?.name || "", note: s.shNote ? m?.note || "" : "" };
     if (shares && shares.length === ids.length) payload.shares = shares;
     if (total) payload.total_g = Number(total);
-    try { const r = await this._ws("mix_share", payload); s.sharing = { ...r, name: payload.name, labels: ids.map((i) => this._label(i)) }; s.shMsg = ""; } catch (err) { s.sharing = null; s.shMsg = `${t.shErr}: ${err?.message || ""}`; }
+    try { const r = await this._ws("mix_share", payload); s.sharing = { ...r, key, note: m?.note || "", name: payload.name, labels: ids.map((i) => this._label(i)) }; s.shMsg = ""; } catch (err) { s.sharing = null; s.shMsg = `${t.shErr}: ${err?.message || ""}`; }
     this._render();
-    window.scrollTo(0, 0); // the card with the text is on top of the page
+    if (!again) window.scrollTo(0, 0); // the card with the text is on top of the page
   }
 
   _shareCard() {
@@ -34,6 +43,7 @@ export const SharePart = (Base) => class extends Base {
     if (!x) return "";
     return `<div class="card"><h2>${esc(t.shTitle)}</h2><textarea class="shbox" readonly id="shout">${esc(x.text)}</textarea>
       <p class="muted" style="margin:4px 0">${esc(s.shMsg || t.shHint)}</p>
+      ${x.note ? `<label class="muted shnote"><input type="checkbox" id="shnote" ${s.shNote ? "checked" : ""}> <span>${esc(t.shNote)}<br><small>„${esc(x.note)}“</small></span></label>` : ""}
       ${this._qrBox(x)}
       <div class="row"><button class="btn ${x.qr ? "sec" : ""}" data-a="shCopyText"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.shCopyText)}</button>
         <button class="btn sec" data-a="shCopyCode"><ha-icon icon="mdi:code-tags"></ha-icon>${esc(t.shCopyCode)}</button>

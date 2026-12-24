@@ -18,3 +18,16 @@ Mixmaker funktioniert für sich allein. Führst du deinen Bestand in [Home Assis
 | Wenn Larder nicht antwortet | dein eigenes Regal wird genutzt | - |
 
 Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack, Statistik, Teilen) funktioniert in beiden Fällen gleich. Mixmaker nutzt nur die öffentlichen Aktionen von Larder und schaut nie in dessen Innenleben.
+
+Du brauchst Larder ab 7.9 (Aktion `larder.get_stock`). Mit Larder 7.15.1 kommen Öffnungsdatum, Preise, Gewichte und das Abbuchen dazu, mit 7.16 Rückgängig, sofortige Änderungen, Barcodes und Bilder.
+
+## Was mit Larder dazukommt, im Einzelnen
+
+- **Kosten und echter Verbrauch (Larder 7.16):** Was ein Mix insgesamt und je Kopf kostet, der letzte Preis je Laden und der Preisverlauf eines Tabaks. Die Statistik zeigt, was wirklich geraucht wurde: Gramm und Kosten je Monat, meistgerauchte Tabake und Mixe.
+- **Geht zur Neige:** Als fast leer zählt der Mindestbestand des Produkts in Larder, sonst deine eigene Grenze. Dazu siehst du, wie viele Tage ein Tabak etwa noch reicht.
+- **Verbrauch abbuchen:** „Aus Larder abbuchen“ auf der Mix-Karte zieht die Gramm nach deiner Bestätigung vom Bestand ab und sagt dir je Tabak, was abgebucht wurde. Braucht Larder 7.15.1. Mit Larder 7.16 kannst du das rückgängig machen, auch beim Verwerfen des Mixes, „Nur wenn alles reicht“ wählen (alles oder nichts) und findest den Namen des Mixes im Verlauf von Larder.
+- **Tagebuch beim Abbuchen:** Auf Wunsch entsteht beim Abbuchen in Larder gleich ein Tagebucheintrag mit Menge und Kosten.
+- **Packungen im Blick:** Mit Larder listet der Editor jede Packung mit Gewichten, Füllstand, Öffnungs-, Einräum- und Haltbarkeitsdatum (oder Verbrauchsdatum), Preis und Bild; Tabake, die zur Neige gehen, sind markiert.
+- **Dein Regal:** Standardmäßig werden nur Tabake vorgeschlagen, die du wirklich hast. Ohne Larder hakst du das Regal selbst ab. Mit [Larder ab 7.9](https://github.com/yan14/ha-larder) wird der Bestand über die öffentliche Aktion `larder.get_stock` gelesen (Bereich „Genuss / Hobby“): Ein Tabak gilt als vorhanden, wenn er im Bestand liegt, die Gramm werden gegen den Mix geprüft, und du wählst, welche Larder-Orte zählen: ein Bereich oder ein Fach darin (z. B. heute nur „Reisetasche“, morgen nur „Keller Regal 1“). Bei einem Fach werden dessen Packungen genau zusammengezählt (ab Larder 7.13; ältere Versionen nennen nur eine Obergrenze). Larder-Produkte, die der Datensatz nicht kennt, erscheinen ohne Aromen, damit du sie ergänzen kannst. Von allein wird Larder nur gelesen; entnommen oder geöffnet wird nur, was du mit einem Klick bestätigst. Fehlt Larder oder antwortet nicht, gilt dein eigenes Regal.
+- **Verbraucht:** Ein Knopf im Regal trägt eine Packung über die öffentliche Larder-Aktion `larder.take` aus (mit Rückfrage). Ob der Tabak danach auf die Einkaufsliste kommt, stellst du in Larder pro Produkt ein. Ohne Larder nimmt der Knopf den Tabak einfach aus deinem Regal.
+- **Einkaufsliste:** Ein Tipp setzt einen Tabak nach Rückfrage auf die Einkaufsliste. Ab Larder 7.17 wählt Larder die Liste, sonst nimmst du eine To-do-Liste aus Home Assistant.

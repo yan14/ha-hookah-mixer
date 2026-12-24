@@ -9,6 +9,7 @@ import { CSS } from "./panel/style.js";
 import { TEXT } from "./panel/texts.js";
 import { DiaryPart } from "./panel/diary.js";
 import { EditorPart } from "./panel/editor.js";
+import { HomePart } from "./panel/home.js";
 import { HeadsPart } from "./panel/heads.js";
 import { ImportPagePart } from "./panel/import-page.js";
 import { MixerPart } from "./panel/mixer.js";
@@ -24,7 +25,7 @@ import { StockPart } from "./panel/stock.js";
 import { TemplatesPart } from "./panel/templates.js";
 import { WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -35,7 +36,7 @@ class HookahMixerPanel extends Parts {
     this._narrow = false;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, statsRange: "all", stats: null, hist: null, today: this._loadToday(), gd: null, gMsg: "", vd: null, varKey: "", cmp: "", sharing: null, shText: "", shPrev: null, shMsg: "", subs: {}, mixTob: [], dOpen: {}, dd: {}, shares: null, grams: null,
-      onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", useUp: this._kept("useup"), tkDiary: this._kept("diary"), imp: null, short: [], f: this._loadFilters(),
+      onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", useUp: this._kept("useup"), optsOpen: this._kept("opts", null), tkDiary: this._kept("diary"), imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -267,7 +268,7 @@ class HookahMixerPanel extends Parts {
       if (s.tab === "mixes") this._reloadMixes(); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
-    else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
+    else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (a === "tobMixes") { s.mixTob = [id]; s.mixQ = ""; s.onlyFav = false; s.tab = "mixes"; s.editing = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "tobFilterDel") { s.mixTob = s.mixTob.filter((x) => x !== id); this._render(); }
     else if (a === "tobFilterClear") { s.mixTob = []; this._render(); }
@@ -294,7 +295,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "bkPick") this.shadowRoot.getElementById("bkfile")?.click();
     else if (a === "bkGo") this._bkRestore();
     else if (a === "bkCancel") { s.bk = null; this._render(); }
-    else if (a === "shareMix") this._share(el.dataset.k);
+    else if (a === "shareMix") { s.shNote = false; this._share(el.dataset.k); }
     else if (a === "shClose") { s.sharing = null; this._render(); }
     else if (a === "shCopyText" || a === "shCopyCode") this._copy(a === "shCopyText" ? s.sharing.text : s.sharing.code);
     else if (a === "shDownload") this._download(s.sharing);
@@ -316,6 +317,9 @@ class HookahMixerPanel extends Parts {
       this._render();
       if (s.explain) this.shadowRoot.getElementById("explain")?.scrollIntoView({ block: "nearest" });
     }
+    else if (a === "optsToggle") { s.optsOpen = !this._optsOpen(); this._keep("opts", s.optsOpen); this._render(); }
+    else if (a === "toHa") { history.pushState(null, "", el.dataset.v); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
+    else if (a === "homeCopy") { s.hoCopied = el.dataset.v; this._copy(el.dataset.v); }
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
     else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
@@ -426,6 +430,7 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.dataset.a === "wishAdd") { if (t.value) this._wishSet(t.dataset.f, [...this._wishList(t.dataset.f), t.value]); }
     else if (t.id === "size") { s.size = Number(t.value); }
+    else if (t.id === "shnote") this._shareNote(t.checked);
     else if (t.id === "tkstrict") { s.strict = t.checked; }
     else if (t.id === "tkdiary") { s.tkDiary = t.checked; this._keep("diary", t.checked); }
     else if (t.id === "useup") { s.useUp = t.checked; this._keep("useup", t.checked); }
@@ -479,7 +484,7 @@ class HookahMixerPanel extends Parts {
 
   // small switches that only matter in this browser
   _keep(name, on) { try { localStorage.setItem(`hookah_mixer_${name}`, on ? "1" : ""); } catch { /* storage is optional */ } }
-  _kept(name) { try { return localStorage.getItem(`hookah_mixer_${name}`) === "1"; } catch { return false; } }
+  _kept(name, unset = false) { try { const v = localStorage.getItem(`hookah_mixer_${name}`); return v === null ? unset : v === "1"; } catch { return unset; } }
 
   _inView(id) { const r = this.shadowRoot.getElementById(id)?.getBoundingClientRect(); return !!r && r.bottom > 0 && r.top < window.innerHeight; }
 
@@ -579,7 +584,7 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "home" ? this._renderHome() : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
     const tab = (id, label) => `<button class="tab ${s.tab === id ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const moreOn = s.tab === "more" || MORE_TABS.includes(s.tab);
     const moreTab = `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;

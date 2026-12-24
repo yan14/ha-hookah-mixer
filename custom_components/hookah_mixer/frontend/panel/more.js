@@ -12,6 +12,7 @@ export const MorePart = (Base) => class extends Base {
     const t = this._t;
     const row = (id, label) => `<button class="mrow" data-a="moreItem" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>`;
     return `<div class="ptitle"><h1>${esc(t.tabMore)}</h1></div><div class="card mgroup"><h3>${esc(t.moreGroupEval)}</h3>${row("stats", t.moreStats)}${row("shopping", t.moreShopping)}${row("bag", t.moreBag)}</div>
+      <div class="card mgroup"><h3>${esc(t.moreGroupHa)}</h3>${row("home", t.moreHome)}</div>
       <div class="card mgroup"><h3>${esc(t.moreGroupSetup)}</h3>${row("settings", t.setTitle)}${row("guests", t.moreGuests)}${row("kinds", t.moreKinds)}${row("view", t.moreView)}${row("profiles", t.moreProfiles)}${row("templates", t.moreTemplates)}${row("backup", t.moreBackup)}</div>`;
   }
 

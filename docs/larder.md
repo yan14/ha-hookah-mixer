@@ -18,3 +18,16 @@ Mixmaker works on its own. If you keep your stock in [Home Assistant Larder](htt
 | If Larder does not answer | your own shelf is used | - |
 
 Everything else (mixing, suggestions, grams, heads and pods, my mixes, taste, statistics, sharing) works the same either way. Mixmaker only uses Larder's public actions and never looks into its internals.
+
+You need Larder 7.9 or newer (action `larder.get_stock`). Larder 7.15.1 adds opened date, prices, weights and the gram deduction, 7.16 undo, live changes, barcodes and pictures.
+
+## What Larder adds, in detail
+
+- **Costs and real consumption (Larder 7.16):** What a mix costs in total and per bowl, the last price per shop and the price history of a tobacco. The statistics show what was really smoked: grams and costs per month, most smoked tobaccos and mixes.
+- **Running low:** The minimum stock of a product in Larder counts as almost empty, else your own limit, and you see for about how many days a tobacco lasts.
+- **Deduct what you smoked:** "Deduct in Larder" on the mix card takes the grams out of your stock after you confirm, and tells you per tobacco what was taken. Needs Larder 7.15.1. With Larder 7.16 you can undo it, also when you discard the mix, choose "Only if there is enough" (all or nothing), and find the name of the mix in Larder's history.
+- **Diary with the deduction:** On request, deducting a mix in Larder adds a diary entry with amount and cost.
+- **Packs at a glance:** with Larder the editor lists every pack with weights, fill level, opened, put-away and best-before (or use-by) date, price and picture; tobaccos that run low are marked.
+- **Your shelf:** by default only tobacco you actually have is suggested. Without Larder you tick the shelf yourself. With [Larder 7.9+](https://github.com/yan14/ha-larder) the stock is read through its public action `larder.get_stock` (area "Genuss / Hobby"): a tobacco counts as available when it is on stock, the grams are checked against the mix, and you can pick which Larder places count: an area or one compartment of it (e.g. only "Travel bag" today, only "Cellar shelf 1" tomorrow). For a compartment its packs are added up exactly (Larder 7.13+; older versions only give an upper limit). Larder products the dataset does not know show up without flavours, so you can add them. On its own Larder is only read; packs are taken out or opened only when you confirm it with a click. If Larder is missing or does not answer, your own shelf is used.
+- **Used up:** a button on the shelf takes one pack out of Larder through its public action `larder.take` (with confirmation). Whether the tobacco then goes on the shopping list is set in Larder, per product. Without Larder it simply takes the tobacco off your shelf.
+- **Shopping list:** One tap puts a tobacco on the shopping list, after asking. Larder 7.17 chooses the list, otherwise you pick a to-do list of Home Assistant.

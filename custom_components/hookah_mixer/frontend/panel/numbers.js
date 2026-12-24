@@ -36,6 +36,11 @@ export function roundGrams(head, count) {
   return Math.round(Number(head.grams) * n * 10) / 10;
 }
 
+// How many bowls or pods that is. An amount typed by hand is one bowl, whatever profile was chosen before.
+export function bowlsOf(rounds) {
+  return rounds.reduce((a, r) => a + (r.headId ? Number(r.count) || 1 : 1), 0);
+}
+
 // All rounds of a session added up, within what the server accepts (1 to 500 g).
 export function sessionGrams(rounds) {
   const sum = rounds.reduce((a, r) => a + (Number(r.g) || 0), 0);

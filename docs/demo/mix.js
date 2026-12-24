@@ -57,6 +57,7 @@ function show() {
   page.className = "mix";
   page.replaceChildren(el("h1", {}, mix.name || T.mix), el("p", {}, T.shared), ring(mix.items),
     el("div", { class: "card" }, ...lines, mix.total_g ? el("div", { class: "line" }, el("b", {}, T.total), el("span", {}, `${fmt(mix.total_g)} g`)) : null),
+    mix.note ? el("p", {}, `“${mix.note}”`) : "",
     el("p", {}, T.copyHint),
     el("div", { class: "btns" }, el("button", { class: "btn", onclick: (e) => copy(e.currentTarget, mix.code) }, T.copy), el("a", { class: "btn sec", href: `./?lang=${L}` }, T.demo)),
     el("p", { class: "small", style: "margin-top:26px" }, `${T.privacy} ${A.harm} `, el("a", { href: REPO }, T.what)));

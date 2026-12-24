@@ -29,7 +29,7 @@ SCREENS = {
     "desktop-de-light": (1280, 850, "de", False, False),
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
-PAGES = ("settings", "guests", "kinds", "view", "profiles", "stats", "shopping", "bag", "templates", "backup")
+PAGES = ("home", "settings", "guests", "kinds", "view", "profiles", "stats", "shopping", "bag", "templates", "backup")
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -172,6 +172,8 @@ def better_mixing(d: Dashboard) -> None:
     d.until("e._turn > a && e._s.grams", turn)
     assert d.ask("[e._s.selected[0], e._s.shares.join()]") == [new, shares]
     d.ask("(e._s.selected = [], e._s.locks = null, e._refresh(), 1)")
+    if not d.el("#opts").count():
+        d.click("optsToggle")
     d.el(".wishsel[data-f=wanted]").select_option("fam:fruit")
     d.until("e._s.today.wanted.length === 1")
     d.mix()
@@ -281,6 +283,64 @@ def share_and_read(d: Dashboard) -> None:
     page.close()
 
 
+def share_the_note(d: Dashboard) -> None:
+    """The note goes along only when it is ticked, and then everywhere."""
+    d.mix()
+    d.el("#mnote").fill("mehr Eis beim nächsten Mal")
+    d.el("#mnote").press("Tab")
+    d.until("e._mixEntry(e._s.selected)?.note")
+    d.click("shareMix")
+    d.until("e._s.sharing")
+    d.click("qrMake")
+    d.until("e._s.sharing.qr")
+    short = d.ask("[e._s.sharing.text.includes('mehr Eis'), e._s.sharing.qr_code.length]")
+    d.el("#shnote").check()
+    d.until("e._s.sharing.text.includes('mehr Eis') && e._s.sharing.qr")
+    assert not short[0] and d.ask("e._s.sharing.qr_code.length") > short[1]
+    page = d.page.context.new_page()
+    page.goto(f"{d.url}mix.html#{d.ask('e._s.sharing.qr_code')}")
+    page.click("button")
+    page.wait_for_selector(".mix")
+    assert "mehr Eis" in page.inner_text(".mix")
+    page.close()
+
+
+def calm_start(d: Dashboard) -> None:
+    """Options are folded on the phone and say what counts; a mix shows its tobaccos once; typed grams are one bowl."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    phone = d.ask("innerWidth < 861")
+    assert d.el("#opts").count() == (0 if phone else 1)
+    if phone:
+        d.click("optsToggle")
+    d.el("#useup").check()
+    d.click("optsToggle")
+    assert d.el("#opts").count() == 0
+    assert d.el(".fold small").inner_text() == d.ask("e._t.useUp")
+    d.mix()
+    assert d.el(".selrow").count() == 0 and d.el("[data-a=clear]").count() == 1
+    d.ask("(e._s.data.heads = [{ id: 'h', name: 'Pod', grams: 12, count: 2 }], e._s.roundsOpen = true, e._render(), 1)")
+    d.el("[data-a=rhead]").select_option("h")
+    d.until("e._s.rounds[0].count === 2 && e._s.rounds[0].g === 24 && e._s.grams")
+    bowl = d.ask("e._t.costBowl")
+    assert bowl in d.el(".cost").first.inner_text()
+    d.el("[data-a=rg]").fill("12")
+    d.el("[data-a=rg]").press("Tab")
+    d.until("e._s.rounds[0].g === 12 && e._s.grams")
+    d.page.wait_for_timeout(100)
+    assert bowl not in d.el(".cost").first.inner_text(), "12 g typed by hand are one bowl"
+
+
+def open_ones(d: Dashboard) -> None:
+    """The tobacco that has been open the longest comes first; an opened card is no wider than it needs to be."""
+    d.tab("shelf")
+    d.click("quick", "[data-v=open]")
+    days = d.ask("[...e.shadowRoot.querySelectorAll('.tcard .face')].map((x) => e._daysOpen(x.dataset.id) ?? -1)")
+    assert len(days) > 1 and days == sorted(days, reverse=True), days
+    d.click("card")
+    assert d.el(".tcard.open").bounding_box()["width"] < 560
+
+
 def every_page(d: Dashboard) -> None:
     """Every page opens, fits the width of the screen and has no texts or numbers that are missing."""
     for name in ("mix", "mixes", "shelf", *PAGES):
@@ -332,6 +392,9 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     stock,
     backup,
     share_and_read,
+    share_the_note,
+    calm_start,
+    open_ones,
 )
 
 

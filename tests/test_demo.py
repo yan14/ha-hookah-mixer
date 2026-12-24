@@ -108,9 +108,8 @@ def test_page_reads_a_mix_like_the_integration(text: str) -> None:
     got = node(
         f"const {{ decodeMix }} = await import({json.dumps(module)}); console.log(JSON.stringify(decodeMix({json.dumps(text)})));"
     )
-    want = decode(text)
-    assert {k: got[k] for k in ("name", "total_g", "items")} == {k: want[k] for k in ("name", "total_g", "items")}
-    assert "note" not in got
+    want, keys = decode(text), ("name", "note", "total_g", "items")
+    assert {k: got[k] for k in keys} == {k: want[k] for k in keys}
 
 
 def test_page_refuses_what_the_integration_refuses() -> None:
