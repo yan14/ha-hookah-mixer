@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.2 - 2026-12-24
+
+Block B19 "Bigger points of the code review". Nothing changes in how you use Mixmaker; it makes the next blocks (timers and more) safer.
+
+- The dashboard is used in a real browser on every change, phone and desktop, German and English, light and dark (#95): make, rate, save and discard a mix, number fields, editor, Back button, deduct and undo, share and read a QR code, and every page. A new version is only released when this works.
+- The dashboard is made of one file per page instead of one with 3450 lines (#96). All files have the version in their address, so a browser never mixes old and new ones after an update.
+- Store and commands are split by topic (#97). The saved data, the actions, the sensors and the commands are the same as before.
+- Storage files of 14 older versions, from 0.1.0 on, are part of the tests: an update must read them without losing anything (#97).
+
 ## 1.4.1 - 2026-12-24
 
 Block B16 "Code review" (#66): the whole code was read. What you see stays the same, apart from the fixes.
