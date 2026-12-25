@@ -10,8 +10,6 @@
 <img src="docs/images/de/bowl-phone.png" width="250" alt="Mixer mit der Kopf-Ansicht">
 </p>
 
-▶ **[Online ausprobieren](https://yan14.github.io/ha-hookah-mixer/?lang=de)**: das echte Dashboard mit erfundenen Tabaken, ohne Installation.
-
 > **Nur für Erwachsene (18+).** Mixmaker verkauft nichts und wirbt nicht für Tabak. Rauchen schadet deiner Gesundheit.
 
 ## Was Mixmaker kann
@@ -36,6 +34,18 @@
 ![Mix teilen](docs/images/de/share-desktop.png)
 
 </details>
+
+## Online ausprobieren
+
+<img src="docs/images/de/demo-qr.png" align="right" width="140" alt="QR-Code, der die Demo öffnet">
+
+Das echte Dashboard mit erfundenen Tabaken, ohne Installation und ohne Home Assistant. Nichts wird gespeichert.
+
+- ▶ **[Demo starten](https://yan14.github.io/ha-hookah-mixer/?lang=de)** (ab 18)
+
+Am Computer? Der QR-Code öffnet die Demo auf deinem Handy.
+
+<br clear="right">
 
 ## Installation
 
