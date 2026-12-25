@@ -5,12 +5,12 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
-from demo_data import KINDS, MIXES, PAST, WORDS
+from demo_data import CODES, KINDS, MIXES, MYSTERY, PAST, WORDS
 
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 
-FEATURES = ["get_stock", "get_history", "undo", "mark_opened", "take_grams", "take_note", "take_strict"]
+FEATURES = ["get_stock", "get_history", "undo", "mark_opened", "take_grams", "take_note", "take_strict", "get_barcodes"]
 AREA = "cellar"
 
 
@@ -47,8 +47,24 @@ class DemoLarder:
                     },
                 }
             )
+        self.packs.append(
+            {
+                "brand": MYSTERY["brand"],
+                "product": MYSTERY["product"],
+                "price": None,
+                "data": {
+                    "device_id": "mystery",
+                    "compartment": f"{self.words['shelf']} 2",
+                    "packs": 1,
+                    "ean": MYSTERY["ean"],
+                    "left_grams": float(MYSTERY["grams"]),
+                    "opened": False,
+                    "opened_on": None,
+                },
+            }
+        )
         self.history = self._past()
-        for service in ("get_stock", "get_history", "take", "undo", "mark_opened"):
+        for service in ("get_stock", "get_history", "take", "undo", "mark_opened", "get_barcodes"):
             hass.services.register("larder", service, getattr(self, service))
         hass.services.register("todo", "get_items", self.todo_items)
         hass.services.register("todo", "add_item", self.todo_add)
@@ -83,21 +99,36 @@ class DemoLarder:
             left = data["left_grams"]
             if left <= 0:
                 continue
-            containers = [{**data, "fill_level": round(100 * left / data["net_grams"]), "grams": left}]
+            containers = [
+                {
+                    **data,
+                    "fill_level": round(100 * left / data["net_grams"]) if "net_grams" in data else None,
+                    "grams": left,
+                }
+            ]
             area = {"area_id": AREA, "name": self.words["cellar"], "packs": 1, "grams": left}
             line = {"product": pack["product"], "brand": pack["brand"], "packs": 1, "grams": left}
             line["areas"] = [{**area, "compartments": [data["compartment"]], "containers": containers}]
+            products.append(line)
+            if not pack["price"]:
+                continue
             old, day = round(pack["price"] * (0.9 if i % 2 else 1.1), 2), self.now.date()
             line["store_prices"] = [
                 {"store": self.words["shop"], "price": pack["price"], "day": (day - timedelta(days=30)).isoformat()},
                 {"store": self.words["shop2"], "price": old, "day": (day - timedelta(days=140)).isoformat()},
             ]
             line["price_history"] = [{**p} for p in reversed(line["store_prices"])]
-            products.append(line)
         return {"api_version": 1, "features": FEATURES, "count": len(products), "products": products}
 
     def get_history(self, _data: dict[str, Any]) -> dict[str, Any]:
         return {"api_version": 1, "features": FEATURES, "entries": self.history}
+
+    def get_barcodes(self, _data: dict[str, Any]) -> dict[str, Any]:
+        rows = [
+            {"ean": ean, "brand": c["brand"], "name": c["name"], "pack_grams": c["pack_g"], "aromas": c["notes"]}
+            for ean, c in CODES.items()
+        ]
+        return {"api_version": 1, "features": FEATURES, "count": len(rows), "barcodes": rows}
 
     def _pack(self, data: dict[str, Any]) -> dict[str, Any]:
         wanted = data.get("device_id")

@@ -15,6 +15,7 @@ from math import isfinite
 import re
 from typing import Any
 
+from .barcodes import norm_ean
 from .catalog import tobacco_id
 from .model import Tobacco
 
@@ -255,7 +256,7 @@ def _containers(raw: Any) -> tuple[LarderContainer, ...]:
                 fill=int(fill) if fill is not None else None,
                 grams=number(c.get("grams")),
                 pack_g=number(c.get("pack_grams")),
-                ean=re.sub(r"\D", "", str(c.get("ean") or ""))[:20],
+                ean=norm_ean(c.get("ean")),
                 filled_at=_iso_day(c.get("filled_at")),
                 use_by=c.get("use_by") is True,
                 image=_image(c.get("image")),
@@ -276,6 +277,7 @@ _FEATURE_NAMES = {
     "get_history": "history",
     "event_stock_changed": "events",
     "add_to_shopping_list": "shopping",
+    "get_barcodes": "barcodes",
 }
 
 

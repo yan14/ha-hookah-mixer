@@ -16,6 +16,15 @@ from ..engine import BASES, FAMILIES, NOTES, STRENGTHS, family_of, label_of
 from ..larder_source import async_refresh
 from ..mixing import usual_bowl
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
+from .barcodes import (
+    ws_barcode_confirm,
+    ws_barcode_find,
+    ws_barcode_set,
+    ws_codes_apply,
+    ws_codes_clear,
+    ws_codes_larder,
+    ws_codes_preview,
+)
 from .bookings import ws_opened, ws_take_grams, ws_undo_take, ws_used_up
 from .common import _info_json, _larder_json, _mixes_json, _store, _taste_json, _templates_json, _tobacco_json
 from .mixer import ws_grams, ws_mix_and_match, ws_set_avoid, ws_set_view, ws_substitutes, ws_suggest
@@ -72,6 +81,13 @@ def async_register(hass: HomeAssistant) -> None:
         ws_tobaccos_export,
         ws_shelf_export,
         ws_shelf_import,
+        ws_barcode_confirm,
+        ws_barcode_find,
+        ws_barcode_set,
+        ws_codes_apply,
+        ws_codes_clear,
+        ws_codes_larder,
+        ws_codes_preview,
         ws_used_up,
         ws_opened,
         ws_take_grams,
@@ -137,6 +153,9 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "mixes": _mixes_json(store),
             "heads": store.heads,
             "extras": store.extras,
+            "eans": store.eans_of(),
+            "codes": {"count": len(store.codes), "with_notes": sum(1 for c in store.codes.values() if c["notes"])},
+            "unknown_packs": store.unknown_packs(),
             "packs": store.packs(),
             "pack_data": store.pack_data(),
             "bookings": store.bookings_json(),

@@ -1,0 +1,19 @@
+# Meine Mixe, Tagebuch und Statistik
+
+[← Zurück zur README](../../README.de.md) · [🇬🇧 English](../en/mixes.md) · 🇩🇪 Deutsch
+
+## Meine Mixe und Tagebuch
+
+- **Meine Mixe:** Hier steht jeder Mix, den du gespeichert, benannt, bewertet oder als Favorit markiert hast, und wie oft du ihn geraucht hast (gezählt wird beim Abbuchen in Larder, mit einem Tagebucheintrag und ohne Larder mit „Heute geraucht“). Was Mix and Match gemacht hat, steht getrennt darunter unter „Zuletzt vorgeschlagen“, bis du es behältst. Gute Bewertungen machen die Tabake und Paare eines Mixes bei Mix and Match und in den Vorschlägen etwas wahrscheinlicher.
+- **Name und Notiz:** Gespeicherte Mixe können einen Namen und eine kurze Notiz bekommen (zum Beispiel „nächstes Mal weniger Minze“). Beides steht in „Meine Mixe“ und ist dort durchsuchbar.
+- **Sitzungs-Tagebuch:** Zu jedem gespeicherten Mix notierst du das Setup (HMD, Kamin, Alufolie oder E-HMD, Kopf-Art und Beschreibung), das Anrauchen und das Rauchen mit Kohlen, Anordnung und Dauer, beim E-HMD mit Minuten und Grad. Frühere Eingaben werden als Vorschläge angeboten. Den Tag kannst du wählen und einen Eintrag später korrigieren. Das Tagebuch ist in „Meine Mixe“ durchsuchbar.
+- **Varianten:** „Variante ausprobieren“ macht eine zweite Fassung eines gespeicherten Mixes, mit anderen Anteilen oder einem anderen Tabak. Das Original bleibt, wie es ist. „Vergleichen“ zeigt beide nebeneinander mit den Unterschieden, deinen Sternen und dem Gewinner.
+- **Dein Geschmack und Ersatz:** „Mehr → Statistik“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
+- **Nichts geht aus Versehen verloren:** Jeder Mix aus Mix and Match bleibt unter „Zuletzt vorgeschlagen“ erhalten, und der Mix im Mixer ist auch noch da, wenn du Mixmaker zwischendurch verlässt. „Mix verwerfen“ entfernt ihn und lässt nur den Grundtabak stehen; hat der Mix einen Namen, Sterne, eine Notiz oder ein Tagebuch, fragt Mixmaker vorher.
+
+## Einkauf, Reise, Statistik
+
+- **Einkaufshinweis:** „Mehr → Einkaufshinweis“ zeigt den Tabak, der als einziger für deine gut bewerteten Mixe fehlt, und Tabake, die mit vielen aus deinem Regal sehr gut harmonieren und etwas Neues mitbringen.
+- **Einkaufsliste:** Ein Tipp setzt einen Tabak nach Rückfrage auf eine To-do-Liste aus Home Assistant. Mit Larder kann es die Liste dort sein.
+- **Reisetasche:** „Mehr → Reisetasche“ rechnet aus, wie viel Gramm von welchem Tabak du für die geplanten Mixe und Köpfe einpacken musst, und markiert, was dein Bestand nicht hergibt.
+- **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten rauchst, welche Tabake in deinem Regal du noch nie geraucht hast, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.

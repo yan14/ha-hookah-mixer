@@ -7,6 +7,7 @@ import { FAMILY_COLOR, FAMILY_HUE, NOTE_COLOR, NO_COLOR, luminance, mixHex } fro
 import { dropShare, rebalanceShares, sessionGrams } from "./panel/numbers.js";
 import { CSS } from "./panel/style.js";
 import { TEXT } from "./panel/texts.js";
+import { BarcodesPart } from "./panel/barcodes.js";
 import { DiaryPart } from "./panel/diary.js";
 import { EditorPart } from "./panel/editor.js";
 import { HomePart } from "./panel/home.js";
@@ -25,7 +26,7 @@ import { StockPart } from "./panel/stock.js";
 import { TemplatesPart } from "./panel/templates.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -391,6 +392,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "qrShare" || a === "qrSave") this._qrOut(a === "qrShare");
     else if (a === "scanPick") this.shadowRoot.getElementById("scanfile")?.click();
     else if (a === "scanLive") this._scanLive();
+    else if (/^(codes|bc)[A-Z]/.test(a) && this._codeAction(a, el)) { /* done there */ }
     else if (a === "impPick") { s.impMode = el.dataset.v; this.shadowRoot.getElementById("impfile")?.click(); }
     else if (a === "impCancel") { s.imp = null; this._render(); }
     else if (a === "impAll" || a === "impNone") this._impSelect(el.dataset.v, a === "impAll");
@@ -422,6 +424,8 @@ class HookahMixerPanel extends Parts {
     else if (id === "ename") s.editing.name = e.target.value;
     else if (id === "nq") { s.editing.nq = e.target.value; this._render("nq"); }
     else if (id === "eorigin") s.editing.origin = e.target.value;
+    else if (id === "eeans") s.editing.eans = e.target.value;
+    else if (id === "bcq") { s.bcQ = e.target.value; this._render("bcq"); }
     else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); }
     else if (id === "shin") s.shText = e.target.value;
     else if (e.target.dataset.a === "dfield") this._setPath((s.dd[e.target.dataset.k] ||= this._diaryDraft()), e.target.dataset.f, e.target.value);
@@ -476,6 +480,7 @@ class HookahMixerPanel extends Parts {
     else if (t.id === "estrength") s.editing.strength = t.value;
     else if (t.id === "usel") this._change("set_source", { use_larder: t.checked });
     else if (t.id === "impfile") this._impLoad(t.files?.[0]);
+    else if (t.id === "codesfile") this._codesFile(t.files?.[0]);
     else if (t.id === "shfile") this._shFile(t.files?.[0]);
     else if (t.id === "scanfile") this._scanFile(t.files?.[0]);
     else if (t.id === "mixtob") { if (t.value && !s.mixTob.includes(t.value)) s.mixTob.push(t.value); this._render(); }

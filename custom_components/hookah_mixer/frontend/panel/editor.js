@@ -2,7 +2,7 @@
 import { esc } from "./common.js";
 
 export const EditorPart = (Base) => class extends Base {
-  _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom, was: JSON.stringify([t.brand, t.name, t.notes, t.base || "", t.strength || "", t.origin || ""]) }; }
+  _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom, placeholder: t.from_larder, eans: this._codesOf(t.id).join(", "), was: JSON.stringify([t.brand, t.name, t.notes, t.base || "", t.strength || "", t.origin || ""]) }; }
 
   async _save() {
     const ed = this._s.editing;
@@ -18,9 +18,22 @@ export const EditorPart = (Base) => class extends Base {
     let saved = null;
     try { if (!same) saved = await this._ws("save", { ...(ed.id ? { tobacco_id: ed.id } : { on_shelf: !!ed.shelf }), brand: ed.brand.trim(), name: ed.name.trim(), notes: ed.notes, base: ed.base, strength: ed.strength, origin: ed.origin }); } catch (err) { this._failed(err); return; } // what was typed stays
     if (!ed.id && ed.extra && saved?.id && !(await saveExtra(saved.id))) { ed.id = saved.id; return; }
+    if (!(await this._eansSave(ed.id || saved?.id))) { if (!ed.id && saved?.id) { ed.id = saved.id; ed.extra = null; ed.was = JSON.stringify([ed.brand, ed.name, ed.notes, ed.base, ed.strength, ed.origin]); } return; }
     this._editDone();
     if (ed.shelf) { this._s.adding = false; this._s.impMsg = this._t.putDone.replace("{x}", `${ed.brand} ${ed.name}`.trim()); }
     await this._load();
+  }
+
+  // the barcodes are saved apart: a wrong one keeps the editor open and says why
+  async _eansSave(id) {
+    const s = this._s, ed = s.editing;
+    if ((ed.eans || "").trim() === this._codesOf(id).join(", ")) return true;
+    const eans = (ed.eans || "").split(/[,;|\n]+/).map((x) => x.replace(/[\s-]/g, "")).filter(Boolean), odd = eans.find((x) => !this._isCode(x));
+    try {
+      if (odd) throw new Error(`invalid:${odd}`);
+      await this._ws("barcode_set", { tobacco_id: id, eans });
+      return true;
+    } catch (err) { ed.codeErr = this._codeError(err); this._render("eeans"); return false; }
   }
 
   async _delete() {
@@ -48,6 +61,7 @@ export const EditorPart = (Base) => class extends Base {
   // the searched text as a new kind: a brand that is known goes into its own field
   _newFrom(text) {
     const ed = this._s.editing, q = text.trim(), low = q.toLowerCase();
+    if (this._isCode(q)) { ed.eans = q; return; }
     const brand = [...new Set(this._s.data.tobaccos.map((x) => x.brand))].filter((b) => b && (low === b.toLowerCase() || low.startsWith(`${b.toLowerCase()} `))).sort((a, b) => b.length - a.length)[0] || "";
     ed.brand = brand; ed.name = q.slice(brand.length).trim().slice(0, 80);
   }
@@ -99,7 +113,8 @@ export const EditorPart = (Base) => class extends Base {
     const name = locked ? `<h2>${esc(`${ed.brand} ${ed.name}`.trim())}</h2><p class="muted" style="margin:2px 0 10px">${esc(t.edLocked)}</p>`
       : `<h2>${esc(ed.id ? t.edEdit : t.edNew)}</h2><div class="row" style="margin:8px 0 12px"><input type="text" id="ebrand" maxlength="60" placeholder="${esc(t.brand)}" aria-label="${esc(t.brand)}" value="${esc(ed.brand)}">
         <input type="text" id="ename" maxlength="80" placeholder="${esc(t.name)}" aria-label="${esc(t.name)}" value="${esc(ed.name)}"></div>`;
-    const pack = ed.id || ed.shelf ? this._extraHtml() : "";
+    const codes = ed.placeholder ? "" : `<label class="muted" style="display:block;margin-top:10px">${esc(t.bcField)} <input type="text" id="eeans" class="full" inputmode="numeric" autocomplete="off" maxlength="300" placeholder="${esc(t.bcFieldHint)}" value="${esc(ed.eans || "")}"></label>${ed.codeErr ? `<div class="warn" role="alert">${esc(ed.codeErr)}</div>` : ""}`;
+    const pack = (ed.id || ed.shelf ? this._extraHtml() : "") + codes;
     const notes = `<h3 class="edh">${esc(t.notes)}</h3><div class="chips"><span class="muted">${esc(chosen.length ? `${t.edChosen}:` : t.edNoChosen)}</span>${chosen.map(chip).join("")}</div>
       <input type="text" class="full" id="nq" style="margin-top:10px" placeholder="${esc(t.edFind)}" aria-label="${esc(t.edFind)}" value="${esc(ed.nq || "")}">${pick}`;
     const kind = `<div class="row" style="margin-top:14px"><label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label>

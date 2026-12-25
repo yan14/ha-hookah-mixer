@@ -12,6 +12,7 @@ from homeassistant.helpers.storage import Store
 from ..engine import Tobacco, load_catalog
 from ..engine.larder import LarderItem
 from ..larder_source import LarderSnapshot
+from .barcodes import BarcodeStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .mixes import MixStore
@@ -20,7 +21,7 @@ from .saved import SavedData
 from .shelf import ShelfStore
 
 
-class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
+class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore):
     """The built-in dataset plus everything the user changed, saved in ``.storage``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -46,7 +47,8 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
         self.todo_list = ""  # to-do list for the shopping, when Larder cannot do it
         self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
-        self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder
+        self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder or entered
+        self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
         self.bookings: list[dict[str, Any]] = []  # deductions in Larder that can be undone, oldest first
         self.booking = 0  # own calls to Larder that are running right now
         self._larder: LarderSnapshot | None = None  # last answer, not saved
@@ -121,6 +123,8 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
         self.guests, self.avoid = data["guests"], data["settings"]["avoid"]
         self.heads, self.templates = data["heads"], data["templates"]
         self.events, self.extras, self.eans = data["events"], data["extras"], data["eans"]
+        if data["codes"] is not None:  # an older backup knows no list: the present one stays
+            self.codes = data["codes"]
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
@@ -141,6 +145,7 @@ class HookahStore(SavedData, ShelfStore, EventStore, MixStore, ProfileStore):
             "events": self.events,
             "extras": self.extras,
             "eans": self.eans,
+            "codes": self.codes,
             "bag": self.bag,
             "settings": {
                 "use_larder": self.use_larder,

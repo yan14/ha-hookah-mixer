@@ -1,6 +1,7 @@
 """Mixing core: pure Python, no Home Assistant imports."""
 
 from .bag import pack_bag
+from .barcodes import norm_ean, pack_grams, split_eans, valid_ean
 from .catalog import (
     BASES,
     STRENGTHS,
@@ -57,6 +58,11 @@ from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, lik
 
 __all__ = [
     "BALANCE_LIMIT",
+    "LarderItem",
+    "norm_ean",
+    "pack_grams",
+    "split_eans",
+    "valid_ean",
     "DEFAULT_MIN_SCORE",
     "hold_shares",
     "LIKE_POINTS",

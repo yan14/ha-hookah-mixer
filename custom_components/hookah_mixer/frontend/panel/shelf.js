@@ -61,7 +61,8 @@ export const ShelfPart = (Base) => class extends Base {
     const pk = this._picker("add", s.data.tobaccos), q = s.f.add.q.trim();
     const create = (cls, label) => `<button class="btn ${cls}" data-a="new" data-v="shelf"><ha-icon icon="mdi:plus"></ha-icon>${esc(label)}</button>`;
     const rows = pk.items.map((x) => this._tobaccoRow(x, x.owned ? `<span class="muted"><ha-icon icon="mdi:check"></ha-icon> ${esc(t.putThere)}</span>` : `<button class="btn" data-a="putGo" data-id="${esc(x.id)}"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putGo)}</button>`)).join("");
-    const none = pk.empty ? `<div class="putnone"><p>${esc(t.putNone)}</p>${create("", t.putNew)}</div>` : "";
+    const hit = pk.empty ? this._codeBox(q) : "";
+    const none = pk.empty ? `<div class="putnone">${hit || `<p>${esc(t.putNone)}</p>`}${hit.includes("codehit") ? "" : create("", t.putNew)}</div>` : "";
     const other = !pk.empty && q ? `<div class="row putother"><span class="muted">${esc(t.putMissing)}</span>${create("sec", t.putNew)}</div>` : "";
     return `${close}<div class="card"><h2>${esc(t.putTitle)}</h2><p class="muted">${esc(t.putHint)}</p>
       ${s.addMsg ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(s.addMsg)}</div>` : ""}
@@ -82,6 +83,7 @@ export const ShelfPart = (Base) => class extends Base {
         <button class="btn sec" data-a="impPick" data-v="kinds"><ha-icon icon="mdi:file-import-outline"></ha-icon>${esc(t.kindImp)}</button>
         <button class="btn sec" data-a="expList" data-v="kinds" title="${esc(t.expHint)}"><ha-icon icon="mdi:file-export-outline"></ha-icon>${esc(t.kindExp)}</button>${this._impInput()}</div>
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
+      <div style="margin-top:14px">${this._codesCard()}</div>
       <div class="card" style="margin-top:14px">${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}
       ${fromLarder || pk.empty ? "" : `<div class="row" style="margin:6px 0"><button class="btn sec" data-a="markAll"><ha-icon icon="mdi:check-all"></ha-icon>${esc(t.markAll)}</button>
         <button class="btn sec" data-a="markNone"><ha-icon icon="mdi:checkbox-blank-off-outline"></ha-icon>${esc(t.markNone)}</button></div>`}${rows}${pk.more}</div>`;
@@ -139,6 +141,7 @@ export const ShelfPart = (Base) => class extends Base {
         <button class="btn sec" data-a="srcToggle" aria-expanded="${srcOpen}"><ha-icon icon="mdi:database-cog-outline"></ha-icon>${esc(t.srcTitle)}</button>${this._impInput()}</div>
       ${srcOpen ? `<div style="margin-top:12px">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
+      ${this._unknownCard()}
       ${own.length ? `<div class="row quicks">${quicks}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
         : `<p class="muted" style="margin:16px 6px">${esc(t.shelfHint)}</p>`}`;
   }

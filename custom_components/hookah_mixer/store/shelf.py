@@ -204,6 +204,9 @@ class ShelfStore:
                 if priced:
                     entry.update({k: priced[k] for k in ("price_source", "store") if priced[k]})
                 out[tid] = entry
+        for tid in self.eans_of():
+            if not out.get(tid, {}).get("pack_g") and (size := self.listed_size(tid)):
+                out[tid] = {**{k: v for k, v in out.get(tid, {}).items() if k != "rest_g"}, "pack_g": size}
         return out
 
     def _only_rests(self, tobacco_id_: str) -> set[float]:
@@ -438,6 +441,7 @@ class ShelfStore:
             notes = list(clean_notes(entry.get("notes", ())))
             base = entry.get("base") if entry.get("base") in BASES else ""
             strength, origin = clean_strength(entry.get("strength")), clean_origin(entry.get("origin"))
+            self.add_eans(entry_id, entry)
             if entry.get("on_stock") is True:
                 stock_on.append(entry_id)
             if entry_id in self._catalog or entry_id in self.custom:

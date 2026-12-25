@@ -8,6 +8,8 @@ const FIELD_NAMES = {
   base: ["base", "tabakblatt", "blatt", "leaf", "tabakart"],
   strength: ["strength", "stärke", "staerke", "starke"],
   origin: ["origin", "herkunft", "land", "country", "herkunftsland"],
+  ean: ["ean", "eans", "barcode", "barcodes", "gtin", "upc", "strichcode"],
+  pack_grams: ["pack_grams", "pack_g", "grams", "gramm", "packungsgröße", "packung", "pack size"],
   on_stock: ["on_stock", "onstock", "on stock", "bestand", "vorrat", "imregal", "im regal", "instock", "in stock"],
 };
 const BASE_WORDS = { virginia: "virginia", dark: "dark", "dark blend": "dark", honey: "honey", "honey blend": "honey", other: "other", sonstige: "other" };
@@ -22,12 +24,20 @@ function splitAromas(value) {
   return String(value ?? "").split(/[,|]/).map((x) => x.trim()).filter(Boolean);
 }
 
+// barcodes stay text, so that leading zeros are kept
+function splitEans(value) {
+  return (Array.isArray(value) ? value : String(value ?? "").split(/[,;|/\n]+/)).map((x) => String(x ?? "").trim().slice(0, 20)).filter(Boolean);
+}
+
 function normalizeEntry(raw) {
   const out = {
     brand: String(raw.brand ?? "").trim(), name: String(raw.name ?? "").trim(),
     aromas: splitAromas(raw.aromas), base: BASE_WORDS[String(raw.base ?? "").trim().toLowerCase()] || "",
     strength: String(raw.strength ?? "").trim(), origin: String(raw.origin ?? "").trim().slice(0, 40),
   };
+  const ean = splitEans(raw.ean);
+  if (ean.length) out.ean = ean;
+  if (raw.pack_grams) out.pack_grams = String(raw.pack_grams).trim().slice(0, 12);
   if (raw.on_stock !== undefined && raw.on_stock !== "") out.on_stock = typeof raw.on_stock === "string" ? raw.on_stock.trim() : raw.on_stock;
   return out;
 }
@@ -89,9 +99,9 @@ export function parseImport(text, fileName) {
   if (trimmed.startsWith("<") || lower.endsWith(".xml")) return parseXml(trimmed);
   if (trimmed.startsWith("[") || trimmed.startsWith("{") || lower.endsWith(".json")) {
     const data = JSON.parse(trimmed);
-    const list = Array.isArray(data) ? data : data.tobaccos;
+    const list = Array.isArray(data) ? data : data.tobaccos || data.barcodes || data.products || data.items;
     if (!Array.isArray(list)) throw new Error("no list");
-    return list.map((x) => normalizeEntry({ ...x, aromas: x.aromas ?? x.notes ?? [] }));
+    return list.map((x) => normalizeEntry({ ...x, aromas: x.aromas ?? x.notes ?? [], ean: x.ean ?? x.barcode }));
   }
   return parseCsv(trimmed);
 }

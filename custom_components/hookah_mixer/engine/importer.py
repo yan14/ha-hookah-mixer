@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from .barcodes import pack_grams, split_eans
 from .catalog import BASES, clean_notes, clean_origin, clean_strength, parse_flag, tobacco_id
 from .model import Tobacco
 from .taxonomy import normalize_note, notes_from_name
@@ -24,12 +25,19 @@ def plan_import(
     existing: Mapping[str, Tobacco],
     *,
     stock_from_larder: bool = False,
+    eans: Mapping[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """Describe what importing ``items`` would do, entry by entry.
 
     ``on_stock`` (optional yes/no per entry) puts the tobacco on the own shelf. When the stock comes
     from Larder the column is ignored (``on_stock_ignored``): Larder stays the source of the stock.
+
+    ``eans``: the barcodes we know (code -> tobacco id). An entry says which codes are new for the tobacco (``eans``),
+    which belong to another one already (``eans_taken``) and which are none (``eans_bad``). A code that the file gives
+    to two tobaccos counts for neither.
     """
+    items = list(items)
+    codes, twice = _codes_of(items)
     plan: list[dict[str, Any]] = []
     seen: set[str] = set()
     # Match by brand and name, so a tobacco keeps its id even if its brand was renamed later.
@@ -71,6 +79,15 @@ def plan_import(
         current = by_name.get(key) or existing.get(key)
         if current is not None:
             entry["key"] = current.id
+        good, bad, sizes = codes.get(key, ((), (), {}))
+        owner = {c: (eans or {}).get(c) for c in good}
+        names = {c: twice.get(c) or _title(existing.get(owner[c] or "")) for c in good}
+        entry["eans"] = [c for c in good if owner[c] is None and c not in twice]
+        entry["eans_taken"] = [
+            {"ean": c, "name": names[c]} for c in good if c in twice or owner[c] not in (None, entry["key"])
+        ]
+        entry["eans_bad"] = list(bad)
+        entry["pack_sizes"] = {c: g for c, g in sizes.items() if c not in twice}
         if current is None:
             entry["status"] = NEW
         else:
@@ -93,12 +110,46 @@ def plan_import(
                     "origin_changed": origin_change,
                     "stock_changed": stock_change,
                     "status": CHANGED
-                    if added or removed or base_change or strength_change or origin_change or stock_change
+                    if added
+                    or removed
+                    or base_change
+                    or strength_change
+                    or origin_change
+                    or stock_change
+                    or entry["eans"]
                     else SAME,
                 }
             )
         plan.append(entry)
     return plan
+
+
+def _title(tobacco: Tobacco | None) -> str:
+    return f"{tobacco.brand} {tobacco.name}".strip() if tobacco is not None else ""
+
+
+def _codes_of(
+    items: Iterable[Mapping[str, Any]],
+) -> tuple[dict[str, tuple[list[str], list[str], dict[str, float]]], dict[str, str]]:
+    """The barcodes per tobacco (one line per pack size is fine), and those the file gives to two tobaccos."""
+    found: dict[str, tuple[list[str], list[str], dict[str, float]]] = {}
+    owners: dict[str, dict[str, str]] = {}
+    for item in items:
+        brand, name = str(item.get("brand", "")).strip(), str(item.get("name", "")).strip()
+        if not name:
+            continue
+        key = tobacco_id(brand, name)
+        good, bad, sizes = found.setdefault(key, ([], [], {}))
+        codes, wrong = split_eans(item.get("ean"))
+        bad.extend(wrong)
+        grams = pack_grams(item.get("pack_grams"))
+        for code in codes:
+            owners.setdefault(code, {})[key] = f"{brand} {name}".strip()
+            if code not in good:
+                good.append(code)
+            if grams:
+                sizes[code] = grams
+    return found, {code: " / ".join(who.values()) for code, who in owners.items() if len(who) > 1}
 
 
 def summarize(plan: Iterable[Mapping[str, Any]]) -> dict[str, int]:
@@ -124,8 +175,8 @@ def split_shelf(plan: Iterable[Mapping[str, Any]], owned: set[str]) -> dict[str,
     return out
 
 
-def export_items(tobaccos: Iterable[Tobacco]) -> list[dict[str, Any]]:
-    """All tobaccos in the format the import reads; nothing about stock, prices or mixes."""
+def export_items(tobaccos: Iterable[Tobacco], eans: Mapping[str, list[str]] | None = None) -> list[dict[str, Any]]:
+    """All tobaccos in the format the import reads; nothing about stock, prices or mixes. ``eans``: codes per id."""
     return [
         {
             "brand": t.brand,
@@ -134,6 +185,7 @@ def export_items(tobaccos: Iterable[Tobacco]) -> list[dict[str, Any]]:
             "base": t.base,
             "strength": t.strength_level,
             "origin": t.origin,
+            **({"ean": eans[t.id]} if eans and eans.get(t.id) else {}),
         }
         for t in tobaccos
     ]

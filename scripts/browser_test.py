@@ -406,6 +406,59 @@ def open_ones(d: Dashboard) -> None:
     assert d.el(".tcard.open").bounding_box()["width"] < 560
 
 
+def barcodes(d: Dashboard) -> None:
+    """A pack with an odd name is recognised by its barcode, confirmed once; a list is previewed before it counts."""
+    d.tab("shelf")
+    assert "Mitternachtsminze" in d.el("#unknown").inner_text()
+    count = d.ask("e._s.data.tobaccos.filter((x) => x.owned).length")
+    d.click("bcOk")
+    d.until("e._s.data.unknown_packs.length === 0")
+    assert d.ask("e._s.data.tobaccos.filter((x) => x.owned).length") == count
+    tid = d.ask("e._s.data.tobaccos.find((x) => x.name === 'Mitternachtsminze').id")
+    assert d.ask("[e._by[a].owned, e._extra(a).pack_g, e._codesOf(a).length]", tid) == [True, 200, 1]
+    # a wrong barcode keeps the editor open and says why
+    d.click("card", f'[data-id="{tid}"]')
+    d.click("edit", f'[data-id="{tid}"]')
+    good = d.el("#eeans").input_value()
+    d.el("#eeans").fill(f"{good}, 2000000001013")
+    d.click("save")
+    d.until("e._s.editing?.codeErr")
+    d.el("#eeans").fill(f"{good}, 2000000001043")
+    d.click("save")
+    d.until("!e._s.editing && e._codesOf(a).length === 2", tid)
+    # the list
+    d.more("kinds")
+    d.click("codesToggle")
+    known = d.ask("e._s.data.codes.count")
+    text = (
+        'ean,brand,name,pack_grams,aromas\n036000291452,Nordlicht,Neuling,25,"Mint,Lemon"\n123,Nordlicht,Falsch,25,\n'
+    )
+    d.el("#codesfile").set_input_files({"name": "list.csv", "mimeType": "text/csv", "buffer": text.encode()})
+    d.until("e._s.codes?.plan")
+    assert d.ask("[e._s.codes.plan.new, e._s.codes.plan.bad_count, e._s.data.codes.count]") == [1, 1, known]
+    d.click("codesApply")
+    d.until("e._s.data.codes.count === a", known + 1)
+    d.click("codesLarder")
+    d.until("e._s.codes?.plan")
+    d.click("codesCancel")
+
+
+def barcode_on_the_own_shelf(d: Dashboard) -> None:
+    """Without Larder: the barcode in the search finds the tobacco of the list."""
+    d.ask("e._change('set_source', { use_larder: false })")
+    d.until("e._s.data.larder.status !== 'ok'")
+    d.tab("shelf")
+    d.click("put")
+    d.el("#pq-add").fill("2000000001036")
+    d.until("e.shadowRoot.getElementById('codehit')")
+    d.click("bcPut")
+    d.until("e._s.data.tobaccos.some((x) => x.name === 'Sonnendeck' && x.owned)")
+    d.el("#pq-add").fill("2000000001050")
+    d.until("e._s.codeFind['2000000001050']")
+    d.click("new")
+    assert d.el("#eeans").input_value() == "2000000001050" and d.el("#ename").input_value() == ""
+
+
 def every_page(d: Dashboard) -> None:
     """Every page opens, fits the width of the screen and has no texts or numbers that are missing."""
     for name in ("mix", "mixes", "shelf", *PAGES):
@@ -462,6 +515,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     diary_and_folds,
     calm_start,
     open_ones,
+    barcodes,
+    barcode_on_the_own_shelf,
 )
 
 

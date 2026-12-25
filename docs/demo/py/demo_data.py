@@ -63,6 +63,15 @@ def catalog() -> list[dict[str, Any]]:
     ]
 
 
+# a pack in Larder whose name says little, and the list of barcodes that knows it (the range shops use for themselves)
+MYSTERY = {"ean": "2000000001012", "brand": "", "product": "NL MM 200 g", "grams": 163}
+CODES = {
+    "2000000001012": {"brand": "Nordlicht", "name": "Mitternachtsminze", "pack_g": 200, "notes": ["mint", "blueberry"]},
+    "2000000001029": {"brand": "Kiezblatt", "name": "Zitronenfalter", "pack_g": 50, "notes": ["lemon", "lime"]},
+    "2000000001036": {"brand": "Kiezblatt", "name": "Sonnendeck", "pack_g": 25, "notes": ["pineapple", "coconut"]},
+}
+
+
 def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
     """Saved mixes with ratings, a note, a diary entry and a bowl."""
     words = WORDS[lang]
@@ -107,5 +116,6 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         ],
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
+        "codes": CODES,
         "heads": [{"id": "demo", "name": words["bowl"], "grams": 20, "count": 1, "default": True}],
     }

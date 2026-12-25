@@ -34,7 +34,7 @@ export const PickerPart = (Base) => class extends Base {
 
   // search over name, brand and the notes in both languages (so "Pfirsich" and "peach" both work)
   _hay(t) {
-    return `${t.brand} ${t.name} ${t.origin || ""} ${t.notes.map((n) => `${this._note?.[n]?.de || ""} ${this._note?.[n]?.en || ""} ${n}`).join(" ")}`.toLowerCase();
+    return `${t.brand} ${t.name} ${t.origin || ""} ${this._codesOf(t.id).join(" ")} ${t.notes.map((n) => `${this._note?.[n]?.de || ""} ${this._note?.[n]?.en || ""} ${n}`).join(" ")}`.toLowerCase();
   }
 
   _cats(t) {

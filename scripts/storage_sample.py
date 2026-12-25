@@ -51,6 +51,12 @@ def main(root: str, target: str) -> None:
     do("save_template", None, "Vorlage", "fresh", [{"role": "base", "families": ["berry"]}, {"role": "fresh"}])
     do("set_low", 30)
     do("set_bag", {key: 2}, 15)
+    do("set_eans", ids[0], ["2000000000015"])
+    if plan := do(
+        "plan_codes",
+        [{"ean": "2000000000022", "brand": "Nordlicht", "name": "Neu", "pack_grams": 25, "aromas": ["mint"]}],
+    ):
+        do("add_codes", plan["rows"])
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

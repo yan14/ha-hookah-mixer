@@ -19,7 +19,16 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import SIGNAL_STOCK
-from .engine import Booking, LarderItem, parse_history, parse_stock, stock_features
+from .engine import (
+    Booking,
+    LarderItem,
+    norm_ean,
+    pack_grams,
+    parse_history,
+    parse_stock,
+    stock_features,
+    valid_ean,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -195,6 +204,26 @@ async def async_shopping_list(
     data = {"product": product, "leisure": True, **({"brand": brand[:60]} if brand else {})}
     answer = await _call(hass, store, "add_to_shopping_list", data, context, True)
     return answer if isinstance(answer, dict) else {}
+
+
+async def async_barcodes(hass: HomeAssistant, store, context: Context | None = None) -> list[dict[str, Any]]:
+    """The barcode list of Larder (7.31), also with products that are used up."""
+    answer = await _call(hass, store, "get_barcodes", {}, context, True)
+    rows = answer.get("barcodes") if isinstance(answer, dict) else None
+    out = []
+    for row in rows if isinstance(rows, list) else ():
+        if isinstance(row, dict) and valid_ean(row.get("ean")) and str(row.get("name") or "").strip():
+            aromas = row.get("aromas")
+            out.append(
+                {
+                    "ean": norm_ean(row["ean"]),
+                    "brand": str(row.get("brand") or "").strip()[:60],
+                    "name": str(row["name"]).strip()[:80],
+                    "pack_grams": pack_grams(row.get("pack_grams")),
+                    "aromas": [str(a).strip()[:80] for a in aromas if a][:30] if isinstance(aromas, list) else [],
+                }
+            )
+    return out
 
 
 async def async_todo_add(hass: HomeAssistant, entity_id: str, item: str, context: Context | None = None) -> bool:

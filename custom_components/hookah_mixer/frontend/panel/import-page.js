@@ -22,7 +22,7 @@ export const ImportPagePart = (Base) => class extends Base {
         return;
       }
       const r = await this._ws("import_preview", { items });
-      const sel = new Set(r.items.filter((x) => x.notes.length && (x.status === "new" || (x.status === "changed" && !x.old_notes.length))).map((x) => x.key));
+      const sel = new Set(r.items.filter((x) => (x.notes.length || x.eans.length) && (x.status === "new" || (x.status === "changed" && (!x.old_notes.length || (x.eans.length && !x.added.length && !x.removed.length))))).map((x) => x.key));
       s.imp = { file: file.name, plan: r.items, counts: r.counts, sel, q: "", limit: 150 };
     } catch { s.imp = { error: this._t.impBad }; }
     this._render();
@@ -51,7 +51,7 @@ export const ImportPagePart = (Base) => class extends Base {
       } catch { this._s.imp = { error: this._t.errorLoad }; this._render(); }
       return;
     }
-    const items = imp.plan.filter((x) => imp.sel.has(x.key)).map((x) => ({ brand: x.brand, name: x.name, notes: x.notes, base: x.base, strength: x.strength, origin: x.origin, ...(x.on_stock === true ? { on_stock: true } : {}) }));
+    const items = imp.plan.filter((x) => imp.sel.has(x.key)).map((x) => ({ brand: x.brand, name: x.name, notes: x.notes, base: x.base, strength: x.strength, origin: x.origin, ...(x.on_stock === true ? { on_stock: true } : {}), ...(x.eans.length ? { eans: x.eans, pack_sizes: x.pack_sizes } : {}) }));
     if (!items.length) return;
     try {
       const r = await this._ws("import_apply", { items });
@@ -82,6 +82,9 @@ export const ImportPagePart = (Base) => class extends Base {
       x.origin && (x.status === "new" || x.origin_changed) ? tag(t.impOrigin, `${x.status === "changed" && x.old_origin ? esc(x.old_origin) + " → " : ""}${esc(x.origin)}`) : "",
       x.on_stock === true && (x.status === "new" || x.stock_changed) ? `<span class="chip add">${esc(t.impStock)}</span>` : "",
       x.on_stock_ignored ? `<span class="chip unk">${esc(t.impStockIgnored)}</span>` : "",
+      x.eans.length ? `<span class="chip add"><ha-icon icon="mdi:barcode"></ha-icon>${esc(x.eans.join(", "))}</span>` : "",
+      ...x.eans_taken.map((e) => `<span class="chip del">${esc(t.impEanTaken.replace("{e}", e.ean).replace("{x}", e.name))}</span>`),
+      x.eans_bad.length ? `<span class="chip unk">${esc(t.impEanBad.replace("{e}", x.eans_bad.join(", ")))}</span>` : "",
     ].filter(Boolean).join("");
     const extra = more ? `<div class="chips">${more}</div>` : "";
     return `<div class="item"><input type="checkbox" data-a="impsel" data-key="${esc(x.key)}" ${imp.sel.has(x.key) ? "checked" : ""}>
@@ -98,6 +101,15 @@ export const ImportPagePart = (Base) => class extends Base {
       <div class="row"><button class="btn sec" data-a="impAll" data-v="${status}">${esc(t.impAll)}</button>
       <button class="btn sec" data-a="impNone" data-v="${status}">${esc(t.impNone)}</button></div></div>
       ${hint ? `<p class="muted">${esc(hint)}</p>` : ""}${rows.map((x) => this._impRow(x)).join("") || `<p class="muted">–</p>`}${more}</div>`;
+  }
+
+  // barcodes that are not taken over, also for tobaccos where nothing else changes
+  _impConflicts() {
+    const t = this._t, rows = this._s.imp.plan.flatMap((x) => [
+      ...x.eans_taken.map((e) => [x, t.impEanTaken.replace("{e}", e.ean).replace("{x}", e.name)]),
+      ...x.eans_bad.map((e) => [x, t.impEanBad.replace("{e}", e)]),
+    ]);
+    return rows.length ? `<details class="card" id="eanclash"><summary>${esc(t.impEanClash.replace("{n}", rows.length))}</summary>${rows.slice(0, 200).map(([x, text]) => `<div class="warn">${esc(`${x.brand} ${x.name}`.trim())} · ${esc(text)}</div>`).join("")}</details>` : "";
   }
 
   _renderImport() {
@@ -122,6 +134,6 @@ export const ImportPagePart = (Base) => class extends Base {
       <input type="text" class="full" id="iq" placeholder="${esc(t.search)}" value="${esc(imp.q)}"></div>`;
     const changed = c.changed ? this._impSection("changed", t.impChanged) : `<div class="card muted">${esc(t.impEmptyChanged)}</div>`;
     const added = c.new ? this._impSection("new", t.impNew, t.impNewHint) : "";
-    return head + changed + added;
+    return head + this._impConflicts() + changed + added;
   }
 };

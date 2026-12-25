@@ -67,7 +67,7 @@ def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, m
     connection.send_result(msg["id"], {})
 
 
-MAX_IMPORT = 3000
+MAX_IMPORT = 5000
 
 
 _IMPORT_ITEM = vol.Schema(
@@ -98,7 +98,8 @@ async def ws_import_preview(
     """Compare the import file with what we have; changes nothing."""
     store = _store(hass)
     await async_refresh(hass, store)
-    plan = plan_import(msg["items"], {t.id: t for t in store.tobaccos()}, stock_from_larder=store.larder_active())
+    known = {t.id: t for t in store.tobaccos()}
+    plan = plan_import(msg["items"], known, stock_from_larder=store.larder_active(), eans=store.eans)
     connection.send_result(msg["id"], {"items": plan, "counts": summarize(plan)})
 
 
@@ -115,6 +116,8 @@ async def ws_import_preview(
                     vol.Optional("strength", default=""): str,
                     vol.Optional("origin", default=""): vol.All(str, vol.Length(max=40)),
                     vol.Optional("on_stock"): vol.Any(bool, None),
+                    vol.Optional("eans"): vol.All([str], vol.Length(max=50)),
+                    vol.Optional("pack_sizes"): {str: vol.Any(int, float)},
                 }
             ],
             vol.Length(max=MAX_IMPORT),
@@ -137,7 +140,7 @@ def ws_tobaccos_export(hass: HomeAssistant, connection: websocket_api.ActiveConn
     Products that only come from Larder's stock are left out: they would tell what is on the shelf.
     """
     store = _store(hass)
-    items = export_items(t for t in store.tobaccos() if not store.is_placeholder(t.id))
+    items = export_items((t for t in store.tobaccos() if not store.is_placeholder(t.id)), store.eans_of())
     connection.send_result(msg["id"], {"tobaccos": items})
 
 
@@ -179,7 +182,7 @@ async def ws_shelf_import(hass: HomeAssistant, connection: websocket_api.ActiveC
     if store.larder_active():
         connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "The shelf comes from Larder")
         return
-    plan = split_shelf(plan_import(msg["items"], {t.id: t for t in store.tobaccos()}), store.owned)
+    plan = split_shelf(plan_import(msg["items"], {t.id: t for t in store.tobaccos()}, eans=store.eans), store.owned)
     if "apply" not in msg:
         connection.send_result(msg["id"], plan)
         return

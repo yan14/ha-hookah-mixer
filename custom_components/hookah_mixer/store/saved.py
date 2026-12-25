@@ -22,7 +22,6 @@ from .common import (
     MAX_DIARY_DESC,
     MAX_DIARY_RESULT,
     MAX_DIARY_TEXT,
-    MAX_EANS,
     MAX_EVENTS,
     MAX_EVENTS_PER_TOBACCO,
     MAX_GUEST_NAME,
@@ -149,7 +148,7 @@ class SavedData:
     @classmethod
     def clean_user_data(cls, data: dict[str, Any]) -> dict[str, Any]:
         """Read user data (from the storage or a backup file); whatever is unusable is dropped."""
-        owned, eans = data.get("owned"), data.get("eans")
+        owned = data.get("owned")
         settings = data.get("settings") if isinstance(data.get("settings"), dict) else {}
         areas, low, pack = settings.get("areas"), settings.get("low_g"), settings.get("pack_g")
         todo, view = str(settings.get("todo_list") or ""), settings.get("mixer_view")
@@ -163,7 +162,8 @@ class SavedData:
             "guests": cls._clean_guests(data.get("guests")),
             "events": cls._clean_events(data.get("events")),
             "extras": cls._clean_extras(data.get("extras")),
-            "eans": {str(k): str(v) for k, v in list(eans.items())[-MAX_EANS:]} if isinstance(eans, dict) else {},
+            "eans": cls._clean_eans(data.get("eans")),
+            "codes": cls._clean_codes(data["codes"]) if "codes" in data else None,  # not in backups before 1.9
             "bag": cls._clean_bag(data["bag"]) if "bag" in data else None,  # backups before 1.4.3 have none
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
