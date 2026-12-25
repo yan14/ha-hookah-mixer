@@ -18,7 +18,7 @@ export const PickerPart = (Base) => class extends Base {
   }
 
   _loadFilters() {
-    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", sortOpen: "opened", open: false, status: "", strength: "", origin: "", limit: 60 });
+    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", sortOpen: "opened", open: false, status: "", strength: "", origin: "", taste: "", tolerate: "", heat: "", limit: 60 });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters2") || "{}"); } catch { saved = {}; }
     const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
@@ -27,7 +27,7 @@ export const PickerPart = (Base) => class extends Base {
 
   _saveFilters() {
     try {
-      const keep = (f) => ({ allBrands: f.allBrands, brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, strength: f.strength, origin: f.origin });
+      const keep = (f) => ({ allBrands: f.allBrands, brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, strength: f.strength, origin: f.origin, taste: f.taste, tolerate: f.tolerate, heat: f.heat });
       localStorage.setItem("hookah_mixer_filters2", JSON.stringify({ mix: keep(this._s.f.mix), shelf: keep(this._s.f.shelf), kinds: keep(this._s.f.kinds) }));
     } catch { /* storage is optional */ }
   }
@@ -51,6 +51,7 @@ export const PickerPart = (Base) => class extends Base {
       if (f.strength && x.strength !== f.strength) return false;
       if (f.origin && x.origin !== f.origin) return false;
       if (f.cat && !this._cats(x).has(f.cat)) return false;
+      if (!this._opinionFits(x.id, f)) return false;
       if (words.length) { const h = this._hay(x); if (!words.every((w) => h.includes(w))) return false; }
       return true;
     });
@@ -62,6 +63,7 @@ export const PickerPart = (Base) => class extends Base {
     if (by === "rating") { const stars = this._tobaccoRatings(); out = [...list].sort((a, b) => stars(b.id) - stars(a.id) || cmp(a.name, b.name)); }
     else if (by === "opened") { const days = (x) => this._daysOpen(x.id) ?? -1; out = [...list].sort((a, b) => days(b) - days(a) || cmp(a.name, b.name)); }
     else if (by === "strength") { const lv = { light: 1, medium: 2, strong: 3 }; out = [...list].sort((a, b) => (lv[b.strength] || 0) - (lv[a.strength] || 0) || cmp(a.name, b.name)); }
+    else if (["taste", "tolerate", "heat"].includes(by)) out = [...list].sort((a, b) => this._opinionRank(b.id, by) - this._opinionRank(a.id, by) || cmp(a.name, b.name));
     else if (by === "origin") out = [...list].sort((a, b) => (!a.origin - !b.origin) || cmp(a.origin, b.origin) || cmp(a.name, b.name));
     else out = [...list].sort((a, b) => (by === "brand" ? cmp(a.brand, b.brand) || cmp(a.name, b.name) : cmp(a.name, b.name) || cmp(a.brand, b.brand)));
     return out;
@@ -97,22 +99,22 @@ export const PickerPart = (Base) => class extends Base {
     const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
     const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));
-    const active = [f.cat, f.base, f.note, f.strength, f.origin, f.brand].filter(Boolean).length;
+    const active = [f.cat, f.base, f.note, f.strength, f.origin, f.taste, f.tolerate, f.heat, f.brand].filter(Boolean).length;
     const origins = [...new Set(all.map((x) => x.origin).filter(Boolean))].sort((a, b) => a.localeCompare(b, this._lang)).map((o) => [o, o]);
     const panel = f.open ? `<div class="filters">
-        ${noTiles ? `<label>${esc(t.brand)}${sel("brand", brands.map((x) => [x, x]), f.brand)}</label>` : ""}
+        ${noTiles ? `<label>${esc(t.brand)}${sel("brand", brands.filter(Boolean).map((x) => [x, x]), f.brand)}</label>` : ""}
         <label>${esc(t.pkCat)}${sel("cat", fams.map((x) => [x, t["fam_" + x] || x]), f.cat)}</label>
         <label>${esc(t.pkBase)}${sel("base", ["virginia", "dark", "honey", "other"].map((x) => [x, t["base_" + x]]), f.base)}</label>
         <label>${esc(t.pkNote)}${sel("note", noteOpts, f.note)}</label>
         <label>${esc(t.pkStrength)}${sel("strength", ["light", "medium", "strong"].map((x) => [x, t["str_" + x]]), f.strength)}</label>
-        ${origins.length ? `<label>${esc(t.pkOrigin)}${sel("origin", origins, f.origin)}</label>` : ""}
+        ${origins.length ? `<label>${esc(t.pkOrigin)}${sel("origin", origins, f.origin)}</label>` : ""}${this._opinionFilters(sel, f)}
         ${fit ? "" : `<label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="${sk}">
           ${ctx === "shelf" ? `<option value="opened" ${f[sk] === "opened" ? "selected" : ""}>${esc(t.pkByOpened)}</option>` : ""}
           <option value="name" ${f[sk] === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
           <option value="brand" ${f[sk] === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
           <option value="strength" ${f[sk] === "strength" ? "selected" : ""}>${esc(t.pkByStrength)}</option>
           <option value="origin" ${f[sk] === "origin" ? "selected" : ""}>${esc(t.pkByOrigin)}</option>
-          <option value="rating" ${f[sk] === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option></select></label>`}
+          <option value="rating" ${f[sk] === "rating" ? "selected" : ""}>${esc(t.pkByRating)}</option>${this._opinionOrders(f[sk])}</select></label>`}
       </div>` : "";
     const controls = `<div class="row">
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">
@@ -124,7 +126,7 @@ export const PickerPart = (Base) => class extends Base {
     return { controls, items: shown, more, empty: items.length === 0 };
   }
 
-  _clearFilters(ctx) { Object.assign(this._s.f[ctx], { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", limit: 60 }); }
+  _clearFilters(ctx) { Object.assign(this._s.f[ctx], { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", taste: "", tolerate: "", heat: "", limit: 60 }); }
 
   _pickAction(el) {
     const ctx = el.dataset.c, k = el.dataset.k, f = this._s.f[ctx];

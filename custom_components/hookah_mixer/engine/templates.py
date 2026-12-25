@@ -19,6 +19,7 @@ from typing import Any
 from .matchmaker import DEFAULT_MIN_SCORE, DEFAULT_SHARPNESS, NO_BOOST, _novelty, limits
 from .mix import build_mix
 from .model import Mix, Tobacco
+from .opinion import NOTHING_BLOCKED, Blocked
 from .pairing import mix_score
 from .structure import ACCENT, BASE, FRESH, PARTNER, assign_roles, role_shares, taste_of
 from .taste import Ratings, taste_factor
@@ -191,6 +192,7 @@ def _fill_once(
     sharpness: float,
     ratings: Ratings,
     boost: Mapping[str, float],
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> list[Tobacco] | None:
     """Fill the slots once; ``None`` if a required slot stays empty."""
     chosen: list[Tobacco | None] = [None] * len(template.slots)
@@ -207,7 +209,10 @@ def _fill_once(
     for i in order:
         current = [t for t in chosen if t is not None]
         weighted: list[tuple[Tobacco, float]] = []
+        ids = [t.id for t in current]
         for candidate in pool:
+            if blocked.pair(candidate.id, ids) or (i == order[-1] and {*ids, candidate.id} in blocked.mixes):
+                continue
             if not _fits(candidate, template.slots[i]):
                 continue
             if current:
@@ -251,6 +256,7 @@ def fill_template(
     stock_only: bool = True,
     max_tries: int = 6,
     boost: Mapping[str, float] = NO_BOOST,
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> Mix | None:
     """Fill ``template`` from ``candidates``; the mix is in slot order (base first).
 
@@ -267,14 +273,18 @@ def fill_template(
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _fill_once(template, fixed, pool, rng, recent, min_score, sharpness, ratings, boost)
+        built = _fill_once(template, fixed, pool, rng, recent, min_score, sharpness, ratings, boost, blocked)
         if built is None:
             return None
+        if len(built) > len(fixed) and {t.id for t in built} in blocked.mixes:
+            continue  # an optional slot stayed empty, and like this it is not wanted
         best = built
         repeated = frozenset(t.id for t in built) in recent_sets
         if not repeated:
             break
 
+    if not best:
+        return None
     mix = build_mix(best)
     if repeated:
         return Mix(mix.tobaccos, mix.score, mix.shares, (*mix.warnings, "recent_repeat"))

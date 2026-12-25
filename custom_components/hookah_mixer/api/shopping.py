@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from ..const import DOMAIN
-from ..engine import build_mix, missing_in_mixes, most_useful, pack_bag
+from ..engine import build_mix, missing_in_mixes, most_useful, never_drawn, pack_bag
 from ..larder_source import LarderActionError, async_refresh, async_shopping_list, async_todo_add
 from ..mixing import label, usual_bowl
 from ..store.common import entry_key
@@ -28,7 +28,8 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
     await async_refresh(hass, store)
     tobaccos = {t.id: t for t in store.tobaccos()}
     shelf = [t for t in tobaccos.values() if t.available]
-    rest = [t for t in tobaccos.values() if not t.available]
+    disliked = {i for i, e in store.opinions.items() if never_drawn(e) or e.get("taste") == 1}
+    rest = [t for t in tobaccos.values() if not t.available and t.id not in disliked]
     ratings = store.ratings()
     useful = await hass.async_add_executor_job(lambda: most_useful(shelf, rest, ratings=ratings))
     connection.send_result(

@@ -33,6 +33,7 @@ MAX_TEMPLATES = 20
 MAX_TEMPLATE_NAME = 40
 MAX_GUESTS = 30
 MAX_GUEST_NAME = 40
+MAX_BLOCKED = 500  # mixes and pairs that are not suggested again
 MAX_VARIANTS = 9  # with the same tobaccos, next to the original
 DEFAULT_LOW_G = 20.0  # below this a tobacco counts as almost empty
 DEFAULT_PACK_G = 200.0  # a full pack when nobody knows its size (only for the rings on the shelf)

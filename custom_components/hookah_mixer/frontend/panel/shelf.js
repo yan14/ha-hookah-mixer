@@ -119,13 +119,13 @@ export const ShelfPart = (Base) => class extends Base {
     const price = !prices ? "" : `<small>${pay ? esc(this._money(pay)) : `<em>${esc(t.noPrice)}</em>`}${this._packSize(x.id).guess ? ` · <em>${esc(t.noSize)}</em>` : ""}</small>`;
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
     const line = low ? `<small class="low">${esc(t.low)}</small>${days != null ? `<small>${esc(this._openText(days))}</small>` : ""}` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
-    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}
+    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
         <div class="row" style="margin-top:10px;justify-content:center">
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
         ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}${this._jump(x.id, true)}</div></div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
       <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
-        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}</button>
+        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}${this._opinionLine(x.id)}</button>
       ${fromLarder ? "" : `<label class="have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.haveIt)}</label>`}${acts}</div>`;
   }
 

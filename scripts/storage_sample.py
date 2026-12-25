@@ -65,6 +65,9 @@ def main(root: str, target: str) -> None:
         helpers={"coal": {"id": "timer.demo", "until": "replace"}},
         times={"ehmd": {"0:hot": [10, 11.5]}},
     )
+    do("set_opinion", ids[0], {"taste": 4, "tolerate": 2, "heat": "much", "note": "Abends"})
+    do("block", ids[:3], False)
+    do("block", [ids[0], ids[2]], True)
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

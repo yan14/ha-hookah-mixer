@@ -117,5 +117,10 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
         "codes": CODES,
+        "opinions": {
+            ids["Mango Tango"]: {"taste": 5, "tolerate": 5, "heat": "little"},
+            ids["Traubenzauber"]: {"taste": 4, "tolerate": 3, "heat": "much"},
+            ids["Rosengarten"]: {"taste": 2, "tolerate": 4},
+        },
         "heads": [{"id": "demo", "name": words["bowl"], "grams": 20, "count": 1, "default": True}],
     }

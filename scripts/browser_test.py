@@ -37,6 +37,7 @@ PAGES = (
     "kinds",
     "view",
     "profiles",
+    "blocked",
     "stats",
     "shopping",
     "bag",
@@ -626,6 +627,75 @@ def session_timer(d: Dashboard) -> None:
     d.until("!e._session()")
 
 
+def rate_a_tobacco(d: Dashboard) -> None:
+    """Taste, tolerability, heat and a note on the shelf card and in the editor; filters, and hints in the mixer."""
+    d.tab("shelf")
+    first, second = d.ask("e._s.data.tobaccos.filter((x) => x.owned && !e._s.data.opinions[x.id]).map((x) => x.id)")[:2]
+    d.click("card", f"[data-id='{first}']")
+    d.click("op", "[data-f=taste][data-v='1']")
+    d.until("e._s.data.opinions[a]?.taste === 1", first)
+    d.click("op", "[data-f=tolerate][data-v='2']")
+    d.until("e._s.data.opinions[a]?.tolerate === 2", first)
+    d.click("op", "[data-f=heat][data-v=much]")
+    d.until("e._s.data.opinions[a]?.heat === 'much'", first)
+    d.el("[data-a=opNote]").fill("Nur abends")
+    d.el("[data-a=opNote]").press("Tab")
+    d.until("e._s.data.opinions[a]?.note === 'Nur abends'", first)
+    d.click("op", "[data-f=heat][data-v=much]")  # a second tap takes it back
+    d.until("!e._s.data.opinions[a].heat", first)
+    d.click("op", "[data-f=heat][data-v=much]")
+    d.until("e._s.data.opinions[a].heat === 'much'", first)
+    d.click("pick", "[data-k=open]")
+    d.el("[data-a=pf][data-k=tolerate]").select_option("bad")
+    d.until("e.shadowRoot.querySelectorAll('.tcard').length === 1")
+    d.click("pick", "[data-k=reset]")
+    d.el("[data-a=pf][data-k=sort]").select_option("taste")
+    d.until("e.shadowRoot.querySelector('.tcard .face').dataset.id === a", d.ask(TOP))
+    # in the editor it is saved together with the rest
+    d.click("card", f"[data-id='{second}']")
+    d.click("edit", f"[data-id='{second}']")
+    d.click("op", "[data-f=heat][data-v=little]")
+    assert not d.ask("e._s.data.opinions[a]", second)
+    d.click("save")
+    d.until("e._s.data.opinions[a]?.heat === 'little' && !e._s.editing", second)
+    d.ask("(e._s.selected = a, e._s.shares = null, e._s.tab = 'mix', e._refresh(), 1)", [first, second])
+    d.until("e.shadowRoot.querySelectorAll('.sheet .warn').length >= 3")
+
+
+TOP = """e._s.data.tobaccos.filter((x) => x.owned).sort((x, y) => (e._s.data.opinions[y.id]?.taste || 0)
+    - (e._s.data.opinions[x.id]?.taste || 0))[0].id"""
+
+
+def never_again(d: Dashboard) -> None:
+    """A mix and a pair are blocked in the mixer, listed under "More" and allowed again."""
+    ids = d.suggestion().split("|")
+    d.click("blAsk")
+    d.click("blMix")
+    d.until("e._s.data.blocked.length === 1 && e.shadowRoot.querySelector('.blbox [data-a=blUndo]')")
+    assert d.ask("e._mixEntry(e._s.selected) != null"), "the mix itself stays"
+    d.click("blAsk")
+    d.click("blPair")
+    d.until("e._s.data.blocked.length === 2")
+    pair = d.ask("e._s.data.blocked.find((b) => b.pair).ids")
+    assert set(pair) <= set(ids)
+    fits = d.ask("e._ws('suggest', { selected: [a[0]], limit: 50 }).then((r) => r.suggestions.map((x) => x.id))", pair)
+    assert fits and pair[1] not in fits
+    d.more("blocked")
+    assert d.el(".item [data-a=blUndo]").count() == 2
+    d.click("blUndo")
+    d.until("e._s.data.blocked.length === 1")
+    d.click("blUndo")
+    d.until("e._s.data.blocked.length === 0")
+    # a bad rating offers it, the lists have a button
+    key = d.suggestion()
+    d.click("rate", "[data-n='2']")
+    d.until("e._s.data.mixes.find((m) => m.key === a).rating === 2", key)
+    d.until("e.shadowRoot.querySelector('.blbox [data-a=blAsk]')")
+    d.tab("mixes")
+    d.click("blMix", f"[data-k='{key}']")
+    d.until("e._s.data.blocked.length === 1 && e._s.data.mixes.some((m) => m.key === a)", key)
+
+
 def dashboard_card(d: Dashboard) -> None:
     """The card for dashboards follows a session: time left and buttons, for administrators only."""
     d.ask("""(async () => {
@@ -723,6 +793,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     barcode_on_the_own_shelf,
     barcode_scanner,
     session_timer,
+    rate_a_tobacco,
+    never_again,
     dashboard_card,
 )
 

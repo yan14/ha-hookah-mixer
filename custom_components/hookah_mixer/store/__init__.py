@@ -17,6 +17,7 @@ from .barcodes import BarcodeStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .mixes import MixStore
+from .opinions import OpinionStore
 from .profiles import ProfileStore
 from .saved import SavedData
 from .shelf import ShelfStore
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from ..session_timer import SessionTimer
 
 
-class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, TimerStore):
+class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, OpinionStore, TimerStore):
     """The built-in dataset plus everything the user changed, saved in ``.storage``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -54,6 +55,8 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
         self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder or entered
         self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
+        self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
+        self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
         self.timer: dict[str, Any] = self._clean_timer(None)  # plans of a session, where to say what is due
         self.session: dict[str, Any] | None = None  # the one that is running (see ``engine.session``)
         self.last_session: dict[str, Any] | None = None
@@ -137,6 +140,10 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
             self.codes = data["codes"]
         if data["timer"] is not None:  # the same for the timers, before 1.11
             self.timer = data["timer"]
+        if data["opinions"] is not None:  # both are new in 1.13
+            self.opinions = data["opinions"]
+        if data["blocked"] is not None:
+            self.blocked = data["blocked"]
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
@@ -160,6 +167,8 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
             "codes": self.codes,
             "bag": self.bag,
             "timer": self.timer,
+            "opinions": self.opinions,
+            "blocked": self.blocked,
             "settings": {
                 "use_larder": self.use_larder,
                 "areas": self.areas,

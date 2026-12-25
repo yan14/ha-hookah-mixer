@@ -39,6 +39,7 @@ from .mixes import (
     ws_mixes,
     ws_stats,
 )
+from .opinions import ws_block, ws_opinion_save, ws_unblock
 from .profiles import (
     ws_guest_delete,
     ws_guest_save,
@@ -135,6 +136,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_share,
         ws_mix_decode,
         ws_mix_import,
+        ws_opinion_save,
+        ws_block,
+        ws_unblock,
         ws_timer,
         ws_timer_diary,
         ws_timer_do,
@@ -193,6 +197,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "avoid": store.avoid,
             "guests": store.guests,
             "bag": store.bag,
+            "opinions": store.opinions,
+            "blocked": store.blocked,
             "timer": store.clock.as_json(),
         },
     )

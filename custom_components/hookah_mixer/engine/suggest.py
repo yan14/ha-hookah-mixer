@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .model import MixScore, Reason, Tobacco
+from .opinion import NOTHING_BLOCKED, Blocked
 from .pairing import mix_score
 from .taste import Ratings, taste_bonus
 
@@ -38,12 +39,14 @@ def suggest(
     stock_only: bool = True,
     ratings: Ratings = (),
     bonus: Mapping[str, float] | None = None,
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> list[Suggestion]:
     """Rank the candidates by how well they fit the *whole* selection.
 
     With nothing selected there is nothing to fit, so the list is empty. Tobaccos
     that are already selected are left out; with ``stock_only`` so are those with no
-    stock left. ``bonus`` (points per id) moves a tobacco up without changing its score. Equal scores are ordered by all-rounders first, then by name.
+    stock left. ``bonus`` (points per id) moves a tobacco up without changing its score, ``blocked`` mixes and pairs
+    are left out. Equal scores are ordered by all-rounders first, then by name.
     """
     if not selected:
         return []
@@ -51,6 +54,8 @@ def suggest(
     ranked: list[Suggestion] = []
     for candidate in candidates:
         if candidate.id in chosen_ids or (stock_only and not candidate.available):
+            continue
+        if blocked.pair(candidate.id, chosen_ids) or {*chosen_ids, candidate.id} in blocked.mixes:
             continue
         result = mix_score([*selected, candidate])
         if result.total < min_score:

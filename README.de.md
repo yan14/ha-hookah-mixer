@@ -60,11 +60,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.13:** **👍 Dein Geschmack** – einzelne Tabake bewerten, und einen Mix oder ein Paar nie wieder vorgeschlagen bekommen.
+>
 > **1.12:** **🔗 Timer überall** – Dashboard-Karte, Automationen, Sprache, und die fertige Sitzung kommt mit einem Tipp ins Tagebuch.
 >
 > **1.11:** **⏱️ Timer** – führt durch die Sitzung und sagt am Handy oder Lautsprecher, was dran ist.
->
-> **1.10:** **📷 Scanner** – Packung mit der Kamera scannen und ins Regal legen.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

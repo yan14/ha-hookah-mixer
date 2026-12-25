@@ -123,6 +123,7 @@ export const MixerPart = (Base) => class extends Base {
       <button class="btn sec" data-a="moreItem" data-v="timer"><ha-icon icon="mdi:timer-outline"></ha-icon>${esc(t.moreTimer)}</button>
       <button class="btn sec" data-a="tplFromMix"><ha-icon icon="mdi:playlist-plus"></ha-icon>${esc(t.tplFromMix)}</button>
       ${m ? `<button class="btn sec" data-a="varTry" data-k="${esc(key)}"><ha-icon icon="mdi:source-branch"></ha-icon>${esc(t.varTry)}</button>` : ""}
+      <button class="btn sec" data-a="blAsk"><ha-icon icon="mdi:cancel"></ha-icon>${esc(t.bl_never)}</button>
       ${this._s.vd || this._can("grams") ? "" : `<button class="btn sec" data-a="mixed"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.mxSmoked)}</button>`}</div>${m && !m.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(m)}</p>` : ""}`;
   }
 
@@ -143,7 +144,7 @@ export const MixerPart = (Base) => class extends Base {
       ? `<div class="bowl">${this._bowl(shares)}<button class="hub" ${this._askAttrs()}><b>${esc(this._num(v))}</b><span>${esc(word)} <ha-icon icon="mdi:help-circle-outline"></ha-icon></span></button></div>`
       : `<button class="bigscore" ${this._askAttrs()}><b>${esc(this._num(v))}</b><span>${esc(t.ofTen)} <ha-icon icon="mdi:help-circle-outline"></ha-icon><br><strong>${esc(word)}</strong></span></button>`;
     return `<div class="mxtop"><input type="text" class="titlein" id="mname" maxlength="60" placeholder="${esc(t.mxTitle)}" aria-label="${esc(t.mxTitle)}" value="${esc(s.vd ? s.vd.name : m?.name || "")}">
-      <p class="sub">${esc(fams.join(", "))}</p>${score}${this._rateBar(ids, this._curKey())}</div>${this._explain()}`;
+      <p class="sub">${esc(fams.join(", "))}</p>${score}${this._rateBar(ids, this._curKey())}${this._blockBox(ids)}</div>${this._explain()}`;
   }
 
   // ---- what the score is made of, and what the words mean ----
@@ -325,13 +326,13 @@ export const MixerPart = (Base) => class extends Base {
           <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon><span>${esc(t.resetShares)}</span></button>
           <button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button></div>${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._discardAsk()}
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
-        ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._dryWarn(s.selected)}${this._wishNotes(s.selected)}
+        ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
         ${this._takeBar()}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
         ${this._noteBar(s.selected)}${this._mixActions(s.selected, this._curKey())}
         <button class="fold" data-a="whyToggle" aria-expanded="${!!s.whyOpen}"><span><b>${esc(t.whyTitle)}</b></span><ha-icon icon="${s.whyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.whyOpen ? pairs : ""}
       </div>`;
-    } else if (s.selected.length === 1) main = selCard + (this._wishNotes(s.selected) ? `<div class="card">${this._wishNotes(s.selected)}</div>` : "");
+    } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
     if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${selCard}${fitsCard}`;

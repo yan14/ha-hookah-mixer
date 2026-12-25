@@ -60,11 +60,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.13:** **👍 Your taste** – rate single tobaccos, and never get a mix or pair suggested again.
+>
 > **1.12:** **🔗 Timer everywhere** – dashboard card, automations, voice, and the finished session goes into the diary with a tap.
 >
 > **1.11:** **⏱️ Timer** – leads through the session and tells you on the phone or speaker what is due.
->
-> **1.10:** **📷 Scanner** – scan a pack with the camera and put it on the shelf.
 
 All versions: [changelog](CHANGELOG.md).
 

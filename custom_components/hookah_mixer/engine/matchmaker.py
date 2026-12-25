@@ -8,6 +8,7 @@ from types import MappingProxyType
 
 from .mix import build_mix
 from .model import Mix, Tobacco
+from .opinion import NOTHING_BLOCKED, Blocked
 from .pairing import mix_score
 from .taste import Ratings, taste_factor
 from .taxonomy import repeated_notes
@@ -70,13 +71,17 @@ def _build_once(
     sharpness: float,
     ratings: Ratings = (),
     boost: Mapping[str, float] = NO_BOOST,
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> list[Tobacco]:
     current = list(keep)
     floor, bad = limits(keep, min_score)
     pool = list(pool)
     while len(current) < size and pool:
         weighted: list[tuple[Tobacco, float]] = []
+        ids = [t.id for t in current]
         for candidate in pool:
+            if blocked.pair(candidate.id, ids) or (len(ids) + 1 == size and {*ids, candidate.id} in blocked.mixes):
+                continue
             result = mix_score([*current, candidate])
             if result.total < floor or bad.intersection(result.warnings):
                 continue
@@ -111,6 +116,7 @@ def mix_and_match(
     stock_only: bool = True,
     max_tries: int = 6,
     boost: Mapping[str, float] = NO_BOOST,
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> Mix | None:
     """Build a mix of up to ``size`` tobaccos around ``start`` (and ``keep``, more tobaccos that have to stay).
 
@@ -119,7 +125,7 @@ def mix_and_match(
     ``recent`` (a list of id lists, newest first). The same set as a recent mix is
     drawn again up to ``max_tries`` times. ``ratings`` (see ``taste``) make tobaccos and pairs
     from well rated mixes a bit more likely, ``boost`` (weight per id, see ``useup``) those that should go
-    first. Returns ``None`` if nothing fits.
+    first. ``blocked`` mixes and pairs are never drawn. Returns ``None`` if nothing fits.
     """
     if size < 2:
         raise ValueError("size must be at least 2")
@@ -132,14 +138,18 @@ def mix_and_match(
     best: list[Tobacco] = []
     repeated = False
     for _ in range(max(1, max_tries)):
-        built = _build_once(fixed, pool, size, rng, recent, min_score, sharpness, ratings, boost)
+        built = _build_once(fixed, pool, size, rng, recent, min_score, sharpness, ratings, boost, blocked)
         if len(built) < 2:
             return None
+        if len(built) > len(fixed) and {t.id for t in built} in blocked.mixes:
+            continue  # nothing more fitted, and like this it is not wanted
         best = built
         repeated = frozenset(t.id for t in built) in recent_sets
         if not repeated:
             break
 
+    if not best:
+        return None
     mix = build_mix(best)
     if repeated:
         return Mix(mix.tobaccos, mix.score, mix.shares, (*mix.warnings, "recent_repeat"))

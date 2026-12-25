@@ -37,6 +37,7 @@ from .larder import (
 from .matchmaker import DEFAULT_MIN_SCORE, mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
+from .opinion import HEATS, Blocked, never_drawn, opinion_points, opinion_weights
 from .pairing import mix_score, pair_score
 from .shopping import missing_in_mixes, most_useful
 from .structure import BALANCE_LIMIT, assign_roles, balance, hold_shares, role_shares
@@ -58,6 +59,11 @@ from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, lik
 
 __all__ = [
     "BALANCE_LIMIT",
+    "HEATS",
+    "Blocked",
+    "never_drawn",
+    "opinion_points",
+    "opinion_weights",
     "LarderItem",
     "norm_ean",
     "pack_grams",

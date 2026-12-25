@@ -29,6 +29,9 @@ from .engine import (
     matches,
     mix_and_match,
     mix_from_template,
+    never_drawn,
+    opinion_points,
+    opinion_weights,
     split_grams,
     unkept,
     urgency,
@@ -53,6 +56,7 @@ class Wishes:
     avoid: frozenset[str] = frozenset()
     likes: tuple[tuple[str, ...], ...] = field(default=())
     wanted: tuple[str, ...] = ()
+    opinions: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     @property
     def promises(self) -> list[tuple[str, ...]]:
@@ -60,8 +64,12 @@ class Wishes:
         return [*((w,) for w in self.wanted), *self.likes]
 
     def pool(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
-        """The tobaccos the mixer may pick from."""
+        """The tobaccos that may be suggested."""
         return allowed(tobaccos, self.avoid)
+
+    def drawable(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
+        """Those on the shelf the mixer may draw by itself: not what the user does not tolerate at all."""
+        return self.pool([t for t in tobaccos if t.available and not never_drawn(self.opinions.get(t.id))])
 
     def bonus(self, tobaccos: list[Tobacco]) -> dict[str, float]:
         """Points for the order of suggestions."""
@@ -69,7 +77,9 @@ class Wishes:
         for t in tobaccos:
             if matches(t, self.wanted):
                 points[t.id] += WANTED_POINTS
-        return {tid: value for tid, value in points.items() if value > 0}
+        opinion = opinion_points(self.opinions)
+        found = {t.id: points[t.id] + opinion.get(t.id, 0.0) for t in tobaccos}
+        return {tid: value for tid, value in found.items() if value}
 
 
 def wishes_for(
@@ -78,7 +88,12 @@ def wishes_for(
     """The standing exclusions, those of today, the wishes and what the guests who are there like and dislike."""
     here = [g for g in store.guests if g["id"] in set(guests)]
     avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"])}
-    return Wishes(frozenset(avoid), tuple(tuple(g["likes"]) for g in here if g["likes"]), clean_wishes(list(wanted)))
+    return Wishes(
+        frozenset(avoid),
+        tuple(tuple(g["likes"]) for g in here if g["likes"]),
+        clean_wishes(list(wanted)),
+        store.opinions,
+    )
 
 
 def make_mix(
@@ -108,7 +123,7 @@ def make_mix(
     """
     tobaccos = store.tobaccos()
     wishes = wishes or wishes_for(store)
-    shelf = wishes.pool([t for t in tobaccos if t.available])
+    shelf = wishes.drawable(tobaccos)
     own = store.own_templates()
     if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
         raise LookupError("Unknown template")
@@ -117,12 +132,15 @@ def make_mix(
     if any(tid not in by_id for tid in ids):
         raise LookupError("Unknown tobacco")
     fixed = [by_id[tid] for tid in ids]
-    boost = dict(boosts(use_up_reasons(store, shelf))) if use_up else {}
+    boost = opinion_weights(store.opinions)
+    if use_up:
+        for tid, weight in boosts(use_up_reasons(store, shelf)).items():
+            boost[tid] = boost.get(tid, 1.0) * weight
     for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else ()):
         for tid, weight in like_boosts(shelf, likes).items():
             boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()
-    ratings = store.ratings()
+    ratings, blocked = store.ratings(), store.blocked_rules()
 
     def draw(weights: dict[str, float], recent: Sequence[Sequence[str]]) -> tuple[Mix | None, str | None]:
         if template is not None:
@@ -136,6 +154,7 @@ def make_mix(
                 ratings=ratings,
                 boost=weights,
                 min_score=min_score,
+                blocked=blocked,
             )
             return (made[1], made[0]) if made is not None else (None, None)
         # a random start may go with nothing (no flavours known yet): then another one gets its turn
@@ -150,6 +169,7 @@ def make_mix(
                 ratings=ratings,
                 boost=weights,
                 min_score=min_score,
+                blocked=blocked,
             )
             if mix is not None:
                 return mix, None
@@ -263,15 +283,25 @@ def describe(
 
 def mix_of_the_day(store: HookahStore, day: str) -> dict[str, Any]:
     """The mix for ``day``: stays the same all day, unless a tobacco of it leaves the shelf or is unwanted now."""
-    shelf = wishes_for(store).pool([t for t in store.tobaccos() if t.available])
-    daily = store.daily
-    if daily.get("date") == day and (not shelf or {t.id for t in shelf} >= set(daily["ids"])):
-        return daily
+    shelf = wishes_for(store).drawable(store.tobaccos())
+    daily, blocked = store.daily, store.blocked_rules()
+    if daily.get("date") == day and not blocked.mix(daily["ids"]):
+        if not shelf or {t.id for t in shelf} >= set(daily["ids"]):
+            return daily
     rng = random.Random(day)
     recent = [daily["ids"], *store.recent] if daily.get("ids") else store.recent
     starts = rng.sample(shelf, min(len(shelf), 5))
     for start in starts:
-        mix = mix_and_match(start, shelf, size=3, rng=rng, recent=recent, ratings=store.ratings())
+        mix = mix_and_match(
+            start,
+            shelf,
+            size=3,
+            rng=rng,
+            recent=recent,
+            ratings=store.ratings(),
+            boost=opinion_weights(store.opinions),
+            blocked=blocked,
+        )
         if mix is not None:
             made = {"date": day, "ids": [t.id for t in mix.tobaccos], "shares": list(mix.shares), "score": mix.score}
             store.set_daily(made)

@@ -46,6 +46,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         stock_only=msg["only_shelf"],
         ratings=store.ratings(),
         bonus=wishes.bonus(pool),
+        blocked=store.blocked_rules(),
     )
     connection.send_result(
         msg["id"],
@@ -115,7 +116,7 @@ async def ws_mix_and_match(
     result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
     if weak:
         result["weak"] = mix is not None
-        result["left"] = sum(1 for t in wishes.pool([t for t in store.tobaccos() if t.available]) if t.notes)
+        result["left"] = sum(1 for t in wishes.drawable(store.tobaccos()) if t.notes)
     if msg.get("template") is not None:
         result["template"] = used
     if msg["use_up"] and mix is not None:
@@ -216,12 +217,13 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
     others = [t for t in chosen if t.id != missing.id]
     wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
     pool = wishes.pool(store.tobaccos())
-    found = substitutes(missing, others, pool, ratings=store.ratings(), bonus=wishes.bonus(pool))
+    nudge = {"ratings": store.ratings(), "bonus": wishes.bonus(pool), "blocked": store.blocked_rules()}
+    found = substitutes(missing, others, pool, **nudge)
     more: dict[str, Any] = {}
     if msg["others"]:
         seen = {missing.id, *(s.tobacco.id for s in found)}
         rest = [t for t in pool if t.id not in seen and t.notes]
-        fitting = suggest(others, rest, limit=5, ratings=store.ratings(), bonus=wishes.bonus(pool))
+        fitting = suggest(others, rest, limit=5, **nudge)
         more["others"] = [{"id": s.tobacco.id, "score": s.score, "reasons": _reasons_json(s.reasons)} for s in fitting]
     connection.send_result(
         msg["id"],

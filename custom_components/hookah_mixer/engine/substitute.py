@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .model import Reason, Tobacco
+from .opinion import NOTHING_BLOCKED, Blocked
 from .pairing import mix_score
 from .suggest import DEFAULT_MIN_SCORE, TASTE_NUDGE, reasons_for
 from .taste import Ratings, taste_bonus
@@ -61,6 +62,7 @@ def substitutes(
     min_score: float = DEFAULT_MIN_SCORE,
     ratings: Ratings = (),
     bonus: Mapping[str, float] | None = None,
+    blocked: Blocked = NOTHING_BLOCKED,
 ) -> list[Substitute]:
     """The best stand-ins for ``missing`` that go with ``others``.
 
@@ -74,6 +76,8 @@ def substitutes(
     ranked: list[tuple[float, Substitute]] = []
     for candidate in candidates:
         if candidate.id in skip or not candidate.available or not candidate.notes:
+            continue
+        if blocked.pair(candidate.id, kept_ids) or {*kept_ids, candidate.id} in blocked.mixes:
             continue
         sim = similarity(missing, candidate)
         if sim < MIN_SIMILARITY:

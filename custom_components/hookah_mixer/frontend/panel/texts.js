@@ -2,6 +2,13 @@
 
 export const TEXT = {
   de: {
+    opTitleMine: "Mein Eindruck", op_taste: "Geschmack", op_tolerate: "Verträglichkeit", op_heat: "Hitze", op_note: "Notiz zu diesem Tabak", op_mine: "Alles freiwillig und nur dein eigener Eindruck. Es bleibt in deinem Home Assistant und steht nie in geteilten Mixen oder Listen.",
+    op_taste1: "gar nicht meins", op_taste2: "nicht so meins", op_taste3: "geht", op_taste4: "mag ich", op_taste5: "liebe ich", op_tolerate1: "vertrage ich nicht", op_tolerate2: "vertrage ich schlecht", op_tolerate3: "geht", op_tolerate4: "vertrage ich gut", op_tolerate5: "vertrage ich sehr gut",
+    op_heat_little: "wenig", op_heat_medium: "mittel", op_heat_much: "viel", op_heat_line_little: "wenig Hitze", op_heat_line_much: "viel Hitze", op_poor: "schlecht verträglich",
+    op_warnTolerate: "Verträgst du nach deiner Notiz nicht gut: {x}.", op_warnTaste: "Schmeckt dir nach deiner Bewertung nicht so: {x}.", op_warnHeat: "Sehr verschiedene Hitze: {a} braucht wenig, {b} viel. Fang vorsichtig an und taste dich heran.",
+    op_f_liked: "mag ich (4 und 5)", op_f_disliked: "mag ich nicht (1 und 2)", op_f_none: "noch nicht bewertet", op_f_well: "gut (4 und 5)", op_f_poor: "schlecht (1 und 2)", op_by_taste: "Mein Geschmack", op_by_tolerate: "Verträglichkeit", op_by_heat: "Hitze, viel zuerst", bk_opinions: "Eindrücke zu Tabaken", bk_blocked: "Nie wieder vorschlagen",
+    bl_never: "Nie wieder vorschlagen", bl_ask: "Was soll Mixmaker nicht mehr vorschlagen?", bl_mix: "Genau diesen Mix", bl_pair: "Nie zusammen: {x}", bl_askHint: "Gilt für alle Anteile, auch für den Mix des Tages. Gespeicherte Mixe bleiben, und du kannst sie weiter selbst mischen.", bl_mixDone: "Dieser Mix wird nicht mehr vorgeschlagen.", bl_pairDone: "Wird nicht mehr zusammen vorgeschlagen: {x}", bl_undo: "Rückgängig", bl_again: "Wieder vorschlagen", bl_offer: "Nicht dein Mix?",
+    bl_intro: "Diese Mixe und Paare schlägt Mixmaker nicht mehr vor, egal mit welchen Anteilen. Das gilt auch für den Mix des Tages, Vorlagen und Automationen. Neue Einträge kommen aus dem Mixer.", bl_none: "Hier steht noch nichts. Im Mixer findest du den Knopf unter jedem Mix.", bl_mixes: "Mixe", bl_pairs: "Paare",
     saveErr: "Das wurde nicht gespeichert.",
     title: "Mixmaker", menu: "Menü", tabMix: "Mixer", tabShelf: "Regal", tabMixes: "Meine Mixe",
     mxNote: "Notiz, z. B. nächstes Mal weniger Minze", mxSearch: "Mixe durchsuchen …",
@@ -197,6 +204,13 @@ export const TEXT = {
   },
   en: {
     saveErr: "This was not saved.",
+    opTitleMine: "My impression", op_taste: "Taste", op_tolerate: "Tolerability", op_heat: "Heat", op_note: "Note on this tobacco", op_mine: "All optional and only your own impression. It stays in your Home Assistant and is never in shared mixes or lists.",
+    op_taste1: "not for me at all", op_taste2: "not really mine", op_taste3: "okay", op_taste4: "I like it", op_taste5: "I love it", op_tolerate1: "I do not tolerate it", op_tolerate2: "I tolerate it badly", op_tolerate3: "okay", op_tolerate4: "I tolerate it well", op_tolerate5: "I tolerate it very well",
+    op_heat_little: "little", op_heat_medium: "medium", op_heat_much: "much", op_heat_line_little: "little heat", op_heat_line_much: "much heat", op_poor: "poorly tolerated",
+    op_warnTolerate: "You noted that you do not tolerate this well: {x}.", op_warnTaste: "You rated this as not to your taste: {x}.", op_warnHeat: "Very different heat: {a} needs little, {b} much. Start gently and work your way up.",
+    op_f_liked: "I like it (4 and 5)", op_f_disliked: "not for me (1 and 2)", op_f_none: "not rated yet", op_f_well: "well (4 and 5)", op_f_poor: "badly (1 and 2)", op_by_taste: "My taste", op_by_tolerate: "Tolerability", op_by_heat: "Heat, much first", bk_opinions: "Impressions of tobaccos", bk_blocked: "Never suggest again",
+    bl_never: "Never suggest again", bl_ask: "What should Mixmaker not suggest any more?", bl_mix: "Exactly this mix", bl_pair: "Never together: {x}", bl_askHint: "Counts for any shares, also for the mix of the day. Saved mixes stay, and you can still mix it yourself.", bl_mixDone: "This mix is not suggested any more.", bl_pairDone: "Not suggested together any more: {x}", bl_undo: "Undo", bl_again: "Suggest again", bl_offer: "Not your mix?",
+    bl_intro: "Mixmaker does not suggest these mixes and pairs any more, whatever the shares. That includes the mix of the day, templates and automations. New entries come from the mixer.", bl_none: "Nothing here yet. In the mixer you find the button below every mix.", bl_mixes: "Mixes", bl_pairs: "Pairs",
     title: "Mixmaker", menu: "Menu", tabMix: "Mixer", tabShelf: "Shelf", tabMixes: "My mixes",
     mxNote: "Note, e.g. less mint next time", mxSearch: "Search mixes …",
     mxFav: "Favourite", mxOpen: "Open", mxDelete: "Delete", mxOnlyFav: "Favourites only", mxEmpty: "No saved mixes yet. Give a mix stars or a name, or tap “Save” in the mixer.",
