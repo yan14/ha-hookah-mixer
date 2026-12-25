@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0 - 2026-12-25
+
+- **Timer for the Xkah programme:** a new plan "Xkah Auto / Classic" for "Auto" on the Xkah Lite and "Classic" on the Xkah Pro: 8 minutes of preheat, 50 minutes of smoking, and a message 3 minutes before the end.
+- After the round the timer waits. "Next round" counts from the start again, on the page, on the dashboard card and in the message on the phone. Without an answer the session is over after an hour.
+- The diary counts only the minutes in which the head was on, also over several rounds.
+- Steps of an e-HMD plan can wait for "Done" and repeat, like those of coals. New steps `last` and `over` for automations and the blueprint.
+
 ## 1.13.0 - 2026-12-25
 
 Block B25 "Rate your tobacco".
