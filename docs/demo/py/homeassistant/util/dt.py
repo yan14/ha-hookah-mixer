@@ -41,3 +41,8 @@ def parse_datetime(value: str) -> datetime | None:
         return datetime.fromisoformat(value)
     except ValueError:
         return None
+
+
+def utc_from_timestamp(value: float) -> datetime:
+    """Seconds since 1970 as a time."""
+    return datetime.fromtimestamp(value, UTC)

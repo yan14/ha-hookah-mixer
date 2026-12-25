@@ -1,0 +1,255 @@
+// The timers of a session: start, follow, change a plan, choose where it is told. They run in Home Assistant.
+import { esc } from "./common.js";
+
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const clock = (sec) => { const s = Math.max(0, Math.round(sec)), h = Math.floor(s / 3600), two = (x) => String(x).padStart(2, "0"); return h ? `${h}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`; };
+
+export const TimerPart = (Base) => class extends Base {
+  _session() { return this._s.data?.timer?.session || null; }
+  _tmNow() { return (Date.now() + (this._tmOff || 0)) / 1000; }
+
+  _tmTake(r) {
+    const s = this._s;
+    s.tm = r;
+    this._tmOff = r.now * 1000 - Date.now(); // the clock of this device may be wrong
+    if (s.data) s.data.timer = { now: r.now, session: r.session, last: r.last, problems: r.problems };
+    if (!s.tmd || !(r.plans.some((p) => p.id === s.tmd.id) || !s.tmd.id)) this._tmPick(this._tmFirst());
+  }
+
+  async _timerLoad() {
+    if (this._tmBusy) return;
+    this._tmBusy = true;
+    try { this._tmTake(await this._ws("timer")); if (!this._busyEditing()) this._render(); } catch { /* the next look finds it */ } finally { this._tmBusy = false; }
+  }
+
+  async _timerChoices() {
+    try { this._s.tmc = await this._ws("timer_targets"); } catch { this._s.tmc = null; }
+    if (this._s.tab === "timer" && !this._busyEditing()) this._render();
+  }
+
+  // every command answers with the whole state
+  async _tmDo(type, extra = {}, then = null) {
+    const s = this._s;
+    s.tmMsg = "";
+    try { const r = await this._ws(type, extra); this._tmTake(r); then?.(r); } catch (err) { s.tmMsg = `${this._t.saveErr} ${err?.message || ""}`.trim(); }
+    this._render();
+  }
+
+  // ---- once a second only the numbers change ----
+  _timerTick() {
+    const x = this._session();
+    if (!x || !this.isConnected) { clearInterval(this._tmTimer); this._tmTimer = null; return; }
+    this._tmTimer ||= setInterval(() => this._timerTick(), 1000);
+    const now = this._tmNow();
+    for (const el of this.shadowRoot.querySelectorAll("[data-tm]")) {
+      const v = this._tmValue(el.dataset.tm, x, now);
+      if (el.textContent !== v) el.textContent = v;
+    }
+    if (x.state === "running" && now > x.due + 0.5 && now > (this._tmAsked || 0) + 3) { this._tmAsked = now; this._timerLoad(); }
+  }
+  _tmValue(what, x, now) {
+    if (what === "left") return clock(x.state === "paused" ? x.left : x.due - now);
+    if (what === "since") return clock(now - x.since);
+    return clock((x.stopped || now) - x.started - x.paused);
+  }
+
+  // ---- words ----
+  _planName(p) { return p.name || this._t[`tp_${p.id.replace("-", "_")}`] || this._t.tmNew; }
+  _sayText(step) {
+    if (step.text) return step.text;
+    const words = this._s.tm.texts[this._lang], say = step.say;
+    return step.temp && words[`${say}_t`] ? words[`${say}_t`].replace("{t}", step.temp) : words[say];
+  }
+  _hour(sec) { return new Date(sec * 1000 - (this._tmOff || 0)).toLocaleTimeString(this._lang === "de" ? "de-DE" : undefined, { hour: "2-digit", minute: "2-digit" }); }
+
+  // ---- choosing a plan ----
+  _tmFirst() {
+    const s = this._s, plans = s.tm.plans, head = s.rounds[0]?.headId;
+    return (head && plans.find((p) => p.head_id === head)) || plans.find((p) => p.id === s.tm.default) || plans.find((p) => p.id === s.tm.last_plan) || plans[0];
+  }
+  _tmPick(p) { this._s.tmd = copy(p); this._s.tmEdit = false; }
+  _tmSaved() { return this._s.tm.plans.find((p) => p.id === this._s.tmd.id); }
+  _tmChanged() {
+    const pure = ({ name, kind, start_temp, head_id, loop, steps }) => JSON.stringify([name, kind, start_temp, head_id, loop, steps]), saved = this._tmSaved();
+    return !saved || pure(saved) !== pure(this._s.tmd);
+  }
+
+  _tmStart() {
+    const s = this._s, mix = s.tmMix !== false && s.selected.length >= 2;
+    this._tmDo("timer_start", { plan: s.tmd, ...(mix ? { ids: s.selected, key: this._curKey() || "", ...(s.shares?.length === s.selected.length ? { shares: s.shares } : {}) } : {}) }, () => { s.tmEdit = false; window.scrollTo(0, 0); });
+  }
+
+  _tmSave(asNew) {
+    const s = this._s, d = copy(s.tmd);
+    if (asNew) { d.id = ""; if (!d.name || d.name === this._tmSaved()?.name) d.name = `${this._planName(s.tmd)} 2`.slice(0, 40); }
+    this._tmDo("timer_plan_save", { plan: d }, (r) => { this._tmPick(r.plans.find((p) => p.id === r.saved)); s.tmMsg = this._t.tmSaved; });
+  }
+
+  _tmTargets(targets) { return this._tmDo("timer_settings", { targets }); }
+  async _tmTest(id) {
+    const s = this._s, t = this._t;
+    s.tmTest = { ...s.tmTest, [id]: t.tmTesting }; this._render();
+    let text;
+    try { const r = await this._ws("timer_test", { target_id: id }); text = r.problem ? this._tmProblem(r.problem) : t.tmTestOk; } catch (err) { text = err?.message || t.saveErr; }
+    s.tmTest = { ...s.tmTest, [id]: text }; this._render();
+  }
+  _tmProblem(why) { return this._t[`tmBad_${why}`] || `${this._t.tmBad} ${why}`; }
+
+  _timerAction(a, el) {
+    const s = this._s, d = s.tmd, i = Number(el.dataset.i);
+    if (a === "tmPick") { this._tmPick(s.tm.plans.find((p) => p.id === el.dataset.id)); s.tmMsg = ""; }
+    else if (a === "tmStart") { this._tmStart(); return; }
+    else if (a === "tmDo") { s.tmEnd = false; this._tmDo("timer_do", { what: el.dataset.v, ...(el.dataset.n ? { minutes: Number(el.dataset.n) } : {}) }); return; }
+    else if (a === "tmEndAsk") s.tmEnd = !s.tmEnd;
+    else if (a === "tmEdit") s.tmEdit = !s.tmEdit;
+    else if (a === "tmUndo") this._tmPick(this._tmSaved() || this._tmFirst());
+    else if (a === "tmStepAdd") d.steps.push({ minutes: 5, say: d.kind === "ehmd" ? "lower" : "ash", temp: d.kind === "ehmd" ? (d.steps[d.steps.length - 1]?.temp ?? 265) : null, wait: false, text: "" });
+    else if (a === "tmStepDel") { d.steps.splice(i, 1); if (d.loop != null && d.loop >= d.steps.length) d.loop = null; }
+    else if (a === "tmSave") { this._tmSave(el.dataset.v === "new"); return; }
+    else if (a === "tmReset") { if (window.confirm(this._t[d.builtin ? "tmResetAsk" : "tmDelAsk"])) this._tmDo("timer_plan_delete", { plan_id: d.id }, (r) => this._tmPick(r.plans.find((p) => p.id === d.id) || this._tmFirst())); return; }
+    else if (a === "tmTargetDel") { this._tmTargets(s.tm.targets.filter((x) => x.id !== el.dataset.id)); return; }
+    else if (a === "tmTest") { this._tmTest(el.dataset.id); return; }
+    this._render();
+  }
+
+  _timerChange(el) {
+    const s = this._s, d = s.tmd, f = el.dataset.f, step = d?.steps[Number(el.dataset.i)], num = (lo, hi, v) => Math.max(lo, Math.min(hi, Math.round(Number(el.value)) || v));
+    if (f === "minutes") step.minutes = num(1, 240, 5);
+    else if (f === "temp") step.temp = el.value ? num(50, 600, 265) : null;
+    else if (f === "say") step.say = el.value;
+    else if (f === "wait") step.wait = el.checked;
+    else if (f === "text") step.text = el.value.trim();
+    else if (f === "name") d.name = el.value.trim();
+    else if (f === "start") d.start_temp = el.value ? num(50, 600, 310) : null;
+    else if (f === "loop") d.loop = el.value === "" ? null : Number(el.value);
+    else if (f === "head") d.head_id = el.value || null;
+    else if (f === "default") { this._tmDo("timer_settings", { default: el.checked ? d.id : "" }); return; }
+    else if (f === "mix") s.tmMix = el.checked;
+    else if (f === "speaker") { this._tmTargets(s.tm.targets.map((x) => (x.id === el.dataset.id ? { ...x, speaker: el.checked } : x))); return; }
+    else if (f === "add" || f === "voice") {
+      if (f === "voice") s.tmVoice = el.value;
+      else {
+        const [kind, id] = el.value.split("|"), found = (s.tmc?.[kind] || []).find((x) => x.id === id);
+        if (kind === "tts") s.tmPlayer = id;
+        else if (found) { this._tmTargets([...s.tm.targets, { kind, id, speaker: found.speaker }]); return; }
+      }
+      const voice = s.tmVoice || s.tmc.tts[0]?.id;
+      if (s.tmPlayer && (f === "voice" || s.tmc.tts.length === 1)) { const id = s.tmPlayer; s.tmPlayer = ""; this._tmTargets([...s.tm.targets, { kind: "tts", id, tts: voice, speaker: true }]); return; }
+    }
+    else if (f === "quiet") { this._tmDo("timer_settings", { quiet: el.checked ? { from: "22:00", to: "08:00" } : null }); return; }
+    else if (f === "from" || f === "to") { if (el.value) this._tmDo("timer_settings", { quiet: { ...s.tm.quiet, [f]: el.value } }); return; }
+    this._render();
+  }
+
+  // ---- the page ----
+  _renderTimer() {
+    const s = this._s, t = this._t;
+    if (!s.tm) return `${this._back()}<p class="muted">${esc(t.tmLoading)}</p>`;
+    const x = this._session(), msg = s.tmMsg ? `<div class="okmsg" role="status">${esc(s.tmMsg)}</div>` : "";
+    return `${this._back()}<div class="ptitle"><h1>${esc(t.moreTimer)}</h1><p class="sub">${esc(x ? this._planName(x.plan) : t.tmIntro)}</p></div>${msg}
+      ${x ? this._tmRunning(x) : this._tmIdle()}${this._tmWhere()}`;
+  }
+
+  _tmMixName(mix) { const m = this._mixEntry(mix.ids); return (m && this._mixName(m)) || mix.ids.map((id) => this._label(id)).join(" + "); }
+
+  _tmRunning(x) {
+    const s = this._s, t = this._t, step = x.plan.steps[x.index], now = this._tmNow();
+    const btn = (what, icon, label, cls = "sec", n = "") => `<button class="btn ${cls}" data-a="tmDo" data-v="${what}" ${n ? `data-n="${n}"` : ""}><ha-icon icon="${icon}"></ha-icon>${esc(label)}</button>`;
+    const val = (what) => `<span data-tm="${what}">${esc(this._tmValue(what, x, now))}</span>`;
+    let head, buttons;
+    if (x.state === "waiting") {
+      head = `<p class="tmnext"><b>${esc(this._sayText(step))}</b></p><p class="muted">${esc(t.tmWaiting)} ${val("since")}</p>`;
+      buttons = btn("done", "mdi:check", t.tmDone, "big") + btn("extend", "mdi:alarm-snooze", t.tmSnooze, "sec", 5);
+    } else if (x.state === "smoking") {
+      head = `<p class="tmnext"><b>${esc(t.tmSmoking)}</b></p><p class="muted">${esc(t.tmSince)} ${val("since")}</p>`;
+      buttons = "";
+    } else {
+      const paused = x.state === "paused";
+      head = `<div class="tmbig" role="timer" aria-label="${esc(t.tmLeft)}">${val("left")}</div><p class="tmnext">${esc(paused ? t.tmPaused : t.tmAt.replace("{t}", this._hour(x.due)))} <b>${esc(this._sayText(step))}</b></p>`;
+      buttons = paused ? btn("resume", "mdi:play", t.tmResume, "big")
+        : btn("pause", "mdi:pause", t.tmPause) + btn("skip", "mdi:skip-next", t.tmSkip) + btn("extend", "mdi:plus", t.tmPlus.replace("{n}", 1), "sec", 1) + btn("extend", "mdi:plus", t.tmPlus.replace("{n}", 5), "sec", 5);
+    }
+    const facts = [x.temp ? `<span class="tmtemp"><ha-icon icon="mdi:thermometer"></ha-icon>${esc(t.tmTemp.replace("{t}", x.temp))}</span>` : "", `<span>${esc(t.tmTotal)} ${val("total")}</span>`].filter(Boolean).join("");
+    const end = s.tmEnd ? `<div class="why" id="tmend"><p style="margin:4px 0">${esc(t.tmEndAsk)}</p><div class="row">${btn("end", "mdi:stop", t.tmEndYes, "danger")}<button class="btn sec" data-a="tmEndAsk">${esc(t.tmEndNo)}</button></div></div>`
+      : `<button class="btn danger" data-a="tmEndAsk"><ha-icon icon="mdi:stop"></ha-icon>${esc(t.tmEnd)}</button>`;
+    return `<div class="card tmrun">${x.mix ? `<p class="muted" style="margin:0">${esc(this._tmMixName(x.mix))}</p>` : ""}${head}<div class="tmfacts">${facts}</div><div class="row tmbtns">${buttons}</div>${this._tmSteps(x.plan, x)}<div class="row" style="margin-top:12px">${end}</div></div>`;
+  }
+
+  // the plan as a list; while a session runs the steps that are done have a tick
+  _tmSteps(plan, x = null) {
+    const t = this._t;
+    let sum = 0, at = x?.state === "running" ? x.due : null;
+    const rows = plan.steps.map((step, i) => {
+      sum += step.minutes;
+      const gone = x && (x.state === "smoking" || i < x.index), on = x && x.state !== "smoking" && i === x.index;
+      if (x && i > x.index && at) at += step.minutes * 60;
+      const when = x ? (at && i >= x.index ? this._hour(at) : "") : plan.loop != null && i >= plan.loop ? t.tmEvery.replace("{n}", step.minutes) : t.tmAfter.replace("{n}", sum);
+      return `<li class="${on ? "on" : gone ? "gone" : ""}" ${on ? 'aria-current="step"' : ""}><span class="w">${gone ? '<ha-icon icon="mdi:check"></ha-icon>' : esc(when)}</span><span>${esc(this._sayText(step))}${step.wait ? ` <span class="muted">(${esc(t.tmWaits)})</span>` : ""}</span></li>`;
+    }).join("");
+    const first = plan.start_temp ? `<li class="${x ? "gone" : ""}"><span class="w">${x ? '<ha-icon icon="mdi:check"></ha-icon>' : esc(t.tmStartAt)}</span><span>${esc(t.tmSet.replace("{t}", plan.start_temp))}</span></li>` : "";
+    return `<ol class="tmsteps">${first}${rows}</ol>${plan.loop != null ? `<p class="muted">${esc(t.tmLoops.replace("{x}", this._sayText(plan.steps[plan.loop])))}</p>` : ""}`;
+  }
+
+  _tmIdle() {
+    const s = this._s, t = this._t, d = s.tmd, last = s.tm.last;
+    const chips = s.tm.plans.map((p) => `<button class="chip pick ${p.id === d.id ? "on" : ""}" aria-pressed="${p.id === d.id}" data-a="tmPick" data-id="${esc(p.id)}">${esc(this._planName(p))}</button>`).join("");
+    const mix = s.selected.length >= 2 ? `<label class="now"><input type="checkbox" data-a="tmf" data-f="mix" id="tmmix" ${s.tmMix === false ? "" : "checked"}> <span>${esc(t.tmFor)} ${esc(this._tmMixName({ ids: s.selected }))}</span></label>` : "";
+    const changed = this._tmChanged();
+    return `<div class="card"><h2>${esc(t.tmChoose)}</h2><div class="chips" style="gap:8px">${chips}</div>
+      ${s.tmEdit ? this._tmEditor() : `${this._tmSteps(d)}${changed ? `<div class="warn">${esc(t.tmToday)}</div>` : ""}${mix}
+      <div class="row" style="margin-top:14px"><button class="btn big" data-a="tmStart"><ha-icon icon="mdi:play"></ha-icon>${esc(t.tmStart)}</button>
+        <button class="btn sec" data-a="tmEdit"><ha-icon icon="mdi:tune"></ha-icon>${esc(t.tmAdjust)}</button>${changed ? `<button class="btn sec" data-a="tmUndo"><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tmUndo)}</button>` : ""}</div>
+      ${last ? `<p class="muted">${esc(t.tmLast.replace("{p}", this._planName(last.plan)).replace("{d}", this._date(last.started * 1000)).replace("{n}", Math.round((last.ended - last.started - last.paused) / 60)))}</p>` : ""}`}</div>`;
+  }
+
+  _tmEditor() {
+    const s = this._s, t = this._t, d = s.tmd, heat = d.kind === "ehmd", heads = s.data.heads || [];
+    const says = s.tm.says.filter((x) => (heat ? ["hot", "lower", "done", "own"] : ["turn", "ready", "heated", "ash", "replace", "own"]).includes(x));
+    const words = s.tm.texts[this._lang], at = (f, i) => `data-a="tmf" data-f="${f}" data-i="${i}" id="tm-${f}-${i}"`;
+    const rows = d.steps.map((step, i) => `<div class="tmedit"><div class="row"><label class="muted">${esc(t.tmMin)} <input type="number" min="1" max="240" step="1" ${at("minutes", i)} value="${esc(step.minutes)}"></label>
+        ${heat ? `<label class="muted">${esc(t.tmDeg)} <input type="number" min="50" max="600" step="5" ${at("temp", i)} value="${esc(step.temp ?? "")}"></label>` : ""}
+        <button class="drop" style="margin:0 0 0 auto" data-a="tmStepDel" data-i="${i}" title="${esc(t.tmStepDel)}" aria-label="${esc(`${t.tmStepDel} ${i + 1}`)}" ${d.steps.length < 2 ? "disabled" : ""}><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>
+      <div class="row" style="margin-top:6px"><select ${at("say", i)} aria-label="${esc(t.tmSay)}">${says.map((x) => `<option value="${x}" ${x === step.say ? "selected" : ""}>${esc(x === "own" ? t.tmOwn : words[x])}</option>`).join("")}</select>
+        ${heat ? "" : `<label class="muted"><input type="checkbox" ${at("wait", i)} ${step.wait ? "checked" : ""}> ${esc(t.tmWaitFor)}</label>`}</div>
+      <input type="text" class="full" style="margin-top:6px" maxlength="120" ${at("text", i)} placeholder="${esc(t.tmTextHint)}" aria-label="${esc(t.tmTextHint)}" value="${esc(step.text)}"></div>`).join("");
+    const loop = heat ? "" : `<label class="setrow"><span>${esc(t.tmLoop)}</span><select data-a="tmf" data-f="loop" id="tmloop"><option value="">${esc(t.tmLoopNo)}</option>${d.steps.map((step, i) => `<option value="${i}" ${d.loop === i ? "selected" : ""}>${esc(t.tmLoopAt.replace("{n}", i + 1))}</option>`).join("")}</select></label>`;
+    const head = heads.length ? `<label class="setrow"><span>${esc(t.tmHead)}</span><select data-a="tmf" data-f="head" id="tmhead"><option value="">${esc(t.tmHeadNo)}</option>${heads.map((h) => `<option value="${esc(h.id)}" ${h.id === d.head_id ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></label>` : "";
+    return `${d.builtin ? "" : `<input type="text" class="full" style="margin-top:12px" maxlength="40" data-a="tmf" data-f="name" id="tmname" aria-label="${esc(t.tmName)}" placeholder="${esc(t.tmName)}" value="${esc(d.name)}">`}
+      ${heat ? `<label class="setrow"><span>${esc(t.tmStartTemp)}</span><input type="number" min="50" max="600" step="5" data-a="tmf" data-f="start" id="tmstart" value="${esc(d.start_temp ?? "")}"></label>` : ""}
+      <p class="muted">${esc(t.tmMinHint)}</p>${rows}
+      <div class="row" style="margin-top:8px"><button class="btn sec" data-a="tmStepAdd" ${d.steps.length >= 12 ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon>${esc(t.tmStepAdd)}</button></div>
+      ${loop}${head}<label class="now"><input type="checkbox" data-a="tmf" data-f="default" id="tmdefault" ${s.tm.default === d.id ? "checked" : ""}> <span>${esc(t.tmDefault)}</span></label>
+      <div class="row" style="margin-top:14px"><button class="btn" data-a="tmSave"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>
+        <button class="btn sec" data-a="tmEdit"><ha-icon icon="mdi:calendar-today"></ha-icon>${esc(t.tmOnlyToday)}</button>
+        <button class="btn sec" data-a="tmSave" data-v="new"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.tmAsNew)}</button>
+        <button class="btn sec" data-a="tmUndo"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
+        ${!d.builtin || d.changed ? `<button class="btn danger" data-a="tmReset"><ha-icon icon="${d.builtin ? "mdi:backup-restore" : "mdi:delete-outline"}"></ha-icon>${esc(d.builtin ? t.tmReset : t.del)}</button>` : ""}</div>`;
+  }
+
+  // ---- where it is told ----
+  _tmWhere() {
+    const s = this._s, t = this._t, c = s.tmc, q = s.tm.quiet, have = new Set(s.tm.targets.map((x) => x.id)), named = (id) => [...(c?.entity || []), ...(c?.player || []), ...(c?.action || [])].find((x) => x.id === id)?.name;
+    const rows = s.tm.targets.map((x) => {
+      const bad = s.tm.problems[x.id], test = s.tmTest?.[x.id];
+      return `<div class="item wrapit"><div class="main"><div class="t">${esc(named(x.id) || x.id)}</div><div class="b">${esc(x.id)}</div>
+        ${x.kind === "tts" ? "" : `<label class="muted" style="font-size:13px"><input type="checkbox" data-a="tmf" data-f="speaker" data-id="${esc(x.id)}" ${x.speaker ? "checked" : ""}> ${esc(t.tmSpeaker)}</label>`}
+        ${test ? `<div class="why" role="status">${esc(test)}</div>` : bad ? `<div class="warn">${esc(this._tmProblem(bad))}</div>` : ""}</div>
+        <div class="act"><button class="btn sec" data-a="tmTest" data-id="${esc(x.id)}"><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${esc(t.tmTest)}</button><button class="drop" style="margin:0" data-a="tmTargetDel" data-id="${esc(x.id)}" title="${esc(t.del)}" aria-label="${esc(`${t.del} ${named(x.id) || x.id}`)}"><ha-icon icon="mdi:close"></ha-icon></button></div></div>`;
+    }).join("");
+    const group = (kind, list, label) => { const left = list.filter((x) => !have.has(x.id)); return left.length ? `<optgroup label="${esc(label)}">${left.map((x) => `<option value="${kind}|${esc(x.id)}" ${s.tmPlayer === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""; };
+    const opts = c ? group("action", c.action, t.tmPhones) + group("entity", c.entity, t.tmEntities) + (c.tts.length ? group("tts", c.player, t.tmPlayers) : "") : "";
+    const voice = s.tmPlayer ? `<select data-a="tmf" data-f="voice" id="tmvoice" aria-label="${esc(t.tmVoice)}"><option value="">${esc(t.tmVoice)}</option>${c.tts.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select>` : "";
+    return `<div class="card" id="tmwhere"><h2>${esc(t.tmWhere)}</h2><p class="muted">${esc(s.tm.targets.length ? t.tmWhereHint : t.tmWhereNone)}</p>${rows}
+      ${opts ? `<div class="row" style="margin-top:10px"><select data-a="tmf" data-f="add" id="tmadd" aria-label="${esc(t.tmAdd)}"><option value="">${esc(t.tmAdd)}</option>${opts}</select>${voice}</div>` : c ? `<p class="muted">${esc(t.tmNoChoice)}</p>` : ""}
+      ${s.tm.targets.some((x) => x.speaker) ? `<label class="now"><input type="checkbox" data-a="tmf" data-f="quiet" id="tmquiet" ${q ? "checked" : ""}> <span>${esc(t.tmQuiet)}</span></label>
+      ${q ? `<div class="row" style="margin-top:6px"><label class="muted">${esc(t.tmFrom)} <input type="time" data-a="tmf" data-f="from" id="tmfrom" value="${esc(q.from)}"></label><label class="muted">${esc(t.tmTo)} <input type="time" data-a="tmf" data-f="to" id="tmto" value="${esc(q.to)}"></label></div>` : ""}` : ""}</div>`;
+  }
+
+  // on every other page: a line above the bar
+  _timerBar() {
+    const s = this._s, t = this._t, x = this._session();
+    if (!x || !s.tm || s.tab === "timer" || s.editing) return "";
+    const what = x.state === "smoking" ? "total" : x.state === "waiting" ? "since" : "left", text = x.state === "smoking" ? t.tmSmoking : this._sayText(x.plan.steps[x.index]);
+    return `<button class="tmbar ${x.state === "waiting" ? "wait" : ""}" data-a="moreItem" data-v="timer"><ha-icon icon="${x.state === "paused" ? "mdi:pause" : "mdi:timer-outline"}"></ha-icon><span class="x">${esc(text)}</span>${x.state === "waiting" ? "" : `<b data-tm="${what}">${esc(this._tmValue(what, x, this._tmNow()))}</b>`}</button>`;
+  }
+};

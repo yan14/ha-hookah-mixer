@@ -165,6 +165,7 @@ class SavedData:
             "eans": cls._clean_eans(data.get("eans")),
             "codes": cls._clean_codes(data["codes"]) if "codes" in data else None,  # not in backups before 1.9
             "bag": cls._clean_bag(data["bag"]) if "bag" in data else None,  # backups before 1.4.3 have none
+            "timer": cls._clean_timer(data["timer"]) if "timer" in data else None,  # not in backups before 1.11
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],

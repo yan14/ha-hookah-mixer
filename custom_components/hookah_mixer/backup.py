@@ -22,7 +22,7 @@ class BackupError(ValueError):
 
 
 def counts(data: dict[str, Any]) -> dict[str, int | None]:
-    """How much of everything is in there; ``None`` for a travel bag that an older backup does not know."""
+    """How much of everything is in there; ``None`` for what an older backup does not know."""
     return {
         "shelf": len(data["owned"]),
         "custom": len(data["custom"]),
@@ -33,6 +33,7 @@ def counts(data: dict[str, Any]) -> dict[str, int | None]:
         "guests": len(data["guests"]),
         "heads": len(data["heads"]),
         "bag": sum(data["bag"]["bowls"].values()) if data["bag"] is not None else None,
+        "plans": len(data["timer"]["plans"]) if data["timer"] is not None else None,
         "extras": len(data["extras"]),
         "events": len(data["events"]),
     }

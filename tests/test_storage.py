@@ -61,6 +61,10 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert store.codes == {
             "2000000000022": {"brand": "Nordlicht", "name": "Neu", "pack_g": 25.0, "notes": ["mint"]}
         }
+    if version >= (1, 11):
+        assert [(p["name"], p["steps"][0]["minutes"]) for p in store.timer["plans"]] == [("Plan", 7)]
+        assert store.timer["targets"][0]["id"] == "notify.mobile_app_demo"
+        assert store.timer["quiet"] == {"from": "22:00", "to": "08:00"}
 
 
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
@@ -75,6 +79,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     before = HookahStore.clean_user_data(data)
     before["bag"] = before["bag"] or {"bowls": {}, "bowl_g": None}
     before["codes"] = before["codes"] or {}
+    before["timer"] = before["timer"] or HookahStore._clean_timer(None)
     assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before
     # the same data from a backup
     other = HookahStore(hass)

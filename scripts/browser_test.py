@@ -29,7 +29,20 @@ SCREENS = {
     "desktop-de-light": (1280, 850, "de", False, False),
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
-PAGES = ("home", "settings", "guests", "kinds", "view", "profiles", "stats", "shopping", "bag", "templates", "backup")
+PAGES = (
+    "timer",
+    "home",
+    "settings",
+    "guests",
+    "kinds",
+    "view",
+    "profiles",
+    "stats",
+    "shopping",
+    "bag",
+    "templates",
+    "backup",
+)
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -544,6 +557,58 @@ def barcode_scanner(d: Dashboard) -> None:
     assert d.ask("app._commandHandler === app.first && !e._scanStop")
 
 
+def session_timer(d: Dashboard) -> None:
+    """A heat plan from the start to the end, seen from every page; the clock of the browser is moved."""
+    # the engine keeps the real time, so the steps are made due by taking minutes away
+    d.mix()
+    d.click("moreItem", "[data-v=timer]")
+    d.until("e._s.tm && e._s.tmc")
+    d.click("tmPick", "[data-id=ehmd]")
+    d.click("tmEdit")
+    d.el("#tm-minutes-0").fill("9")
+    d.el("#tm-minutes-0").press("Tab")
+    d.until("e._s.tmd.steps[0].minutes === 9")
+    d.click("tmStepAdd")
+    d.click("tmStepDel", '[data-i="3"]')
+    d.click("tmEdit")
+    d.until("!e._s.tmEdit && e._tmChanged()")
+    d.click("tmStart")
+    d.until("e._session()?.temp === 310")
+    assert d.ask("e._session().mix.ids.length") >= 2
+    first = d.el(".tmbig").inner_text()
+    d.until("e.shadowRoot.querySelector('.tmbig').textContent.trim() !== a", first)
+    # the line on the other pages
+    d.tab("shelf")
+    assert "9:0" in first or "8:5" in first
+    d.el(".tmbar").click()
+    d.click("tmDo", "[data-v=pause]")
+    d.until("e._session().state === 'paused'")
+    d.click("tmDo", "[data-v=resume]")
+    d.until("e._session().state === 'running'")
+    for index, temp in ((1, 310), (2, 285)):
+        d.ask("e._tmDo('timer_do', { what: 'extend', minutes: -60 })")
+        d.until("e._session().index === a[0] && e._session().temp === a[1]", [index, temp])
+    d.click("tmDo", "[data-v=skip]")
+    d.until("e._session().state === 'smoking' && e._session().temp === 265")
+    d.click("tmEndAsk")
+    d.click("tmDo", "[data-v=end]")
+    d.until("!e._session() && e._s.tm.last")
+    # coals wait for "Done"; the plan is saved under a new name
+    d.click("tmPick", "[data-id=coal-quick]")
+    d.click("tmEdit")
+    d.click("tmSave", "[data-v=new]")
+    d.until("e._s.tm.plans.length === 4 && e._s.tmd.name")
+    d.click("tmStart")
+    d.until("e._session()")
+    d.ask("e._tmDo('timer_do', { what: 'extend', minutes: -60 })")
+    d.until("e._session().state === 'waiting'")
+    d.click("tmDo", "[data-v=done]")
+    d.until("e._session().index === 1")
+    d.click("tmEndAsk")
+    d.click("tmDo", "[data-v=end]")
+    d.until("!e._session()")
+
+
 def every_page(d: Dashboard) -> None:
     """Every page opens, fits the width of the screen and has no texts or numbers that are missing."""
     for name in ("mix", "mixes", "shelf", *PAGES):
@@ -603,6 +668,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     barcodes,
     barcode_on_the_own_shelf,
     barcode_scanner,
+    session_timer,
 )
 
 

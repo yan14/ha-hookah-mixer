@@ -120,6 +120,7 @@ export const MixerPart = (Base) => class extends Base {
   _mixActions(ids, key) {
     const t = this._t, m = this._mixEntry(ids);
     return `<div class="row acts2"><button class="btn sec" data-a="shareMix" data-k="${esc(key)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon>${esc(t.shShare)}</button>
+      <button class="btn sec" data-a="moreItem" data-v="timer"><ha-icon icon="mdi:timer-outline"></ha-icon>${esc(t.moreTimer)}</button>
       <button class="btn sec" data-a="tplFromMix"><ha-icon icon="mdi:playlist-plus"></ha-icon>${esc(t.tplFromMix)}</button>
       ${m ? `<button class="btn sec" data-a="varTry" data-k="${esc(key)}"><ha-icon icon="mdi:source-branch"></ha-icon>${esc(t.varTry)}</button>` : ""}
       ${this._s.vd || this._can("grams") ? "" : `<button class="btn sec" data-a="mixed"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.mxSmoked)}</button>`}</div>${m && !m.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(m)}</p>` : ""}`;

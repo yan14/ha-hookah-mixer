@@ -21,8 +21,8 @@
 - 🫙 **Know your shelf:** what you have, what is open and what is almost empty
 - 🔖 **Recognise packs** by their barcode, with flavours and pack size from your own list
 - ⭐ **Remember the good ones:** stars, notes and a diary, from which Mixmaker learns your taste
-- 👥 **Have guests:** leave out flavours and note who likes what
-- 📤 **Share a mix** as text, link or QR code
+- ⏱️ **Timer for the session:** coals step by step or the heat plan of your e-HMD, told on phone and speakers
+- 👥 **Have guests and share:** note who likes what, pass a mix on as text, link or QR code
 - 🛒 **Around it:** costs, what to buy, travel bag, statistics and backup
 
 ![Mixer on a large screen](docs/images/mixer-desktop.png)
@@ -60,11 +60,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.11:** **⏱️ Timer** – leads through the session and tells you on the phone or speaker what is due.
+>
 > **1.10:** **📷 Scanner** – scan a pack with the camera and put it on the shelf.
 >
 > **1.9:** **🔖 Barcodes** – Mixmaker recognises a pack by its barcode and suggests kind, flavours and size.
->
-> **1.8:** **🔒 Holding on** – a tobacco you lock keeps its share when you mix again.
 
 All versions: [changelog](CHANGELOG.md).
 
@@ -77,6 +77,7 @@ All versions: [changelog](CHANGELOG.md).
 | [Shelf, tobacco kinds and barcodes](docs/en/shelf.md) | put tobacco away, add kinds or use barcodes |
 | [Import formats](docs/en/import.md) | have a list as JSON, CSV or XML |
 | [My mixes, diary and statistics](docs/en/mixes.md) | rate, compare, write a diary, shop or pack for a trip |
+| [Timer for a session](docs/en/timer.md) | want to be reminded of coals or temperatures |
 | [Guests and sharing](docs/en/sharing.md) | mix for guests or pass on a mix |
 | [Home Assistant](docs/en/home-assistant.md) | want the card, sensors, actions, the blueprint or a backup |
 | [With and without Larder](docs/en/larder.md) | keep your stock in Larder |

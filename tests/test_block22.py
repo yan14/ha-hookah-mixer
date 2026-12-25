@@ -212,6 +212,7 @@ async def test_the_backup_keeps_barcodes(hass, hass_ws_client, ready) -> None:  
 
 PAGES = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")])
 TEXTS = (ROOT / "custom_components/hookah_mixer/frontend/panel/texts.js").read_text("utf-8")
+TEXTS += (ROOT / "custom_components/hookah_mixer/engine/session.py").read_text("utf-8")  # messages of the timers
 NOT_FROM_THE_DASHBOARD = {
     "Mixmaker – Hookah Mixer",
     "the best hit",

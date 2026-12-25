@@ -7,7 +7,7 @@
 - **Dashboard:** Jeder Tabak hat die Farbe seines Hauptaromas. Hell und dunkel folgen Home Assistant, die Schrift ist dabei, und nichts wird von außen geladen. Es passt sich Handy- bis Desktop-Breite an und zeigt auf dem Handy einen eigenen Menüknopf zum Öffnen der Seitenleiste.
 - **Auf Dashboard und Handy:** „Mehr → Auf Dashboard und Handy“ erklärt in wenigen Schritten, wie der Mix des Tages auf ein Dashboard und auf dein Handy kommt, und nennt die Sensoren mit einem Knopf zum Kopieren.
 - **Mehr-Seite:** Der Eintrag „Mehr“ in der unteren Leiste öffnet eine Seite mit Statistik, Einkaufshinweis, Reisetasche, Einstellungen, Tabaksorten, Gäste und Abneigungen, Mixer-Ansicht, Profilen, Rezeptvorlagen und Backup.
-- **Backup und Wiederherstellen:** „Mehr → Backup und Wiederherstellen“ sichert alles, was du eingetragen hast (eigenes Regal, eigene und geänderte Tabake, Barcodes, Mixe mit Tagebuch, Vorlagen, Köpfe, Reisetasche, Preise, Verlauf, Einstellungen), in einer Datei. Beim Einspielen siehst du zuerst, was in der Datei steckt; ersetzt wird erst nach deiner Bestätigung. Der Bestand in Larder bleibt unberührt.
+- **Backup und Wiederherstellen:** „Mehr → Backup und Wiederherstellen“ sichert alles, was du eingetragen hast (eigenes Regal, eigene und geänderte Tabake, Barcodes, Timer-Pläne, Mixe mit Tagebuch, Vorlagen, Köpfe, Reisetasche, Preise, Verlauf, Einstellungen), in einer Datei. Beim Einspielen siehst du zuerst, was in der Datei steckt; ersetzt wird erst nach deiner Bestätigung. Der Bestand in Larder bleibt unberührt.
 
 ## Karte für dein Dashboard
 

@@ -4,4 +4,5 @@ DOMAIN = "hookah_mixer"
 PANEL_URL_PATH = "hookah-mixer"
 STATIC_URL = "/hookah_mixer_static"
 SHARE_URL = "https://yan14.github.io/ha-hookah-mixer/mix.html"  # shows a shared mix; the mix is only after the "#"
+SIGNAL_TIMER = f"{DOMAIN}_timer"  # the session with timers moved on
 SIGNAL_STOCK = f"{DOMAIN}_stock"  # the stock in Larder changed

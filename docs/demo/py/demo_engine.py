@@ -13,6 +13,7 @@ import voluptuous as vol
 from custom_components.hookah_mixer import api
 from custom_components.hookah_mixer.const import DOMAIN
 from custom_components.hookah_mixer.engine import tobacco_id
+from custom_components.hookah_mixer.session_timer import SessionTimer
 from custom_components.hookah_mixer.store import HookahStore
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
@@ -34,6 +35,7 @@ class Demo:
         Store.first = user_data(lang, now, tobacco_id)
         store = HookahStore(self.hass)
         await store.async_load(self.hass)
+        store.clock = SessionTimer(self.hass, store)  # moved on whenever the dashboard asks
         self.hass.data[DOMAIN] = store
         api.async_register(self.hass)
 

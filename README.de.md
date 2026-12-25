@@ -21,8 +21,8 @@
 - 🫙 **Regal im Blick:** was du hast, was offen ist und was fast leer ist
 - 🔖 **Packungen erkennen** am Barcode, mit Aromen und Packungsgröße aus deiner eigenen Liste
 - ⭐ **Gute Mixe merken:** Sterne, Notizen und ein Tagebuch, daraus lernt Mixmaker deinen Geschmack
-- 👥 **Gäste haben:** Aromen weglassen und notieren, wer was mag
-- 📤 **Mix teilen** als Text, Link oder QR-Code
+- ⏱️ **Timer für die Sitzung:** Kohle Schritt für Schritt oder der Heizplan deines E-HMD, mit Meldung an Handy und Lautsprecher
+- 👥 **Gäste und Teilen:** notieren, wer was mag, und Mixe als Text, Link oder QR-Code weitergeben
 - 🛒 **Drumherum:** Kosten, Einkaufshinweis, Reisetasche, Statistik und Backup
 
 ![Mixer am großen Bildschirm](docs/images/de/mixer-desktop.png)
@@ -60,11 +60,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.11:** **⏱️ Timer** – führt durch die Sitzung und sagt am Handy oder Lautsprecher, was dran ist.
+>
 > **1.10:** **📷 Scanner** – Packung mit der Kamera scannen und ins Regal legen.
 >
 > **1.9:** **🔖 Barcodes** – Mixmaker erkennt eine Packung am Barcode und schlägt Sorte, Aromen und Größe vor.
->
-> **1.8:** **🔒 Festhalten** – ein Tabak mit Schloss behält beim neuen Mischen seinen Anteil.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
@@ -77,6 +77,7 @@ Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 | [Regal, Tabaksorten und Barcodes](docs/de/shelf.md) | Tabak einräumst, Sorten anlegst oder Barcodes nutzt |
 | [Importformate](docs/de/import.md) | eine Liste als JSON, CSV oder XML hast |
 | [Meine Mixe, Tagebuch und Statistik](docs/de/mixes.md) | bewertest, vergleichst, Tagebuch führst, einkaufst oder packst |
+| [Timer für eine Sitzung](docs/de/timer.md) | an Kohlen oder Temperaturen erinnert werden willst |
 | [Gäste und Teilen](docs/de/sharing.md) | für Gäste mischst oder einen Mix weitergibst |
 | [Home Assistant](docs/de/home-assistant.md) | Karte, Sensoren, Aktionen, Blueprint oder Backup willst |
 | [Mit und ohne Larder](docs/de/larder.md) | deinen Bestand in Larder führst |

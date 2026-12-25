@@ -9,6 +9,8 @@ from typing import Any
 from .exceptions import HomeAssistantError
 
 Context = object
+Event = Any
+CALLBACK_TYPE = Callable[[], None]
 
 
 def callback(func: Callable[..., Any]) -> Callable[..., Any]:
@@ -36,6 +38,9 @@ class Services:
     def has_service(self, domain: str, service: str) -> bool:
         return (domain, service) in self._all
 
+    def async_services_for_domain(self, domain: str) -> dict[str, Any]:
+        return {name: None for area, name in self._all if area == domain}
+
     async def async_call(self, domain: str, service: str, data: dict[str, Any] | None = None, **_options: Any) -> Any:
         func = self._all.get((domain, service))
         if func is None:
@@ -43,10 +48,20 @@ class Services:
         return func(dict(data or {}))
 
 
+class States(dict[str, State]):
+    def async_all(self, domain: str) -> list[State]:
+        return [s for i, s in self.items() if i.startswith(f"{domain}.")]
+
+
+class Config:
+    language = "en"
+
+
 class HomeAssistant:
     def __init__(self) -> None:
         self.data: dict[str, Any] = {}
-        self.states: dict[str, State] = {}
+        self.states = States()
+        self.config = Config()
         self.services = Services()
 
     async def async_add_executor_job(self, func: Callable[..., Any], *args: Any) -> Any:

@@ -3,7 +3,7 @@
 const names = (text) => Object.fromEntries(text.trim().split(/\s+/).map((name) => [name, "readonly"]));
 const browser = names(`
   window document navigator location history localStorage sessionStorage customElements console matchMedia getComputedStyle
-  setTimeout clearTimeout addEventListener postMessage fetch atob btoa structuredClone Worker
+  setTimeout clearTimeout setInterval clearInterval addEventListener postMessage fetch atob btoa structuredClone Worker
   HTMLElement Event CustomEvent DOMParser File Blob Image URL URLSearchParams TextDecoder TextEncoder Uint8Array`);
 
 export default [

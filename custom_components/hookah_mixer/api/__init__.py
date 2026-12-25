@@ -62,6 +62,17 @@ from .shelf import (
     ws_tobaccos_export,
 )
 from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
+from .timer import (
+    ws_timer,
+    ws_timer_do,
+    ws_timer_plan_delete,
+    ws_timer_plan_save,
+    ws_timer_settings,
+    ws_timer_start,
+    ws_timer_subscribe,
+    ws_timer_targets,
+    ws_timer_test,
+)
 
 
 @callback
@@ -123,6 +134,15 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_share,
         ws_mix_decode,
         ws_mix_import,
+        ws_timer,
+        ws_timer_do,
+        ws_timer_plan_delete,
+        ws_timer_plan_save,
+        ws_timer_settings,
+        ws_timer_start,
+        ws_timer_subscribe,
+        ws_timer_targets,
+        ws_timer_test,
     ):
         websocket_api.async_register_command(hass, handler)
 
@@ -171,6 +191,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "avoid": store.avoid,
             "guests": store.guests,
             "bag": store.bag,
+            "timer": store.clock.as_json(),
         },
     )
 

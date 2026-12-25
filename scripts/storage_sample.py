@@ -57,6 +57,12 @@ def main(root: str, target: str) -> None:
         [{"ean": "2000000000022", "brand": "Nordlicht", "name": "Neu", "pack_grams": 25, "aromas": ["mint"]}],
     ):
         do("add_codes", plan["rows"])
+    do("save_plan", {"name": "Plan", "kind": "coal", "steps": [{"minutes": 7, "say": "turn"}]})
+    do(
+        "set_timer",
+        targets=[{"kind": "action", "id": "notify.mobile_app_demo"}],
+        quiet={"from": "22:00", "to": "08:00"},
+    )
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

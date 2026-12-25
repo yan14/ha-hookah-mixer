@@ -16,6 +16,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
@@ -23,6 +24,7 @@ from . import api
 from .actions import async_setup_actions
 from .const import DOMAIN, PANEL_URL_PATH, STATIC_URL
 from .coordinator import MixmakerCoordinator
+from .session_timer import SessionTimer
 from .store import HookahStore
 
 _FLAG_STATIC = f"{DOMAIN}_static"
@@ -41,6 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Load the data, register the commands and add the panel to the sidebar."""
     store = HookahStore(hass)
     await store.async_load(hass)
+    store.clock = SessionTimer(hass, store)
     hass.data[DOMAIN] = store
 
     if not hass.data.get(_FLAG_API):
@@ -75,6 +78,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.async_start(entry)
+
+    async def started(_hass: HomeAssistant) -> None:
+        entry.async_on_unload(store.clock.async_begin())
+
+    entry.async_on_unload(async_at_started(hass, started))
     return True
 
 

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from ..engine import Tobacco, load_catalog
 from ..engine.larder import LarderItem
+from ..engine.session import clean_session
 from ..larder_source import LarderSnapshot
 from .barcodes import BarcodeStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
@@ -19,9 +20,13 @@ from .mixes import MixStore
 from .profiles import ProfileStore
 from .saved import SavedData
 from .shelf import ShelfStore
+from .timer import TimerStore
+
+if TYPE_CHECKING:
+    from ..session_timer import SessionTimer
 
 
-class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore):
+class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, TimerStore):
     """The built-in dataset plus everything the user changed, saved in ``.storage``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -49,6 +54,10 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
         self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder or entered
         self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
+        self.timer: dict[str, Any] = self._clean_timer(None)  # plans of a session, where to say what is due
+        self.session: dict[str, Any] | None = None  # the one that is running (see ``engine.session``)
+        self.last_session: dict[str, Any] | None = None
+        self.clock: SessionTimer  # set right after loading
         self.bookings: list[dict[str, Any]] = []  # deductions in Larder that can be undone, oldest first
         self.booking = 0  # own calls to Larder that are running right now
         self._larder: LarderSnapshot | None = None  # last answer, not saved
@@ -108,6 +117,7 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
                 mix.update(suggested=False, count=1, mixed_ts=b["ts"])
         seen = data.get("stock_seen")
         self.stock_seen = {str(i) for i in seen} if isinstance(seen, list) else None
+        self.session, self.last_session = clean_session(data.get("session")), clean_session(data.get("last_session"))
         daily = data.get("daily")
         self.daily = daily if isinstance(daily, dict) and isinstance(daily.get("ids"), list) else {}
 
@@ -125,6 +135,8 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
         self.events, self.extras, self.eans = data["events"], data["extras"], data["eans"]
         if data["codes"] is not None:  # an older backup knows no list: the present one stays
             self.codes = data["codes"]
+        if data["timer"] is not None:  # the same for the timers, before 1.11
+            self.timer = data["timer"]
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
@@ -147,6 +159,7 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
             "eans": self.eans,
             "codes": self.codes,
             "bag": self.bag,
+            "timer": self.timer,
             "settings": {
                 "use_larder": self.use_larder,
                 "areas": self.areas,
@@ -188,6 +201,8 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
                 "bookings": self.bookings,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
+                "session": self.session,
+                "last_session": self.last_session,
             },
             1,
         )

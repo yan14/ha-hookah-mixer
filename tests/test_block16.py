@@ -99,7 +99,9 @@ def test_a_shared_mix_needs_shares_that_count() -> None:
 
 async def test_only_the_mixes_without_asking_larder(hass, hass_ws_client, store) -> None:
     from custom_components.hookah_mixer import api
+    from custom_components.hookah_mixer.session_timer import SessionTimer
 
+    store.clock = SessionTimer(hass, store)
     hass.data[DOMAIN] = store
     api.async_register(hass)
     client = await hass_ws_client(hass)

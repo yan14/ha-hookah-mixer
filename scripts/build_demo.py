@@ -25,7 +25,7 @@ SOURCE = ROOT / "custom_components" / "hookah_mixer"
 DEMO = ROOT / "docs" / "demo"
 PAGES = ("index.html", "mix.html", "demo.css", "demo.js", "demo-worker.js", "common.js", "mix.js", "mix-code.js")
 PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
-MODULES = ("backup", "const", "larder_source", "mixing", "share", "stats")
+MODULES = ("backup", "const", "larder_source", "mixing", "session_notify", "session_timer", "share", "stats")
 PACKAGES = ("api", "engine", "store")
 NPM = {
     "pyodide@314.0.8": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb",
