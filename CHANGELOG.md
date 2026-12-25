@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.12.0 - 2026-12-25
+
+Block B24 "Timer everywhere".
+
+- **In automations (#89):** two sensors (next step and when it is due), the event `hookah_mixer_session` for everything that happens, and actions to start, pause, resume, skip, extend, confirm and end a session. So a button, an NFC tag, a script or your voice can do it. The documentation shows how with Alexa and Assist.
+- **Blueprint** "do something at a step": light, music or a message.
+- **Dashboard card:** it shows a running session with the time left and, for administrators, the buttons. `show: timer` shows only the timer.
+- **A timer helper you already have** can run along, set separately for coal and e-HMD and up to the step you choose. Your automations that listen to it go on working.
+- **Into the diary with a tap (#90):** a session that is over is offered with its real times, the degrees of the e-HMD or the coals of the plan. Nothing is saved without your tap, and the mix counts once.
+- **Better times:** when a step took longer or shorter than planned in several sessions, the plan suggests the usual time.
+- A tap on the message on the phone opens the timer.
+
 ## 1.11.0 - 2026-12-25
 
 Block B23 "Timer".
