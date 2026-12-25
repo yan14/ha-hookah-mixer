@@ -615,13 +615,35 @@ def session_timer(d: Dashboard) -> None:
     d.click("tmPick", "[data-id=coal-quick]")
     d.click("tmEdit")
     d.click("tmSave", "[data-v=new]")
-    d.until("e._s.tm.plans.length === 4 && e._s.tmd.name")
+    d.until("e._s.tm.plans.length === 5 && e._s.tmd.name")
     d.click("tmStart")
     d.until("e._session()")
     d.ask("e._tmDo('timer_do', { what: 'extend', minutes: -60 })")
     d.until("e._session().state === 'waiting'")
     d.click("tmDo", "[data-v=done]")
     d.until("e._session().index === 1")
+    d.click("tmEndAsk")
+    d.click("tmDo", "[data-v=end]")
+    d.until("!e._session()")
+
+
+def automatic_heat(d: Dashboard) -> None:
+    """The programme of the Xkah: it stops by itself, another round counts from the start again."""
+    d.mix()
+    d.click("moreItem", "[data-v=timer]")
+    d.until("e._s.tm && e._s.tmc")
+    d.click("tmPick", "[data-id=xkah-auto]")
+    times = "[...e.shadowRoot.querySelectorAll('.tmsteps .w')].map((x) => x.textContent.match(/[0-9]+/)[0]).join()"
+    assert d.ask(times) == "8,55,58"
+    d.click("tmStart")
+    d.until("e._session() && !e._session().temp")
+    for index in (1, 2):
+        d.ask("e._tmDo('timer_do', { what: 'extend', minutes: -60 })")
+        d.until("e._session().index === a", index)
+    d.ask("e._tmDo('timer_do', { what: 'extend', minutes: -60 })")
+    d.until("e._session().state === 'waiting'")
+    d.click("tmDo", "[data-v=done]")
+    d.until("e._session().state === 'running' && e._session().index === 0")
     d.click("tmEndAsk")
     d.click("tmDo", "[data-v=end]")
     d.until("!e._session()")
@@ -793,6 +815,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     barcode_on_the_own_shelf,
     barcode_scanner,
     session_timer,
+    automatic_heat,
     rate_a_tobacco,
     never_again,
     dashboard_card,

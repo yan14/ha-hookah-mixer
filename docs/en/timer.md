@@ -6,16 +6,18 @@ You find it under "More → Timer" and as a button below a mix in the mixer.
 
 ## Start a session
 
-Choose what you heat with and tap "Start session". Three plans come with Mixmaker:
+Choose what you heat with and tap "Start session". Four plans come with Mixmaker:
 
 | Plan | What happens |
 | --- | --- |
 | **Natural coal** | Turn the coals, coals ready, bowl hot, then reminders to remove the ash and to replace the coals, again and again until you end it |
 | **Quick-light coal** | The same with fewer and shorter steps |
 | **e-HMD** | Start at 310 degrees, heated up after 8 minutes, 285 degrees after 13, done and 265 degrees after 18 |
+| **Xkah Auto / Classic** | The fixed programme of the head: preheated after 8 minutes, almost over after 55, the round ends after 58 |
 
 - One tap starts all steps. The page shows what comes next, the time left and the time of the whole session. On every other page a line above the bar shows the next step.
-- A step can wait for "Done", for example until the coals are on the bowl. The steps of an e-HMD go on by themselves.
+- A step can wait for "Done", for example until the coals are on the bowl. The steps of the e-HMD plan go on by themselves.
+- **Xkah Auto / Classic** is for "Auto" on the Xkah Lite and "Classic" on the Xkah Pro: 8 minutes of preheat, then 50 minutes of smoking, with the warning 3 minutes before the end. The head sets the degrees itself, so there are none here. After the round the timer waits: start the head again or put in a new pod, and tap "Next round". If you skip the preheat on the device because the pod is still warm, tap "Skip". If you do nothing, the session is over after an hour. In the diary only the minutes count in which the head was on.
 - "Pause", "Skip", one or five minutes more: all later steps move along. "End" stops everything.
 - With a mix in the mixer the session belongs to that mix. It also works without one.
 
@@ -23,7 +25,7 @@ The timers run in Home Assistant, not in your browser. You can close the page, a
 
 ## Change a plan
 
-"Adjust" opens the steps: minutes, message or your own text, for an e-HMD the degrees, for coals whether to wait and from which step to repeat.
+"Adjust" opens the steps: minutes, message or your own text, for an e-HMD the degrees, whether to wait and from which step to repeat.
 
 - "Only for today" uses the change for the next session, "Save" keeps it, "As a new plan" leaves the old one as it is. "Reset" brings back the times a plan came with.
 - A plan can belong to a bowl profile and is then chosen together with it. Otherwise the plan you always want to see first is chosen, or the last one.
@@ -63,7 +65,7 @@ The blueprint runs your actions at a step: a light, music or a message. It liste
 | `step_done`, `skipped`, `extended`, `paused`, `resumed` | somebody pressed that button |
 | `smoking` | after the last step |
 
-With it come `kind` (`coal` or `ehmd`), `plan`, `step`, `number`, `text`, `temperature` and `state`, but never the mix. Steps are `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done` and `own`.
+With it come `kind` (`coal` or `ehmd`), `plan`, `step`, `number`, `text`, `temperature` and `state`, but never the mix. Steps are `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done`, `last`, `over` and `own`.
 
 Two sensors show the next step and when it is due. These actions control a session, for a button, an NFC tag or a script: `hookah_mixer.start_session` (with `plan` and `mix`, both optional), `pause_session`, `resume_session`, `skip_step`, `confirm_step`, `extend_step` and `end_session`.
 

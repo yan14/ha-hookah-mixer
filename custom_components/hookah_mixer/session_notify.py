@@ -66,14 +66,14 @@ def is_quiet(quiet: Mapping[str, str] | None) -> bool:
     return now >= quiet["from"] or now < quiet["to"]
 
 
-def _buttons(lang: str, sid: str, waiting: bool) -> list[dict[str, str]]:
+def _buttons(lang: str, sid: str, waiting: str) -> list[dict[str, str]]:
     words = TEXTS[lang]
-    found = [("DONE", words["do_done"])] if waiting else []
+    found = [("DONE", words["do_next" if waiting == "over" else "do_done"])] if waiting else []
     found += [("MORE", words["do_more"]), ("END", words["do_end"])]
     return [{"action": f"MIXMAKER_{what}_{sid}", "title": title} for what, title in found]
 
 
-async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: str, waiting: bool) -> None:
+async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: str, waiting: str) -> None:
     kind, tid = target["kind"], target["id"]
     if kind == "action":
         name = tid.removeprefix("notify.")
@@ -105,9 +105,12 @@ async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: 
 
 
 async def async_tell(
-    hass: HomeAssistant, targets: list[dict[str, Any]], text: str, sid: str = "", waiting: bool = False
+    hass: HomeAssistant, targets: list[dict[str, Any]], text: str, sid: str = "", waiting: str = ""
 ) -> dict[str, str]:
-    """Tell all targets at the same time; what went wrong per target."""
+    """Tell all targets at the same time; what went wrong per target.
+
+    ``waiting``: the step that waits for "Done", if one does.
+    """
 
     async def one(target: dict[str, Any]) -> str:
         try:

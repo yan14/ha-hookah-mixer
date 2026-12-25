@@ -60,11 +60,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.14:** **⏱️ Xkah Auto und Classic** – der Timer kennt das feste Programm von Xkah Lite und Pro, die nächste Runde startet mit einem Tipp.
+>
 > **1.13:** **👍 Dein Geschmack** – einzelne Tabake bewerten, und einen Mix oder ein Paar nie wieder vorgeschlagen bekommen.
 >
 > **1.12:** **🔗 Timer überall** – Dashboard-Karte, Automationen, Sprache, und die fertige Sitzung kommt mit einem Tipp ins Tagebuch.
->
-> **1.11:** **⏱️ Timer** – führt durch die Sitzung und sagt am Handy oder Lautsprecher, was dran ist.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

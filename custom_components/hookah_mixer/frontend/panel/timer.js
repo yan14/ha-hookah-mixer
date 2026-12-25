@@ -170,7 +170,7 @@ export const TimerPart = (Base) => class extends Base {
     let head, buttons;
     if (x.state === "waiting") {
       head = `<p class="tmnext"><b>${esc(this._sayText(step))}</b></p><p class="muted">${esc(t.tmWaiting)} ${val("since")}</p>`;
-      buttons = btn("done", "mdi:check", t.tmDone, "big") + btn("extend", "mdi:alarm-snooze", t.tmSnooze, "sec", 5);
+      buttons = (step.say === "over" ? btn("done", "mdi:restart", t.tmNext, "big") : btn("done", "mdi:check", t.tmDone, "big")) + btn("extend", "mdi:alarm-snooze", t.tmSnooze, "sec", 5);
     } else if (x.state === "smoking") {
       head = `<p class="tmnext"><b>${esc(t.tmSmoking)}</b></p><p class="muted">${esc(t.tmSince)} ${val("since")}</p>`;
       buttons = "";
@@ -194,12 +194,15 @@ export const TimerPart = (Base) => class extends Base {
       sum += step.minutes;
       const gone = x && (x.state === "smoking" || i < x.index), on = x && x.state !== "smoking" && i === x.index;
       if (x && i > x.index && at) at += step.minutes * 60;
-      const when = x ? (at && i >= x.index ? this._hour(at) : "") : plan.loop != null && i >= plan.loop ? t.tmEvery.replace("{n}", step.minutes) : t.tmAfter.replace("{n}", sum);
-      return `<li class="${on ? "on" : gone ? "gone" : ""}" ${on ? 'aria-current="step"' : ""}><span class="w">${gone ? '<ha-icon icon="mdi:check"></ha-icon>' : esc(when)}</span><span>${esc(this._sayText(step))}${step.wait ? ` <span class="muted">(${esc(t.tmWaits)})</span>` : ""}</span></li>`;
+      const when = x ? (at && i >= x.index ? this._hour(at) : "") : plan.loop && i >= plan.loop ? t.tmEvery.replace("{n}", step.minutes) : t.tmAfter.replace("{n}", sum);
+      return `<li class="${on ? "on" : gone ? "gone" : ""}" ${on ? 'aria-current="step"' : ""}><span class="w">${gone ? '<ha-icon icon="mdi:check"></ha-icon>' : esc(when)}</span><span>${esc(this._sayText(step))}${step.wait ? ` <span class="muted">(${esc(step.say === "over" ? t.tmWaitsNext : t.tmWaits)})</span>` : ""}</span></li>`;
     }).join("");
     const first = plan.start_temp ? `<li class="${x ? "gone" : ""}"><span class="w">${x ? '<ha-icon icon="mdi:check"></ha-icon>' : esc(t.tmStartAt)}</span><span>${esc(t.tmSet.replace("{t}", plan.start_temp))}</span></li>` : "";
-    return `<ol class="tmsteps">${first}${rows}</ol>${plan.loop != null ? `<p class="muted">${esc(t.tmLoops.replace("{x}", this._sayText(plan.steps[plan.loop])))}</p>` : ""}`;
+    return `<ol class="tmsteps">${first}${rows}</ol>${this._tmRounds(plan) ? `<p class="muted">${esc(t.tmRounds)}</p>` : plan.loop != null ? `<p class="muted">${esc(t.tmLoops.replace("{x}", this._sayText(plan.steps[plan.loop])))}</p>` : ""}`;
   }
+
+  // the device heats by itself and stops after a round
+  _tmRounds(plan) { return plan.loop === 0 && plan.steps.some((x) => x.say === "over" && x.wait); }
 
   _tmIdle() {
     const s = this._s, t = this._t, d = s.tmd, last = s.tm.last;
@@ -215,15 +218,15 @@ export const TimerPart = (Base) => class extends Base {
 
   _tmEditor() {
     const s = this._s, t = this._t, d = s.tmd, heat = d.kind === "ehmd", heads = s.data.heads || [];
-    const says = s.tm.says.filter((x) => (heat ? ["hot", "lower", "done", "own"] : ["turn", "ready", "heated", "ash", "replace", "own"]).includes(x));
+    const says = s.tm.says.filter((x) => (heat ? ["hot", "lower", "done", "last", "over", "own"] : ["turn", "ready", "heated", "ash", "replace", "own"]).includes(x));
     const words = s.tm.texts[this._lang], at = (f, i) => `data-a="tmf" data-f="${f}" data-i="${i}" id="tm-${f}-${i}"`;
     const rows = d.steps.map((step, i) => `<div class="tmedit"><div class="row"><label class="muted">${esc(t.tmMin)} <input type="number" min="1" max="240" step="1" ${at("minutes", i)} value="${esc(step.minutes)}"></label>
         ${heat ? `<label class="muted">${esc(t.tmDeg)} <input type="number" min="50" max="600" step="5" ${at("temp", i)} value="${esc(step.temp ?? "")}"></label>` : ""}
         <button class="drop" style="margin:0 0 0 auto" data-a="tmStepDel" data-i="${i}" title="${esc(t.tmStepDel)}" aria-label="${esc(`${t.tmStepDel} ${i + 1}`)}" ${d.steps.length < 2 ? "disabled" : ""}><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>
       <div class="row" style="margin-top:6px"><select ${at("say", i)} aria-label="${esc(t.tmSay)}">${says.map((x) => `<option value="${x}" ${x === step.say ? "selected" : ""}>${esc(x === "own" ? t.tmOwn : words[x])}</option>`).join("")}</select>
-        ${heat ? "" : `<label class="muted"><input type="checkbox" ${at("wait", i)} ${step.wait ? "checked" : ""}> ${esc(t.tmWaitFor)}</label>`}</div>
+        <label class="muted"><input type="checkbox" ${at("wait", i)} ${step.wait ? "checked" : ""}> ${esc(t.tmWaitFor)}</label></div>
       <input type="text" class="full" style="margin-top:6px" maxlength="120" ${at("text", i)} placeholder="${esc(t.tmTextHint)}" aria-label="${esc(t.tmTextHint)}" value="${esc(step.text)}"></div>`).join("");
-    const loop = heat ? "" : `<label class="setrow"><span>${esc(t.tmLoop)}</span><select data-a="tmf" data-f="loop" id="tmloop"><option value="">${esc(t.tmLoopNo)}</option>${d.steps.map((step, i) => `<option value="${i}" ${d.loop === i ? "selected" : ""}>${esc(t.tmLoopAt.replace("{n}", i + 1))}</option>`).join("")}</select></label>`;
+    const loop = `<label class="setrow"><span>${esc(t.tmLoop)}</span><select data-a="tmf" data-f="loop" id="tmloop"><option value="">${esc(t.tmLoopNo)}</option>${d.steps.map((step, i) => `<option value="${i}" ${d.loop === i ? "selected" : ""}>${esc(t.tmLoopAt.replace("{n}", i + 1))}</option>`).join("")}</select></label>`;
     const head = heads.length ? `<label class="setrow"><span>${esc(t.tmHead)}</span><select data-a="tmf" data-f="head" id="tmhead"><option value="">${esc(t.tmHeadNo)}</option>${heads.map((h) => `<option value="${esc(h.id)}" ${h.id === d.head_id ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></label>` : "";
     return `${d.builtin ? "" : `<input type="text" class="full" style="margin-top:12px" maxlength="40" data-a="tmf" data-f="name" id="tmname" aria-label="${esc(t.tmName)}" placeholder="${esc(t.tmName)}" value="${esc(d.name)}">`}
       ${heat ? `<label class="setrow"><span>${esc(t.tmStartTemp)}</span><input type="number" min="50" max="600" step="5" data-a="tmf" data-f="start" id="tmstart" value="${esc(d.start_temp ?? "")}"></label>` : ""}
@@ -313,7 +316,7 @@ export const TimerPart = (Base) => class extends Base {
   _tmHelpers() {
     const s = this._s, t = this._t, have = s.tm.helpers || {}, all = s.tmc?.timer || [];
     if (!all.length && !Object.keys(have).length) return "";
-    const words = s.tm.texts[this._lang], says = { coal: ["turn", "ready", "heated", "ash", "replace", "own"], ehmd: ["hot", "lower", "done", "own"] };
+    const words = s.tm.texts[this._lang], says = { coal: ["turn", "ready", "heated", "ash", "replace", "own"], ehmd: ["hot", "lower", "done", "last", "over", "own"] };
     const row = (kind) => {
       const h = have[kind], bad = h && s.tm.problems[h.id], list = h && !all.some((x) => x.id === h.id) ? [...all, { id: h.id, name: h.id }] : all;
       return `<label class="setrow"><span>${esc(t[`tmHelp_${kind}`])}</span><select data-a="tmf" data-f="helper" data-kind="${kind}" id="tmh-${kind}"><option value="">${esc(t.tmHelpNone)}</option>${list.map((x) => `<option value="${esc(x.id)}" ${h?.id === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>

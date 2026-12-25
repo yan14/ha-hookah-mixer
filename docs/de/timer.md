@@ -6,16 +6,18 @@ Du findest ihn unter „Mehr → Timer“ und als Knopf unter einem Mix im Mixer
 
 ## Sitzung starten
 
-Wähle, womit du heizt, und tippe auf „Sitzung starten“. Drei Pläne bringt Mixmaker mit:
+Wähle, womit du heizt, und tippe auf „Sitzung starten“. Vier Pläne bringt Mixmaker mit:
 
 | Plan | Was passiert |
 | --- | --- |
 | **Naturkohle** | Kohlen wenden, Kohlen fertig, Kopf heiß, danach immer wieder Erinnerungen zum Abaschen und an neue Kohlen, bis du beendest |
 | **Schnellzünder** | Dasselbe mit weniger und kürzeren Schritten |
 | **E-HMD** | Start bei 310 Grad, nach 8 Minuten aufgeheizt, nach 13 auf 285 Grad, nach 18 fertig und auf 265 Grad |
+| **Xkah Auto / Classic** | Das feste Programm des Kopfs: nach 8 Minuten vorgeheizt, nach 55 gleich vorbei, nach 58 ist die Runde zu Ende |
 
 - Ein Tipp startet alle Schritte. Die Seite zeigt, was als Nächstes kommt, wie lange es noch dauert und wie lange die Sitzung schon läuft. Auf jeder anderen Seite steht der nächste Schritt in einer Zeile über der Leiste.
-- Ein Schritt kann auf „Erledigt“ warten, zum Beispiel bis die Kohlen auf dem Kopf liegen. Beim E-HMD laufen die Schritte von allein weiter.
+- Ein Schritt kann auf „Erledigt“ warten, zum Beispiel bis die Kohlen auf dem Kopf liegen. Beim Plan E-HMD laufen die Schritte von allein weiter.
+- **Xkah Auto / Classic** gilt für „Auto“ beim Xkah Lite und „Classic“ beim Xkah Pro: 8 Minuten Vorheizen, danach 50 Minuten Rauchen, 3 Minuten vor Schluss die Warnung. Die Grad regelt der Kopf selbst, deshalb stehen hier keine. Nach der Runde wartet der Timer: Starte den Kopf neu oder lege einen neuen Pod ein und tippe auf „Nächste Runde“. Überspringst du am Gerät das Vorheizen, weil der Pod noch warm ist, tippe auf „Überspringen“. Tust du nichts, ist die Sitzung nach einer Stunde vorbei. Im Tagebuch zählen nur die Minuten, in denen der Kopf lief.
 - „Pause“, „Überspringen“, eine oder fünf Minuten mehr: Alle späteren Schritte rücken mit. „Beenden“ stoppt alles.
 - Liegt ein Mix im Mixer, gehört die Sitzung zu diesem Mix. Es geht auch ohne.
 
@@ -23,7 +25,7 @@ Die Timer laufen in Home Assistant, nicht in deinem Browser. Du kannst die Seite
 
 ## Plan ändern
 
-„Anpassen“ öffnet die Schritte: Minuten, Meldung oder eigener Text, beim E-HMD die Grad, bei Kohle, ob gewartet wird und ab welchem Schritt es von vorn losgeht.
+„Anpassen“ öffnet die Schritte: Minuten, Meldung oder eigener Text, beim E-HMD die Grad, ob gewartet wird und ab welchem Schritt es von vorn losgeht.
 
 - „Nur für heute“ nimmt die Änderung für die nächste Sitzung, „Speichern“ behält sie, „Als neuen Plan“ lässt den alten, wie er ist. „Zurücksetzen“ holt die mitgelieferten Zeiten zurück.
 - Ein Plan kann zu einem Kopf-Profil gehören und wird dann mit ihm gewählt. Sonst kommt der Plan, den du immer zuerst sehen willst, oder der letzte.
@@ -63,7 +65,7 @@ Der Blueprint führt deine Aktionen bei einem Schritt aus: Licht, Musik oder ein
 | `step_done`, `skipped`, `extended`, `paused`, `resumed` | jemand hat diesen Knopf gedrückt |
 | `smoking` | nach dem letzten Schritt |
 
-Dazu kommen `kind` (`coal` oder `ehmd`), `plan`, `step`, `number`, `text`, `temperature` und `state`, aber nie der Mix. Schritte sind `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done` und `own`.
+Dazu kommen `kind` (`coal` oder `ehmd`), `plan`, `step`, `number`, `text`, `temperature` und `state`, aber nie der Mix. Schritte sind `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done`, `last`, `over` und `own`.
 
 Zwei Sensoren zeigen den nächsten Schritt und wann er dran ist. Diese Aktionen steuern eine Sitzung, zum Beispiel mit Taster, NFC-Tag oder Skript: `hookah_mixer.start_session` (mit `plan` und `mix`, beides freiwillig), `pause_session`, `resume_session`, `skip_step`, `confirm_step`, `extend_step` und `end_session`.
 

@@ -27,6 +27,8 @@ blueprint:
             - { value: replace, label: "New coals / Neue Kohlen" }
             - { value: hot, label: "e-HMD heated up / E-HMD aufgeheizt" }
             - { value: lower, label: "Turn it down / Herunterdrehen" }
+            - { value: last, label: "Round almost over / Runde gleich vorbei" }
+            - { value: over, label: "Round over / Runde vorbei" }
             - { value: done, label: "Heat-up phase done / Anrauchen fertig" }
             - { value: own, label: "Own step / Eigener Schritt" }
             - { value: session_ended, label: "Session ended / Sitzung beendet" }

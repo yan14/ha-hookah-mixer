@@ -117,7 +117,11 @@ def find_plan(store: HookahStore, text: str | None) -> dict[str, Any]:
         chosen = (store.timer["default"], store.timer["last"])
         return next((p for pid in chosen for p in plans if p["id"] == pid), plans[0])
     wanted = " ".join(text.split()).casefold()
-    names = {"coal-natural": ("natural coal", "naturkohle"), "coal-quick": ("quick-light coal", "schnellzünder")}
+    names = {
+        "coal-natural": ("natural coal", "naturkohle"),
+        "coal-quick": ("quick-light coal", "schnellzünder"),
+        "xkah-auto": ("xkah auto", "xkah classic", "xkah"),
+    }
     for p in plans:
         if wanted in (p["id"], p["name"].casefold(), p["id"].replace("-", "_"), *names.get(p["id"], ())):
             return p

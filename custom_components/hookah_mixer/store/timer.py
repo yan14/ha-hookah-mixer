@@ -156,6 +156,8 @@ class TimerStore:
         steps = session["plan"]["steps"]
         if plan is None or [s["say"] for s in plan["steps"]] != [s["say"] for s in steps]:
             return
+        if any(s["say"] == "over" for s in steps):
+            return  # the device keeps the time, there is nothing to learn
         times = self.timer["times"].setdefault(plan["id"], {})
         for e in session["spent"]:
             if e["index"] < len(steps) and e["minutes"] >= max(1, steps[e["index"]]["minutes"] / 4):  # not just tapped

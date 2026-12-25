@@ -96,6 +96,7 @@ start_session:
             - coal-natural
             - coal-quick
             - ehmd
+            - xkah-auto
     mix:
       example: last
       selector:

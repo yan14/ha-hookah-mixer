@@ -2,6 +2,7 @@
 
 A plan is a list of steps. Every step has the minutes since the step before and what to say then. A coal plan may
 start again at ``loop`` (turn, ash, replace, turn ...), an e-HMD plan has temperatures and ends with its last step.
+Where the device does the heating itself, a round ends with ``over`` and the plan waits for the next one.
 
 A running session is a plain dictionary, so it can be saved as it is. Times are seconds since 1970. ``advance`` moves
 it to the present: the next step counts from the time the last one was due, not from when somebody looked, so the
@@ -10,14 +11,14 @@ timers stay exact over a restart.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from math import isfinite
 import re
 from typing import Any
 
 KINDS = ("coal", "ehmd")
-SAYS = ("turn", "ready", "heated", "ash", "replace", "hot", "lower", "done", "own")
+SAYS = ("turn", "ready", "heated", "ash", "replace", "hot", "lower", "done", "last", "over", "own")
 MAX_STEPS = 12
 MAX_PLANS = 12
 MAX_PLAN_NAME = 40
@@ -26,6 +27,7 @@ MAX_COALS = 60
 MAX_MINUTES = 240
 MAX_HOURS = 12  # a session nobody ended
 SMOKE_HOURS = 4  # after the last step
+ROUND_HOURS = 1  # a device that has switched itself off waits for the next round
 MAX_LOG = 200
 
 
@@ -75,6 +77,17 @@ BUILTIN: tuple[dict[str, Any], ...] = (
         "loop": None,
         "steps": [_step(8, "hot", 310), _step(5, "lower", 285), _step(5, "done", 265)],
     },
+    {  # Auto of the Xkah Lite and Classic of the Xkah Pro: 8 minutes of preheat, 50 of smoking, a beep 3 before the end
+        "id": "xkah-auto",
+        "name": "",
+        "kind": "ehmd",
+        "start_temp": None,
+        "head_id": None,
+        "coals": "",
+        "layout": "",
+        "loop": 0,
+        "steps": [_step(8, "hot"), _step(47, "last"), _step(3, "over", wait=True)],
+    },
 )
 
 TEXTS: dict[str, dict[str, str]] = {
@@ -89,9 +102,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "lower_t": "Jetzt auf {t} Grad herunterdrehen",
         "done": "Das Anrauchen ist fertig",
         "done_t": "Das Anrauchen ist fertig, auf {t} Grad herunterdrehen",
+        "last": "Die Runde ist gleich vorbei",
+        "over": "Die Runde ist vorbei, neu starten oder einen neuen Pod einlegen",
         "own": "Der nächste Schritt ist dran",
         "test": "Das ist ein Test von Mixmaker",
         "do_done": "Erledigt",
+        "do_next": "Nächste Runde",
         "do_more": "5 Minuten mehr",
         "do_end": "Beenden",
     },
@@ -106,9 +122,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "lower_t": "Turn it down to {t} degrees now",
         "done": "The heat-up phase is done",
         "done_t": "The heat-up phase is done, turn it down to {t} degrees",
+        "last": "The round is almost over",
+        "over": "The round is over, start again or put in a new pod",
         "own": "The next step is due",
         "test": "This is a test from Mixmaker",
         "do_done": "Done",
+        "do_next": "Next round",
         "do_more": "5 more minutes",
         "do_end": "End",
     },
@@ -149,7 +168,7 @@ def clean_plan(raw: Any) -> dict[str, Any] | None:
                 "minutes": minutes,
                 "say": e["say"],
                 "temp": _whole(e.get("temp"), 50, 600) if heat else None,
-                "wait": bool(e.get("wait")) and not heat,
+                "wait": bool(e.get("wait")),
                 "text": " ".join(str(e.get("text") or "").split())[:MAX_TEXT],
             }
         )
@@ -164,7 +183,7 @@ def clean_plan(raw: Any) -> dict[str, Any] | None:
         "start_temp": _whole(raw.get("start_temp"), 50, 600) if heat else None,
         "head_id": head[:40] or None,
         **{k: "" if heat else " ".join(str(raw.get(k) or "").split())[:MAX_COALS] for k in ("coals", "layout")},
-        "loop": loop if loop is not None and loop < len(steps) and not heat else None,
+        "loop": loop if loop is not None and loop < len(steps) else None,
         "steps": steps,
     }
 
@@ -205,11 +224,18 @@ def _begin(session: dict[str, Any], start: float) -> None:
     )
 
 
+def round_over(session: Mapping[str, Any]) -> bool:
+    """The device has ended its programme and waits for another round."""
+    return session["state"] == "waiting" and session["plan"]["steps"][session["index"]]["say"] == "over"
+
+
 def limit(session: Mapping[str, Any]) -> float | None:
     """When a session that nobody ends is over."""
     if session["state"] == "paused":
         return None
     last = session["started"] + session["paused"] + MAX_HOURS * 3600
+    if round_over(session):
+        return min(last, session["since"] + ROUND_HOURS * 3600)
     return min(last, session["since"] + SMOKE_HOURS * 3600) if session["state"] == "smoking" else last
 
 
@@ -320,6 +346,32 @@ def helper_due(session: Mapping[str, Any], until: str) -> float | None:
     return None
 
 
+def _rounds(session: Mapping[str, Any], minutes: Callable[[float, float], float]) -> dict[str, Any]:
+    """The first preheat, and the smoking of all rounds; the time between two rounds is neither."""
+    steps, begin, heating = session["plan"]["steps"], session["started"], True
+    start, smoke = None, 0.0
+    for e in session["log"]:
+        say = steps[e["index"]]["say"]
+        if e["what"] in ("step", "skip") and say == "hot":
+            start = minutes(begin, e["at"]) if start is None else start
+            begin, heating = e["at"], False
+        elif say == "over" and begin is not None and e["what"] in ("step", "skip"):
+            smoke += 0.0 if heating else minutes(begin, e["at"])
+            begin, heating = (None, True) if e["what"] == "step" else (e["at"], True)
+        elif say == "over" and e["what"] == "done":
+            begin = e["at"]
+    if begin is not None:
+        rest = minutes(begin, session["ended"])
+        if not heating:
+            smoke += rest
+        elif start is None:
+            start = rest
+    return {
+        k: {"steps": [{"minutes": round(m), "deg": None}] if round(m or 0) >= 1 else []}
+        for k, m in (("start", start), ("smoke", smoke))
+    }
+
+
 def diary_of(session: Mapping[str, Any]) -> dict[str, Any]:
     """An ended session in the words of the diary: heat-up and smoking with their real times, without pauses."""
     plan, end = session["plan"], session["ended"]
@@ -341,6 +393,8 @@ def diary_of(session: Mapping[str, Any]) -> dict[str, Any]:
     def minutes(a: float, b: float) -> float:
         return (b - a - sum(max(0.0, min(b, y) - max(a, x)) for x, y in pauses)) / 60
 
+    if any(s["say"] == "over" for s in steps):
+        return {"device": "ehmd", **_rounds(session, minutes)}
     if plan["kind"] == "ehmd":
         phases: dict[str, list[list[Any]]] = {"start": [], "smoke": []}
         last = next((i for i, s in enumerate(steps) if s["say"] == "done"), len(steps) - 1)

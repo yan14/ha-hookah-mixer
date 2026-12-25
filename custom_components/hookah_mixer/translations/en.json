@@ -33,6 +33,8 @@
           "replace": "New coals",
           "hot": "e-HMD heated up",
           "lower": "Turn it down",
+          "last": "Almost over",
+          "over": "Round over",
           "done": "Heat-up phase done",
           "own": "Own step",
           "smoking": "Smoking"
@@ -175,7 +177,8 @@
       "options": {
         "coal-natural": "Natural coal",
         "coal-quick": "Quick-light coal",
-        "ehmd": "e-HMD"
+        "ehmd": "e-HMD",
+        "xkah-auto": "Xkah Auto / Classic"
       }
     },
     "session_mix": {

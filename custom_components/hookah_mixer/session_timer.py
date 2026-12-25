@@ -134,9 +134,11 @@ class SessionTimer:
             self.problems = {}
             return
         text = step_text(step, language(self.hass))
-        self.hass.async_create_task(self._async_tell(targets, text, session["id"], session["state"] == "waiting"))
+        self.hass.async_create_task(
+            self._async_tell(targets, text, session["id"], step["say"] if session["state"] == "waiting" else "")
+        )
 
-    async def _async_tell(self, targets: list[dict[str, Any]], text: str, sid: str, waiting: bool) -> None:
+    async def _async_tell(self, targets: list[dict[str, Any]], text: str, sid: str, waiting: str) -> None:
         self.problems = await async_tell(self.hass, targets, text, sid, waiting)
         for target, why in self.problems.items():
             _LOGGER.warning("The session timer could not reach %s: %s", target, why)

@@ -81,9 +81,9 @@ const PANEL = "/hookah-mixer";
 
 const TEXT = {
   de: { day: "Mix des Tages", last: "Letzter Mix", open: "In Mixmaker öffnen", none: "Noch kein Mix. Lege Tabake in dein Regal.", noneLast: "Noch nichts gemixt.", missing: "Mixmaker ist nicht eingerichtet, oder der Sensor ist abgeschaltet.", score: "Bewertung {n} von 10", show: "Anzeigen", entity: "Anderer Sensor (nur wenn nötig)", desc: "Der Mix des Tages, der letzte Mix oder der Timer deiner Sitzung",
-    timer: "Timer der Sitzung", idle: "Gerade läuft keine Sitzung.", start: "Sitzung starten", next: "Um {t} Uhr", paused: "Pausiert", waiting: "Wartet auf dich", smoking: "Alles erledigt, genieß deine Shisha", temp: "{t} Grad", pause: "Pause", resume: "Weiter", more: "5 Min. mehr", done: "Erledigt", end: "Beenden", sure: "Wirklich beenden?" },
+    timer: "Timer der Sitzung", idle: "Gerade läuft keine Sitzung.", start: "Sitzung starten", next: "Um {t} Uhr", paused: "Pausiert", waiting: "Wartet auf dich", smoking: "Alles erledigt, genieß deine Shisha", temp: "{t} Grad", pause: "Pause", resume: "Weiter", more: "5 Min. mehr", done: "Erledigt", round: "Nächste Runde", end: "Beenden", sure: "Wirklich beenden?" },
   en: { day: "Mix of the day", last: "Last mix", open: "Open in Mixmaker", none: "No mix yet. Put tobaccos on your shelf.", noneLast: "Nothing mixed yet.", missing: "Mixmaker is not set up, or the sensor is disabled.", score: "Match {n} out of 10", show: "Show", entity: "Another sensor (only if needed)", desc: "The mix of the day, the last mix or the timer of your session",
-    timer: "Session timer", idle: "No session is running.", start: "Start session", next: "At {t}", paused: "Paused", waiting: "Waiting for you", smoking: "All done, enjoy your hookah", temp: "{t} degrees", pause: "Pause", resume: "Go on", more: "5 min more", done: "Done", end: "End", sure: "Really end it?" },
+    timer: "Session timer", idle: "No session is running.", start: "Start session", next: "At {t}", paused: "Paused", waiting: "Waiting for you", smoking: "All done, enjoy your hookah", temp: "{t} degrees", pause: "Pause", resume: "Go on", more: "5 min more", done: "Done", round: "Next round", end: "End", sure: "Really end it?" },
 };
 const textFor = (hass) => TEXT[(hass?.locale?.language || hass?.language || "en").startsWith("de") ? "de" : "en"];
 const KEYS = { day: "mix_of_the_day", last: "last_mix", timer: "session_step" };
@@ -192,7 +192,7 @@ class MixmakerCard extends HTMLElement {
     const buttons = !hass.user?.is_admin ? [] : [
       ...(a.state === "running" ? [press(t.pause, "pause_session"), press(t.more, "extend_step", { minutes: 5 })] : []),
       ...(a.state === "paused" ? [press(t.resume, "resume_session", {}, true)] : []),
-      ...(a.state === "waiting" ? [press(t.done, "confirm_step", {}, true), press(t.more, "extend_step", { minutes: 5 })] : []), stop];
+      ...(a.state === "waiting" ? [press(step.state === "over" ? t.round : t.done, "confirm_step", {}, true), press(t.more, "extend_step", { minutes: 5 })] : []), stop];
     return el("div", { className: `run${alone ? " alone" : ""}` }, el("div", { className: "kind", textContent: t.timer }), left.textContent ? left : null,
       el("div", { className: "say", textContent: a.text || t.smoking }), info ? el("div", { className: "kind", textContent: info }) : null, buttons.length ? el("div", { className: "btns" }, ...buttons) : null);
   }

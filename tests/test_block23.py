@@ -88,7 +88,7 @@ def test_unusable_plans_and_sessions() -> None:
     plan = clean_plan({"id": "a", "kind": "coal", "loop": 4, "steps": [{**step, "minutes": 9999, "temp": 300}]})
     assert plan["loop"] is None and plan["steps"][0]["minutes"] == 240 and plan["steps"][0]["temp"] is None
     heat = clean_plan({"id": "a", "kind": "ehmd", "loop": 0, "steps": [{**step, "wait": True}]})
-    assert heat["loop"] is None and heat["steps"][0]["wait"] is False
+    assert heat["loop"] == 0 and heat["steps"][0]["wait"] is True  # as the Xkah needs it
     session = new_session("a", PLANS["ehmd"], {"ids": ["x", "y"]}, 5.0)
     assert clean_session(json.loads(json.dumps(session))) == session
     for odd in ({"index": 7}, {"state": "?"}, {"due": None}, {"state": "paused"}, {"plan": {}}, {"started": "x"}):
@@ -215,19 +215,21 @@ async def test_the_session_survives_a_restart(hass, hass_ws_client, ready, freez
 async def test_plans_can_be_changed(hass, hass_ws_client, ready) -> None:  # noqa: F811
     client = await hass_ws_client(hass)
     plans = (await call(client, "timer"))["result"]["plans"]
-    assert [p["id"] for p in plans] == ["coal-natural", "coal-quick", "ehmd"] and all(p["builtin"] for p in plans)
+    assert [p["id"] for p in plans] == ["coal-natural", "coal-quick", "ehmd", "xkah-auto"] and all(
+        p["builtin"] for p in plans
+    )
     changed = {**plans[2], "steps": [{**plans[2]["steps"][0], "minutes": 9}, *plans[2]["steps"][1:]]}
     plans = (await call(client, "timer_plan_save", plan=changed))["result"]["plans"]
     assert plans[2]["changed"] and plans[2]["steps"][0]["minutes"] == 9
     new = {**changed, "id": "", "name": "Meiner"}
     answer = (await call(client, "timer_plan_save", plan=new))["result"]
-    assert [p["name"] for p in answer["plans"]] == ["", "", "", "Meiner"]
+    assert [p["name"] for p in answer["plans"]] == ["", "", "", "", "Meiner"]
     await call(client, "timer_settings", default=answer["saved"])
     assert not (await call(client, "timer_plan_save", plan={**new, "name": ""}))["success"]
     assert not (await call(client, "timer_plan_save", plan={**new, "id": "nobody"}))["success"]
     await call(client, "timer_plan_delete", plan_id=answer["saved"])
     state = (await call(client, "timer_plan_delete", plan_id="ehmd"))["result"]
-    assert state["default"] == "" and len(state["plans"]) == 3 and state["plans"][2]["steps"][0]["minutes"] == 8
+    assert state["default"] == "" and len(state["plans"]) == 4 and state["plans"][2]["steps"][0]["minutes"] == 8
     assert not (await call(client, "timer_plan_delete", plan_id="ehmd"))["success"]
     assert not (await call(client, "timer_start", plan={"kind": "coal"}))["success"]
 
