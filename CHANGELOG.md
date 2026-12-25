@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.13.0 - 2026-12-25
+
+Block B25 "Rate your tobacco".
+
+- **Your impression of a tobacco (#91):** taste and tolerability from 1 to 5, how much heat it takes, and a note, on the shelf card and in the editor. All optional, with filters and sorting.
+- Mix and match, the suggestions, the mix of the day and the action prefer what you like. What you do not tolerate at all is never drawn by itself; you can still pick it, the mixer only says so.
+- **Different heat:** the mixer says when a tobacco that needs little heat meets one that needs much.
+- **Never suggest again (#92):** for exactly these tobaccos in any shares, or for a pair of them in every mix. In the mixer, under "Suggested lately" and after a bad rating. "More → Never suggest again" lists everything and takes it back. Saved mixes stay.
+- Impressions and blocked mixes stay in your Home Assistant: they are in the backup, but never in shared mixes, QR codes or lists.
+- Fixed: the brand filter on the shelf was blank when a tobacco has no brand.
+
 ## 1.12.0 - 2026-12-25
 
 Block B24 "Timer everywhere".
