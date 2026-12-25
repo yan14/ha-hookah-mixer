@@ -1,6 +1,7 @@
 // Sharing a mix, QR codes, reading a shared mix.
 import { esc } from "./common.js";
 import { MIX_CODE, qrMaker, qrPicture, qrReader, qrText } from "./qr-code.js";
+import { hasCamera } from "./scanner.js";
 
 export const SharePart = (Base) => class extends Base {
   async _exportList(what) {
@@ -115,36 +116,12 @@ export const SharePart = (Base) => class extends Base {
     } catch { this._scanned(""); } finally { URL.revokeObjectURL(url); }
   }
 
-  async _scanLive() {
+  _scanLive() {
     const s = this._s, t = this._t;
-    this._scanStop?.();
-    let stream = null, timer = 0;
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); } catch { s.sharing = null; s.shMsg = t.scanCam; this._render(); return; }
-    // outside the component: drawing the page anew must not stop the camera
-    const box = document.createElement("div"), video = document.createElement("video"), hint = document.createElement("p"), close = document.createElement("button");
-    box.style.cssText = "position:fixed;inset:0;z-index:1000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;font:500 17px Outfit,sans-serif";
-    video.style.cssText = "max-width:100%;max-height:70vh;border-radius:24px"; video.playsInline = true; video.muted = true; video.srcObject = stream;
-    hint.textContent = t.scanHint; hint.style.margin = "0";
-    close.textContent = t.cancel; close.style.cssText = "border:0;border-radius:999px;padding:14px 28px;font:inherit;background:#EBC06E;color:#2A1B3D";
-    box.setAttribute("role", "dialog"); box.setAttribute("aria-label", t.scanLive);
-    box.append(video, hint, close);
-    const key = (e) => { if (e.key === "Escape") this._scanStop?.(); };
-    this._scanStop = () => { clearTimeout(timer); document.removeEventListener("keydown", key); for (const x of stream.getTracks()) x.stop(); box.remove(); this._scanStop = null; };
-    close.addEventListener("click", () => this._scanStop?.());
-    document.addEventListener("keydown", key);
-    document.body.append(box);
-    close.focus();
-    try {
+    this._camera(t.scanLive, t.scanHint, async () => {
       const read = await qrReader(this._static);
-      await video.play();
-      const look = () => {
-        if (!this._scanStop) return;
-        const text = video.videoWidth ? qrText(read, video, video.videoWidth, video.videoHeight, [900]) : "";
-        if (text) { this._scanStop(); s.sharing = null; this._scanned(text); return; }
-        timer = setTimeout(look, 180);
-      };
-      look();
-    } catch { this._scanStop?.(); s.shMsg = t.scanCam; this._render(); }
+      return (video) => qrText(read, video, video.videoWidth, video.videoHeight, [900]);
+    }, (text) => { s.sharing = null; this._scanned(text); }, () => { s.sharing = null; s.shMsg = t.scanCam; this._render(); });
   }
 
   async _copy(text) {
@@ -194,7 +171,7 @@ export const SharePart = (Base) => class extends Base {
       <div class="row" style="margin-top:6px"><button class="btn" data-a="shRead"><ha-icon icon="mdi:text-search"></ha-icon>${esc(t.shRead)}</button>
         <button class="btn sec" data-a="shPick"><ha-icon icon="mdi:file-upload-outline"></ha-icon>${esc(t.shFile)}</button>
         <button class="btn sec" data-a="scanPick"><ha-icon icon="mdi:qrcode"></ha-icon>${esc(t.scanPick)}</button>
-        ${window.isSecureContext && navigator.mediaDevices?.getUserMedia ? `<button class="btn sec" data-a="scanLive"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(t.scanLive)}</button>` : ""}</div>
+        ${hasCamera() ? `<button class="btn sec" data-a="scanLive"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(t.scanLive)}</button>` : ""}</div>
       <input type="file" id="scanfile" accept="image/*" hidden>
       <input type="file" id="shfile" accept=".txt,.mixmaker,text/plain" hidden>
       ${s.shMsg && !s.sharing ? `<p class="${s.shMsg.startsWith(t.shDone) ? "okmsg" : "warn"}" id="shmsg" role="status"><span>${esc(s.shMsg)}</span>${s.shMsg.startsWith(t.shDone) && s.shKey ? `<button class="btn" data-a="openMix" data-k="${esc(s.shKey)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button>` : ""}</p>` : ""}${preview}</div>`;

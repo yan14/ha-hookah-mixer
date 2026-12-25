@@ -49,15 +49,19 @@ export const ShelfPart = (Base) => class extends Base {
   // ---- a bought tobacco goes on the own shelf ----
   async _putOnShelf(id) {
     const s = this._s;
-    s.addMsg = "";
-    if (await this._change("set_owned", { ids: [id], owned: true })) { s.addMsg = this._t.putDone.replace("{x}", this._label(id)); this._render(); }
+    s.addMsg = s.addErr = "";
+    if (await this._change("set_owned", { ids: [id], owned: true })) {
+      s.addMsg = this._t.putDone.replace("{x}", this._label(id));
+      if (this._isCode(s.f.add.q)) s.f.add.q = ""; // ready for the next pack
+      this._render();
+    }
   }
 
   _renderAdd() {
     const s = this._s, t = this._t, L = s.data.larder;
     const close = `<button class="btn sec back" data-a="putClose"><ha-icon icon="mdi:chevron-left"></ha-icon>${esc(t.tabShelf)}</button>`;
     if (L.status === "ok") return `${close}<div class="card"><h2>${esc(t.putBtn)}</h2><p>${esc(t.putLarder)}</p>
-      ${this._hass?.panels?.larder ? `<div class="row"><button class="btn" data-a="openLarder"><ha-icon icon="mdi:open-in-app"></ha-icon>${esc(t.putOpen)}</button></div>` : ""}</div>`;
+      ${this._hass?.panels?.larder ? `<div class="row"><button class="btn" data-a="openLarder" data-v="putaway"><ha-icon icon="mdi:barcode-scan"></ha-icon>${esc(t.putScan)}</button><button class="btn sec" data-a="openLarder" data-v="add"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.putHand)}</button></div>` : ""}</div>`;
     const pk = this._picker("add", s.data.tobaccos), q = s.f.add.q.trim();
     const create = (cls, label) => `<button class="btn ${cls}" data-a="new" data-v="shelf"><ha-icon icon="mdi:plus"></ha-icon>${esc(label)}</button>`;
     const rows = pk.items.map((x) => this._tobaccoRow(x, x.owned ? `<span class="muted"><ha-icon icon="mdi:check"></ha-icon> ${esc(t.putThere)}</span>` : `<button class="btn" data-a="putGo" data-id="${esc(x.id)}"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putGo)}</button>`)).join("");
@@ -66,6 +70,8 @@ export const ShelfPart = (Base) => class extends Base {
     const other = !pk.empty && q ? `<div class="row putother"><span class="muted">${esc(t.putMissing)}</span>${create("sec", t.putNew)}</div>` : "";
     return `${close}<div class="card"><h2>${esc(t.putTitle)}</h2><p class="muted">${esc(t.putHint)}</p>
       ${s.addMsg ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(s.addMsg)}</div>` : ""}
+      ${s.addErr ? `<div class="warn" role="alert">${esc(s.addErr)}</div>` : ""}
+      <div class="row" id="eanrow" style="margin-bottom:12px">${this._eanButtons("add")}</div>
       ${pk.controls}${none}${rows}${pk.more}${other}</div>`;
   }
 

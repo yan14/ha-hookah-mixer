@@ -60,11 +60,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.10:** **📷 Scanner** – Packung mit der Kamera scannen und ins Regal legen.
+>
 > **1.9:** **🔖 Barcodes** – Mixmaker erkennt eine Packung am Barcode und schlägt Sorte, Aromen und Größe vor.
 >
 > **1.8:** **🔒 Festhalten** – ein Tabak mit Schloss behält beim neuen Mischen seinen Anteil.
->
-> **1.7:** **💾 Sichere Mixe** – ein Vorschlag ändert nie einen Mix, den du gespeichert hast.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

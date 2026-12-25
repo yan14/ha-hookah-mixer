@@ -19,6 +19,7 @@
 ## Barcodes
 
 - **Recognise a pack by its barcode:** a pack in Larder with a name Mixmaker does not know, or a number typed into the search of "Put tobacco on the shelf", is looked up in your barcode list. Mixmaker suggests the kind with its flavours and pack size, you confirm once with "That is right". From then on the pack is always recognised.
+- **Scan:** "Scan barcode" under "Put tobacco on the shelf" and in the editor of a tobacco opens the camera: the scanner of the Home Assistant app, or the camera in the browser (needs HTTPS). In a browser "Take a photo" also works without HTTPS. Pictures are read on your device and sent nowhere. You can always search or type the number instead. With Larder, "Scan in Larder" opens putting away there right away.
 - **Your barcode list:** "More → Tobacco kinds → Barcodes" reads a list from a file, or takes over what Larder knows (Larder 7.31, before that only the packs in stock). A preview says what is new and what differs. A list creates no tobaccos and changes no stock. Mixmaker ships no list and downloads none.
 - **By hand:** the editor of a tobacco has a field for its barcodes. For a pack that is not recognised, "Assign it yourself" searches your tobaccos.
 - **Nothing is guessed:** a barcode that is on two tobaccos is only reported. A tobacco that is in stock under its own name is never moved by a barcode.

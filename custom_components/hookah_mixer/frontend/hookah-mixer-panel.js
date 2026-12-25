@@ -18,6 +18,7 @@ import { MixesPart } from "./panel/mixes.js";
 import { MorePart } from "./panel/more.js";
 import { PacksPart } from "./panel/packs.js";
 import { PickerPart } from "./panel/picker.js";
+import { ScannerPart } from "./panel/scanner.js";
 import { SharePart } from "./panel/share.js";
 import { ShelfPart } from "./panel/shelf.js";
 import { ShoppingPart } from "./panel/shopping.js";
@@ -26,7 +27,7 @@ import { StockPart } from "./panel/stock.js";
 import { TemplatesPart } from "./panel/templates.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -384,14 +385,16 @@ class HookahMixerPanel extends Parts {
       if (m && (this._pristine(m) || window.confirm(this._t.mxDelAsk.replace("{x}", this._mixName(m))))) this._change("mix_delete", { key: m.key }, () => this._reloadMixes());
     }
     else if (a === "expList") this._exportList(el.dataset.v);
-    else if (a === "put") { s.tab = "shelf"; s.adding = true; s.addMsg = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
+    else if (a === "put") { s.tab = "shelf"; s.adding = true; s.addMsg = s.addErr = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
     else if (a === "putGo") this._putOnShelf(id);
     else if (a === "putClose") { s.adding = false; this._render(); window.scrollTo(0, 0); }
-    else if (a === "openLarder") { history.pushState(null, "", "/larder"); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
+    else if (a === "openLarder") { history.pushState(null, "", `/larder${el.dataset.v ? `?scan=${el.dataset.v}` : ""}`); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
     else if (a === "qrMake") this._qrMake(el.dataset.v);
     else if (a === "qrShare" || a === "qrSave") this._qrOut(a === "qrShare");
     else if (a === "scanPick") this.shadowRoot.getElementById("scanfile")?.click();
     else if (a === "scanLive") this._scanLive();
+    else if (a === "eanScan") this._eanScan(el.dataset.v);
+    else if (a === "eanPhoto") { s.eanFor = el.dataset.v; this.shadowRoot.getElementById("eanfile")?.click(); }
     else if (/^(codes|bc)[A-Z]/.test(a) && this._codeAction(a, el)) { /* done there */ }
     else if (a === "impPick") { s.impMode = el.dataset.v; this.shadowRoot.getElementById("impfile")?.click(); }
     else if (a === "impCancel") { s.imp = null; this._render(); }
@@ -480,6 +483,7 @@ class HookahMixerPanel extends Parts {
     else if (t.id === "estrength") s.editing.strength = t.value;
     else if (t.id === "usel") this._change("set_source", { use_larder: t.checked });
     else if (t.id === "impfile") this._impLoad(t.files?.[0]);
+    else if (t.id === "eanfile") this._eanFile(t.files?.[0]);
     else if (t.id === "codesfile") this._codesFile(t.files?.[0]);
     else if (t.id === "shfile") this._shFile(t.files?.[0]);
     else if (t.id === "scanfile") this._scanFile(t.files?.[0]);

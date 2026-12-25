@@ -19,6 +19,7 @@
 ## Barcodes
 
 - **Packung per Barcode erkennen:** Liegt in Larder eine Packung mit einem Namen, den Mixmaker nicht kennt, oder tippst du die Nummer in die Suche bei „Tabak ins Regal legen“, schaut Mixmaker in deine Barcode-Liste. Es schlägt dir die Sorte mit Aromen und Packungsgröße vor, du bestätigst einmal mit „Stimmt“. Danach wird die Packung immer erkannt.
+- **Scannen:** „Barcode scannen“ bei „Tabak ins Regal legen“ und im Editor eines Tabaks öffnet die Kamera: den Scanner der Home-Assistant-App oder die Kamera im Browser (braucht HTTPS). Im Browser geht auch „Foto machen“, das funktioniert ohne HTTPS. Bilder werden auf deinem Gerät gelesen und nirgendwohin geschickt. Suchen oder die Zahl eintippen kannst du immer. Mit Larder öffnet „In Larder scannen“ dort gleich das Einräumen.
 - **Deine Barcode-Liste:** „Mehr → Tabaksorten → Barcodes“ liest eine Liste aus einer Datei oder übernimmt, was Larder kennt (ab Larder 7.31, davor nur die Packungen im Bestand). Eine Vorschau zeigt, was neu ist und was abweicht. Eine Liste legt keine Tabake an und ändert keinen Bestand. Mixmaker bringt keine Liste mit und lädt auch keine herunter.
 - **Von Hand:** Im Editor eines Tabaks gibt es ein Feld für seine Barcodes. Bei einer Packung, die nicht erkannt wird, sucht „Selbst zuordnen“ in deinen Tabaken.
 - **Es wird nicht geraten:** Ein Barcode, der bei zwei Tabaken steht, wird nur gemeldet. Ein Tabak, der unter eigenem Namen im Bestand ist, wird nie durch einen Barcode verschoben.

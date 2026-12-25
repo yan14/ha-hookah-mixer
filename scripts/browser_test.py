@@ -459,6 +459,91 @@ def barcode_on_the_own_shelf(d: Dashboard) -> None:
     assert d.el("#eeans").input_value() == "2000000001050" and d.el("#ename").input_value() == ""
 
 
+# draws a barcode: `a` = [code, pixels per stripe, noise, angle]
+DRAW_EAN = """
+  const draw = ([code, px, noise, angle]) => {
+    const L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+    const P = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+    const neg = (x) => [...x].map((b) => 1 - b).join(''), rev = (x) => [...x].reverse().join('');
+    const long = code.length === 13, all = long ? code.slice(1) : code, half = all.length / 2;
+    const bars = '101' + [...all.slice(0, half)].map((d, i) => (long && P[code[0]][i] === 'G' ? rev(neg(L[d])) : L[d])).join('')
+      + '01010' + [...all.slice(half)].map((d) => neg(L[d])).join('') + '101';
+    const c = document.createElement('canvas'); c.width = 900; c.height = 700;
+    const x = c.getContext('2d'); x.fillStyle = '#9a8f80'; x.fillRect(0, 0, 900, 700);
+    x.translate(450, 350); x.rotate(angle * Math.PI / 180);
+    const w = bars.length * px; x.fillStyle = '#eee'; x.fillRect(-w / 2 - 12 * px, -150, w + 24 * px, 300);
+    x.fillStyle = '#222'; [...bars].forEach((b, i) => { if (b === '1') x.fillRect(i * px - w / 2, -120, px, 240); });
+    const im = x.getImageData(0, 0, 900, 700); let r = 7;
+    for (let i = 0; i < im.data.length; i += 4) { r = (r * 16807) % 2147483647; const n = (r / 2147483647 - 0.5) * noise; for (let k = 0; k < 3; k++) im.data[i + k] += n; }
+    x.putImageData(im, 0, 0); x.resetTransform();
+    return c;
+  };
+"""
+
+
+def barcode_scanner(d: Dashboard) -> None:
+    """The reader finds barcodes in pictures; camera, photo and the app of Home Assistant lead to the tobacco."""
+    read = f"""(async () => {{ {DRAW_EAN}
+        const m = await import(e._static + '/panel/scanner.js'), c = draw(a);
+        return m.eanText(c.getContext('2d').getImageData(0, 0, 900, 700).data, 900, 700); }})()"""
+    for code in ("2000000001036", "4006381333931", "0036000291452", "9780201379624", "40170725"):
+        for px, noise, angle in ((5, 0, 0), (3, 40, 4), (2.4, 20, 0), (4, 30, 180), (4, 30, 90), (4, 30, -8)):
+            assert d.ask(read, [code, px, noise, angle]) == code, (code, px, noise, angle)
+    assert (
+        d.ask(
+            read.replace("draw(a)", "draw(a.concat(0)); c.getContext('2d').fillRect(0, 0, 900, 700)"),
+            ["40170725", 4, 0],
+        )
+        == ""
+    )
+    # with Larder the packs are put away there: its own scanner opens
+    d.tab("shelf")
+    d.ask(
+        "(() => { e._hass.panels = { ...e._hass.panels, larder: {} }; window.went = []; history.pushState = (x, y, url) => went.push(url); })()"
+    )
+    d.click("put")
+    d.click("openLarder", '[data-v="putaway"]')
+    assert "/larder?scan=putaway" in d.ask("went")
+    d.ask("e._change('set_source', { use_larder: false })")
+    d.until("e._s.data.larder.status !== 'ok'")
+    d.tab("shelf")
+    d.click("put")
+    # the camera shows a pack of the list
+    d.ask(f"""(() => {{ {DRAW_EAN}
+        delete globalThis.BarcodeDetector;
+        const c = draw(['2000000001036', 4, 20, 3]), x = c.getContext('2d');
+        setInterval(() => x.fillRect(0, 0, 1, 1), 40);
+        navigator.mediaDevices.getUserMedia = async () => c.captureStream(20); }})()""")
+    d.click("eanScan")
+    d.until("e.shadowRoot.getElementById('codehit')")
+    assert d.ask("!e._scanStop && !document.querySelector('video')")
+    d.click("bcPut")
+    d.until("e._s.data.tobaccos.some((x) => x.name === 'Sonnendeck' && x.owned) && !e._s.f.add.q")
+    # a photo of the same pack: it is there already
+    d.ask(f"""new Promise((ok) => {{ {DRAW_EAN}
+        draw(['2000000001036', 4, 20, 0]).toBlob((b) => ok(e._eanFile(b))); }})""")
+    d.until("e._s.f.add.q === '2000000001036'")
+    assert d.ask("e.shadowRoot.querySelectorAll('[data-a=putGo]').length") == 0
+    # the scanner of the app: something else first, then an unknown pack
+    d.ask("""(() => { const app = { sent: [], config: { hasBarCodeScanner: 1 }, addCommandHandler(f) { this._commandHandler = f; }, fireMessage(m) { this.sent.push(m.type); }, _commandHandler: () => true };
+        app.first = app._commandHandler; window.app = app; const auth = e._hass.auth || {}; auth.external = app; e._hass.auth = auth; e._render(); })()""")
+    d.click("eanScan")
+    d.ask("app._commandHandler({ command: 'bar_code/scan_result', payload: { rawValue: 'https://example.com' } })")
+    d.ask("app._commandHandler({ command: 'bar_code/scan_result', payload: { rawValue: '2000000001050' } })")
+    assert d.ask("[app.sent.join(), app._commandHandler === app.first]") == [
+        "bar_code/scan,bar_code/notify,bar_code/close",
+        True,
+    ]
+    d.until("e._s.codeFind['2000000001050']")
+    d.click("new")
+    d.click("eanScan")
+    d.ask("app._commandHandler({ command: 'bar_code/scan_result', payload: { rawValue: '40170725' } })")
+    assert d.el("#eeans").input_value() == "2000000001050, 40170725"
+    d.click("eanScan")
+    d.ask("app._commandHandler({ command: 'bar_code/aborted' })")
+    assert d.ask("app._commandHandler === app.first && !e._scanStop")
+
+
 def every_page(d: Dashboard) -> None:
     """Every page opens, fits the width of the screen and has no texts or numbers that are missing."""
     for name in ("mix", "mixes", "shelf", *PAGES):
@@ -517,6 +602,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     open_ones,
     barcodes,
     barcode_on_the_own_shelf,
+    barcode_scanner,
 )
 
 

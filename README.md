@@ -60,11 +60,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.10:** **📷 Scanner** – scan a pack with the camera and put it on the shelf.
+>
 > **1.9:** **🔖 Barcodes** – Mixmaker recognises a pack by its barcode and suggests kind, flavours and size.
 >
 > **1.8:** **🔒 Holding on** – a tobacco you lock keeps its share when you mix again.
->
-> **1.7:** **💾 Safe mixes** – a suggestion never changes a mix you saved.
 
 All versions: [changelog](CHANGELOG.md).
 

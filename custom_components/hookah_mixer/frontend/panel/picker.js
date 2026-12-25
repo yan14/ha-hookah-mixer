@@ -124,10 +124,12 @@ export const PickerPart = (Base) => class extends Base {
     return { controls, items: shown, more, empty: items.length === 0 };
   }
 
+  _clearFilters(ctx) { Object.assign(this._s.f[ctx], { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", limit: 60 }); }
+
   _pickAction(el) {
     const ctx = el.dataset.c, k = el.dataset.k, f = this._s.f[ctx];
     if (k === "open") f.open = !f.open;
-    else if (k === "reset") Object.assign(f, { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", limit: 60 });
+    else if (k === "reset") this._clearFilters(ctx);
     else if (k === "more") f.limit += 60;
     else if (k === "allBrands") f.allBrands = !f.allBrands;
     else if (k === "brand") { f.brand = el.dataset.v; f.limit = 60; }
