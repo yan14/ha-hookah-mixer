@@ -1,10 +1,10 @@
 /*
- * Mixmaker card: the mix of the day or the last mix on any dashboard.
+ * Mixmaker card: the mix of the day, the last mix or the timer of a session on any dashboard.
  *
  *   type: custom:mixmaker-card
- *   show: day        # or "last"
+ *   show: day        # or "last" or "timer"
  *
- * It reads the sensors of Mixmaker and changes nothing. The colours are the ones of the Mixmaker page
+ * It reads the sensors of Mixmaker; only the buttons of a running session do something. The colours are the ones of the Mixmaker page
  * (a test compares them).
  */
 const COLORS = {
@@ -80,14 +80,16 @@ const COLOR_OF = Object.fromEntries(Object.entries(COLORS).flatMap(([color, note
 const PANEL = "/hookah-mixer";
 
 const TEXT = {
-  de: { day: "Mix des Tages", last: "Letzter Mix", open: "In Mixmaker öffnen", none: "Noch kein Mix. Lege Tabake in dein Regal.", noneLast: "Noch nichts gemixt.", missing: "Mixmaker ist nicht eingerichtet, oder der Sensor ist abgeschaltet.", score: "Bewertung {n} von 10", show: "Anzeigen", entity: "Anderer Sensor (nur wenn nötig)", desc: "Der Mix des Tages oder der letzte Mix mit Tabaken und Gramm" },
-  en: { day: "Mix of the day", last: "Last mix", open: "Open in Mixmaker", none: "No mix yet. Put tobaccos on your shelf.", noneLast: "Nothing mixed yet.", missing: "Mixmaker is not set up, or the sensor is disabled.", score: "Match {n} out of 10", show: "Show", entity: "Another sensor (only if needed)", desc: "The mix of the day or the last mix with tobaccos and grams" },
+  de: { day: "Mix des Tages", last: "Letzter Mix", open: "In Mixmaker öffnen", none: "Noch kein Mix. Lege Tabake in dein Regal.", noneLast: "Noch nichts gemixt.", missing: "Mixmaker ist nicht eingerichtet, oder der Sensor ist abgeschaltet.", score: "Bewertung {n} von 10", show: "Anzeigen", entity: "Anderer Sensor (nur wenn nötig)", desc: "Der Mix des Tages, der letzte Mix oder der Timer deiner Sitzung",
+    timer: "Timer der Sitzung", idle: "Gerade läuft keine Sitzung.", start: "Sitzung starten", next: "Um {t} Uhr", paused: "Pausiert", waiting: "Wartet auf dich", smoking: "Alles erledigt, genieß deine Shisha", temp: "{t} Grad", pause: "Pause", resume: "Weiter", more: "5 Min. mehr", done: "Erledigt", end: "Beenden", sure: "Wirklich beenden?" },
+  en: { day: "Mix of the day", last: "Last mix", open: "Open in Mixmaker", none: "No mix yet. Put tobaccos on your shelf.", noneLast: "Nothing mixed yet.", missing: "Mixmaker is not set up, or the sensor is disabled.", score: "Match {n} out of 10", show: "Show", entity: "Another sensor (only if needed)", desc: "The mix of the day, the last mix or the timer of your session",
+    timer: "Session timer", idle: "No session is running.", start: "Start session", next: "At {t}", paused: "Paused", waiting: "Waiting for you", smoking: "All done, enjoy your hookah", temp: "{t} degrees", pause: "Pause", resume: "Go on", more: "5 min more", done: "Done", end: "End", sure: "Really end it?" },
 };
 const textFor = (hass) => TEXT[(hass?.locale?.language || hass?.language || "en").startsWith("de") ? "de" : "en"];
-const KEYS = { day: "mix_of_the_day", last: "last_mix" };
+const KEYS = { day: "mix_of_the_day", last: "last_mix", timer: "session_step" };
 
-function mixmakerSensor(hass, show) {
-  const found = Object.values(hass?.entities || {}).find((e) => e.platform === "hookah_mixer" && e.translation_key === KEYS[show]);
+function mixmakerSensor(hass, show, key = KEYS[show]) {
+  const found = Object.values(hass?.entities || {}).find((e) => e.platform === "hookah_mixer" && e.translation_key === key);
   return found?.entity_id || "";
 }
 
@@ -102,18 +104,22 @@ svg { flex:none; }
 ul { list-style:none; margin:14px 0 0; padding:0; } li { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:15px; }
 li i { flex:none; width:16px; height:16px; border-radius:50%; } li span { flex:1; min-width:0; overflow-wrap:anywhere; } li b { white-space:nowrap; font-weight:600; } li em { font-style:normal; font-weight:400; color:var(--secondary-text-color); margin-left:6px; }
 button { margin-top:auto; min-height:44px; border:0; border-radius:999px; padding:8px 20px; font:inherit; font-size:15px; font-weight:600; cursor:pointer; background:var(--primary-color); color:var(--text-primary-color, #fff); }
+.run { padding:0 0 14px; margin:0 0 14px; border-bottom:1px solid var(--divider-color); } .run.alone { padding:0; margin:0; border:0; } .run strong { display:block; font-size:44px; line-height:1.1; font-weight:300; font-variant-numeric:tabular-nums; } .run .say { margin:4px 0 2px; font-size:16px; font-weight:600; color:var(--primary-text-color); } .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .btns button { margin:0; background:var(--secondary-background-color); color:var(--primary-text-color); } .btns button.main { background:var(--primary-color); color:var(--text-primary-color, #fff); }
 .gap { flex:1; min-height:12px; } button:focus-visible { outline:3px solid var(--primary-text-color); outline-offset:2px; } p { margin:8px 0 14px; color:var(--secondary-text-color); }
 `;
 
 class MixmakerCard extends HTMLElement {
   setConfig(config) {
     const show = config?.show ?? "day";
-    if (!KEYS[show]) throw new Error('show must be "day" or "last"');
+    if (!KEYS[show]) throw new Error('show must be "day", "last" or "timer"');
     this._config = { ...config, show };
     this._state = undefined;
     this._draw();
   }
   set hass(hass) { this._hass = hass; this._draw(); }
+
+  connectedCallback() { this._draw(); }
+  disconnectedCallback() { clearInterval(this._tick); this._tick = null; }
 
   getCardSize() { return 4; }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
@@ -122,7 +128,7 @@ class MixmakerCard extends HTMLElement {
     const t = textFor(document.querySelector("home-assistant")?.hass);
     return {
       schema: [
-        { name: "show", required: true, selector: { select: { mode: "dropdown", options: [{ value: "day", label: t.day }, { value: "last", label: t.last }] } } },
+        { name: "show", required: true, selector: { select: { mode: "dropdown", options: [{ value: "day", label: t.day }, { value: "last", label: t.last }, { value: "timer", label: t.timer }] } } },
         { name: "entity", selector: { entity: { filter: [{ integration: "hookah_mixer", domain: "sensor" }] } } },
       ],
       computeLabel: (field) => t[field.name],
@@ -133,8 +139,9 @@ class MixmakerCard extends HTMLElement {
     const hass = this._hass, c = this._config;
     if (!hass || !c) return;
     const id = c.entity || mixmakerSensor(hass, c.show), state = hass.states[id], mark = `${id} ${textFor(hass) === TEXT.de} ${!!hass.user?.is_admin}`;
-    if (this._state === state && this._mark === mark && this.shadowRoot) return; // nothing new
-    this._state = state; this._mark = mark;
+    const step = hass.states[mixmakerSensor(hass, "timer")], due = hass.states[mixmakerSensor(hass, "", "session_end")], run = step && !["idle", "unknown", "unavailable"].includes(step.state);
+    if (this._step === step && this._due === due && this._state === state && this._mark === mark && this.shadowRoot) return; // nothing new
+    this._state = state; this._mark = mark; this._step = step; this._due = due;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const t = textFor(hass), root = this.shadowRoot, list = Array.isArray(state?.attributes.tobaccos) ? state.attributes.tobaccos : [];
     const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
@@ -142,6 +149,13 @@ class MixmakerCard extends HTMLElement {
     const lang = hass.locale?.language || "en", num = (v) => Number(v).toLocaleString(lang, { maximumFractionDigits: 1 });
     card.append(inner);
     root.replaceChildren(el("style", { textContent: CARD_CSS }), card);
+    clearInterval(this._tick); this._tick = null;
+    if (run) inner.append(this._running(el, t, step, due, c.show === "timer"));
+    if (c.show === "timer") {
+      if (!run) inner.append(el("div", { className: "kind", textContent: t.timer }), el("p", { textContent: step && step.state === "idle" ? t.idle : t.missing }));
+      if (!run && step && hass.user?.is_admin) inner.append(el("button", { type: "button", textContent: t.start, onclick: () => this._go(`${PANEL}?page=timer`) }));
+      return;
+    }
     if (!state || !list.length) {
       inner.append(el("div", { className: "kind", textContent: t[c.show] }), el("p", { textContent: !state || state.state === "unavailable" ? t.missing : c.show === "day" ? t.none : t.noneLast }));
       return;
@@ -164,6 +178,25 @@ class MixmakerCard extends HTMLElement {
     if (hass.user?.is_admin) inner.append(el("button", { type: "button", textContent: t.open, onclick: () => this._open(list) }));
   }
 
+  // the running session: what comes next, the time left and, for administrators, the buttons
+  _running(el, t, step, due, alone) {
+    const hass = this._hass, a = step.attributes, lang = hass.locale?.language || "en", end = due ? Date.parse(due.state) : NaN;
+    const clock = (sec) => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    const left = el("strong"), show = () => { left.textContent = clock((end - Date.now()) / 1000); };
+    if (a.state === "running" && Number.isFinite(end)) { show(); this._tick = setInterval(show, 1000); } else if (a.state === "paused") left.textContent = clock(a.seconds_left);
+    const what = a.state === "running" && Number.isFinite(end) ? t.next.replace("{t}", new Date(end).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })) : a.state === "smoking" ? "" : t[a.state] || "";
+    const info = [what, a.temperature ? t.temp.replace("{t}", a.temperature) : ""].filter(Boolean).join(" · ");
+    const press = (label, action, data, main) => el("button", { type: "button", className: main ? "main" : "", textContent: label, onclick: () => hass.callService("hookah_mixer", action, data || {}) });
+    const stop = el("button", { type: "button", textContent: t.end });
+    stop.onclick = () => { if (stop.textContent === t.sure) hass.callService("hookah_mixer", "end_session", {}); else { stop.textContent = t.sure; setTimeout(() => { stop.textContent = t.end; }, 4000); } };
+    const buttons = !hass.user?.is_admin ? [] : [
+      ...(a.state === "running" ? [press(t.pause, "pause_session"), press(t.more, "extend_step", { minutes: 5 })] : []),
+      ...(a.state === "paused" ? [press(t.resume, "resume_session", {}, true)] : []),
+      ...(a.state === "waiting" ? [press(t.done, "confirm_step", {}, true), press(t.more, "extend_step", { minutes: 5 })] : []), stop];
+    return el("div", { className: `run${alone ? " alone" : ""}` }, el("div", { className: "kind", textContent: t.timer }), left.textContent ? left : null,
+      el("div", { className: "say", textContent: a.text || t.smoking }), info ? el("div", { className: "kind", textContent: info }) : null, buttons.length ? el("div", { className: "btns" }, ...buttons) : null);
+  }
+
   _bowl(colors, shares) {
     const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), r = 22, u = 2 * Math.PI * r, sum = shares.reduce((a, b) => a + b, 0) || 1;
     for (const [k, v] of Object.entries({ width: 62, height: 62, viewBox: "0 0 62 62", "aria-hidden": "true" })) svg.setAttribute(k, v);
@@ -180,7 +213,10 @@ class MixmakerCard extends HTMLElement {
   _open(list) {
     const ids = list.map((x) => x.id), shares = list.map((x) => x.share);
     const query = ids.every((x) => /^[a-z0-9-]+$/.test(x)) ? `?mix=${ids.join(",")}${shares.every(Number.isFinite) ? `&shares=${shares.join(",")}` : ""}` : "";
-    history.pushState(null, "", PANEL + query);
+    this._go(PANEL + query);
+  }
+  _go(url) {
+    history.pushState(null, "", url);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
 }

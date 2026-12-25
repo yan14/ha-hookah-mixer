@@ -1,0 +1,70 @@
+blueprint:
+  name: "Mixmaker: do something at a step / Aktion bei einem Schritt"
+  description: >-
+    Runs your actions when the timer of a Mixmaker session reaches a step, for example a light, music or a message.
+
+
+    Führt deine Aktionen aus, wenn der Timer einer Mixmaker-Sitzung einen Schritt erreicht, zum Beispiel Licht,
+    Musik oder eine Nachricht.
+  domain: automation
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/session_step.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    moments:
+      name: "When / Wann"
+      description: "One or more moments. / Ein oder mehrere Zeitpunkte."
+      selector:
+        select:
+          multiple: true
+          options:
+            - { value: session_started, label: "Session started / Sitzung gestartet" }
+            - { value: turn, label: "Turn the coals / Kohlen wenden" }
+            - { value: ready, label: "Coals ready / Kohlen fertig" }
+            - { value: heated, label: "Bowl hot / Kopf heiß" }
+            - { value: ash, label: "Remove the ash / Abaschen" }
+            - { value: replace, label: "New coals / Neue Kohlen" }
+            - { value: hot, label: "e-HMD heated up / E-HMD aufgeheizt" }
+            - { value: lower, label: "Turn it down / Herunterdrehen" }
+            - { value: done, label: "Heat-up phase done / Anrauchen fertig" }
+            - { value: own, label: "Own step / Eigener Schritt" }
+            - { value: session_ended, label: "Session ended / Sitzung beendet" }
+    kinds:
+      name: "Kind of session / Art der Sitzung"
+      default: [coal, ehmd]
+      selector:
+        select:
+          multiple: true
+          options:
+            - { value: coal, label: "Coal / Kohle" }
+            - { value: ehmd, label: "e-HMD / E-HMD" }
+    do:
+      name: "Actions / Aktionen"
+      description: >-
+        You can use the variables text, step, temperature, plan and kind.
+        / Die Variablen text, step, temperature, plan und kind stehen bereit.
+      selector:
+        action:
+
+mode: queued
+
+triggers:
+  - trigger: event
+    event_type: hookah_mixer_session
+
+variables:
+  moments: !input moments
+  kinds: !input kinds
+  type: "{{ trigger.event.data.type }}"
+  step: "{{ trigger.event.data.step }}"
+  text: "{{ trigger.event.data.text }}"
+  temperature: "{{ trigger.event.data.temperature }}"
+  plan: "{{ trigger.event.data.plan }}"
+  kind: "{{ trigger.event.data.kind }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ kind in kinds and (type in moments or (type == 'step_due' and step in moments)) }}"
+
+actions: !input do

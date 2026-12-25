@@ -39,3 +39,50 @@ Under "Where shall I tell you?" choose one or more targets. Nothing is chosen at
 - **Speakers with text-to-speech:** any media player with a voice (`tts.`).
 
 "Test" sends a short message. A target that is missing or fails never stops the timer, the page shows what went wrong. For speakers there are quiet hours, phones still get the message then. The messages are in the language of Home Assistant and never name a mix or guests.
+
+## After the session
+
+A session of ten minutes or more is offered for the diary of its mix: with the real times of heating up and smoking, for an e-HMD with the degrees, for coals with what you entered in the plan. "Add it" saves it, "Leave it out" forgets it. Nothing is saved without your tap, and the mix counts as smoked once, also when you deduct the grams. A session without a mix asks which one it was. You can correct the entry in the diary of the mix.
+
+If a step took clearly longer or shorter than planned in at least three sessions, the plan suggests the better time. More time, skipping and being reminded later count for that.
+
+## On a dashboard
+
+The [card](home-assistant.md#card-for-your-dashboard) shows a running session with the time left, for administrators also with the buttons. With `show: timer` it shows only the timer.
+
+## In automations
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Fsession_step.yaml)
+
+The blueprint runs your actions at a step: a light, music or a message. It listens to the event `hookah_mixer_session`:
+
+| `type` | When |
+| --- | --- |
+| `session_started`, `session_ended` | at the start and at the end |
+| `step_started`, `step_due` | a step begins, or its time is up |
+| `step_done`, `skipped`, `extended`, `paused`, `resumed` | somebody pressed that button |
+| `smoking` | after the last step |
+
+With it come `kind` (`coal` or `ehmd`), `plan`, `step`, `number`, `text`, `temperature` and `state`, but never the mix. Steps are `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done` and `own`.
+
+Two sensors show the next step and when it is due. These actions control a session, for a button, an NFC tag or a script: `hookah_mixer.start_session` (with `plan` and `mix`, both optional), `pause_session`, `resume_session`, `skip_step`, `confirm_step`, `extend_step` and `end_session`.
+
+## By voice
+
+Create a script and make it available to your voice assistant:
+
+```yaml
+start_hookah:
+  alias: Start hookah
+  sequence:
+    - action: hookah_mixer.start_session
+      data:
+        plan: ehmd
+```
+
+- **Assist:** expose the script under "Settings → Voice assistants → Expose", then say "Run Start hookah".
+- **Alexa:** with Home Assistant Cloud or your own skill the script appears as a scene. Say "Alexa, turn on Start hookah", or put it into an Alexa routine with your own sentence.
+
+## A timer you already have
+
+If automations of yours already listen to a `timer` helper, choose it under "Let an existing timer run along", separately for coal and e-HMD. Mixmaker starts, pauses, cancels and finishes it, so `timer.finished` comes as before. "runs until" says for which step: with "Time for new coals" the helper is silent at all other steps. A helper chosen only for coal never runs in an e-HMD session. It goes one way only: what you do with the helper yourself does not change the session.

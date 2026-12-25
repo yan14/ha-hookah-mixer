@@ -593,6 +593,23 @@ def session_timer(d: Dashboard) -> None:
     d.click("tmEndAsk")
     d.click("tmDo", "[data-v=end]")
     d.until("!e._session() && e._s.tm.last")
+    assert d.ask("!e.shadowRoot.getElementById('tmoffer')")  # over after a moment: nothing to note
+    # a session that seems to have started an hour ago is offered for the diary, once
+    d.ask("""(() => { const ws = e._ws.bind(e); e._ws = async (type, extra) => {
+        const r = await ws(type, extra);
+        if (r?.last && !r.last.noted) r.last.started -= 3600;
+        return r; }; })()""")
+    d.click("tmPick", "[data-id=ehmd]")
+    d.click("tmStart")
+    d.until("e._session()")
+    count = d.ask("e._s.data.mixes.reduce((n, m) => n + m.diary.length, 0)")
+    d.ask("e._tmDo('timer_do', { what: 'end' })")
+    d.until("e.shadowRoot.getElementById('tmoffer')")
+    d.tab("shelf")
+    d.el(".tmbar").click()
+    d.el("#tmresult").fill("Rund")
+    d.click("tmNote", "[data-v=yes]")
+    d.until("e._s.tmNoted && e._s.data.mixes.reduce((n, m) => n + m.diary.length, 0) === a", count + 1)
     # coals wait for "Done"; the plan is saved under a new name
     d.click("tmPick", "[data-id=coal-quick]")
     d.click("tmEdit")
@@ -607,6 +624,43 @@ def session_timer(d: Dashboard) -> None:
     d.click("tmEndAsk")
     d.click("tmDo", "[data-v=end]")
     d.until("!e._session()")
+
+
+def dashboard_card(d: Dashboard) -> None:
+    """The card for dashboards follows a session: time left and buttons, for administrators only."""
+    d.ask("""(async () => {
+        customElements.define('home-assistant', class extends HTMLElement {});
+        customElements.define('ha-card', class extends HTMLElement {});
+        await import(e._static + '/mixmaker-card.js');
+        await customElements.whenDefined('mixmaker-card');
+        const entity = (k) => ({ platform: 'hookah_mixer', translation_key: k, entity_id: `sensor.${k}` });
+        window.called = [];
+        window.show = (state, attributes, admin = true) => {
+          window.card ||= document.body.appendChild(document.createElement('mixmaker-card'));
+          card.setConfig({ show: 'timer' });
+          card.hass = { language: 'en', user: { is_admin: admin }, callService: (...x) => called.push(x),
+            entities: { a: entity('session_step'), b: entity('session_end') },
+            states: { 'sensor.session_step': { state, attributes }, 'sensor.session_end': { state: new Date(Date.now() + 65000).toISOString() } } };
+          return card.shadowRoot.textContent;
+        };
+    })()""")
+    base = {"text": "Turn it down", "temperature": 310}
+    text = d.ask("show('lower', a)", {**base, "state": "running"})
+    assert "1:05" in text and "Turn it down" in text and "310 degrees" in text and "Pause" in text, text
+    d.until("!card.shadowRoot.textContent.includes('1:05')")  # it counts
+    d.ask("card.shadowRoot.querySelectorAll('button')[1].click()")
+    d.ask("[1, 2].forEach(() => card.shadowRoot.querySelectorAll('button')[2].click())")
+    assert d.ask("called") == [["hookah_mixer", "extend_step", {"minutes": 5}], ["hookah_mixer", "end_session", {}]]
+    assert "Done" in d.ask("show('ready', a)", {**base, "state": "waiting"})
+    assert "2:05" in d.ask("show('ready', a)", {**base, "state": "paused", "seconds_left": 125})
+    assert (
+        d.ask(
+            "show('ready', a, false) && card.shadowRoot.querySelectorAll('button').length", {**base, "state": "waiting"}
+        )
+        == 0
+    )
+    assert "No session" in d.ask("show('idle', {})")
+    d.ask("card.remove()")
 
 
 def every_page(d: Dashboard) -> None:
@@ -669,6 +723,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     barcode_on_the_own_shelf,
     barcode_scanner,
     session_timer,
+    dashboard_card,
 )
 
 

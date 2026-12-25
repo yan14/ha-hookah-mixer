@@ -62,6 +62,8 @@ def main(root: str, target: str) -> None:
         "set_timer",
         targets=[{"kind": "action", "id": "notify.mobile_app_demo"}],
         quiet={"from": "22:00", "to": "08:00"},
+        helpers={"coal": {"id": "timer.demo", "until": "replace"}},
+        times={"ehmd": {"0:hot": [10, 11.5]}},
     )
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")

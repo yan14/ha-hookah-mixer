@@ -19,6 +19,7 @@ from .engine.session import TEXTS
 
 PHONE = "notify.mobile_app_"
 TIMEOUT = 20
+PAGE = "/hookah-mixer?page=timer"
 _NO_TARGET = ("send_message", "notify")  # the action for the entities; "notify" is just the first of the others
 _SPEAKERS = ("alexa", "echo", "sonos", "google", "speak", "sprechen", "announce", "durchsage")
 
@@ -45,6 +46,7 @@ def choices(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
         ],
         "player": entities("media_player"),
         "tts": entities("tts"),
+        "timer": entities("timer"),
     }
 
 
@@ -81,6 +83,8 @@ async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: 
                 "tag": "mixmaker_timer",
                 "ttl": 0,
                 "priority": "high",
+                "url": PAGE,  # a tap opens the timer: iPhone, Android
+                "clickAction": PAGE,
                 "push": {"interruption-level": "time-sensitive"},
                 **({"actions": _buttons(language(hass), sid, waiting)} if sid else {}),
             }

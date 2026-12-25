@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import re
+from statistics import median
 from typing import Any
 import uuid
 
-from ..engine.session import BUILTIN, MAX_PLANS, clean_plan
+from ..engine.session import BUILTIN, KINDS, MAX_PLANS, SAYS, clean_plan
 
 MAX_TARGETS = 20
+MAX_TIMES = 5  # what a step really took, the last sessions
+MIN_TIMES = 3  # so many before a better time is suggested
 TARGET_KINDS = ("entity", "action", "tts")  # a notify entity, a notify action, a media player with a speech engine
 
 
@@ -39,6 +42,29 @@ def _clean_quiet(raw: Any) -> dict[str, str] | None:
     return {"from": times[0], "to": times[1]}
 
 
+def _clean_helpers(raw: Any) -> dict[str, dict[str, str]]:
+    """Per kind of session a ``timer.`` helper that runs along, and until which step."""
+    out = {}
+    for kind in KINDS:
+        e = raw.get(kind) if isinstance(raw, Mapping) else None
+        if isinstance(e, Mapping) and re.fullmatch(r"timer\.\w+", str(e.get("id") or "")):
+            until = str(e.get("until") or "")
+            out[kind] = {"id": str(e["id"]), "until": until if until in SAYS else "every"}
+    return out
+
+
+def _clean_times(raw: Any) -> dict[str, dict[str, list[float]]]:
+    out: dict[str, dict[str, list[float]]] = {}
+    for pid, steps in raw.items() if isinstance(raw, Mapping) else ():
+        found = {
+            str(key): [float(m) for m in minutes if isinstance(m, int | float) and 0 < m < 1000][-MAX_TIMES:]
+            for key, minutes in (steps.items() if isinstance(steps, Mapping) else ())
+            if isinstance(minutes, list)
+        }
+        out[str(pid)[:20]] = dict(list(found.items())[:20])
+    return dict(list(out.items())[: MAX_PLANS + len(BUILTIN)])
+
+
 class TimerStore:
     """Plans and targets; the running session is in ``session``."""
 
@@ -59,6 +85,8 @@ class TimerStore:
             "last": str(raw.get("last") or "")[:20],
             "targets": list(targets.values())[:MAX_TARGETS],
             "quiet": _clean_quiet(raw.get("quiet")),
+            "helpers": _clean_helpers(raw.get("helpers")),
+            "times": _clean_times(raw.get("times")),
         }
 
     def plans(self) -> list[dict[str, Any]]:
@@ -82,6 +110,11 @@ class TimerStore:
         plan = clean_plan({**raw, "id": pid or uuid.uuid4().hex[:8]})
         if plan is None or (not plan["name"] and plan["id"] not in builtin):
             raise ValueError("A plan needs a name and a step")
+        before = next((p for p in self.plans() if p["id"] == plan["id"]), None)
+        times = self.timer["times"].get(plan["id"], {})
+        if before is not None and times:  # a step that was changed is watched anew
+            same = {f"{i}:{s['say']}" for i, s in enumerate(plan["steps"]) if s in before["steps"][i : i + 1]}
+            self.timer["times"][plan["id"]] = {k: v for k, v in times.items() if k in same}
         rest = [p for p in self.timer["plans"] if p["id"] != plan["id"]]
         at = next((i for i, p in enumerate(self.timer["plans"]) if p["id"] == plan["id"]), len(rest))
         self.timer["plans"] = [*rest[:at], plan, *rest[at:]]
@@ -94,6 +127,7 @@ class TimerStore:
         if len(kept) == len(self.timer["plans"]):
             return False
         self.timer["plans"] = kept
+        self.timer["times"].pop(pid, None)
         left = {p["id"] for p in self.plans()}
         for key in ("default", "last"):
             if self.timer[key] not in left:
@@ -102,7 +136,7 @@ class TimerStore:
         return True
 
     def set_timer(self, **changes: Any) -> None:
-        """``default``, ``last``, ``targets`` or ``quiet``."""
+        """``default``, ``last``, ``targets``, ``quiet`` or ``helpers``."""
         self.timer = self._clean_timer({**self.timer, **changes})
         self._save(notify=False, shelf=False)
 
@@ -110,6 +144,40 @@ class TimerStore:
         """Remember the running session, or that it is over."""
         if ended:
             self.last_session, self.session = session, None
+            if session is not None:
+                self._note_times(session)
         else:
             self.session = session
         self._save(notify=False, shelf=False)
+
+    def _note_times(self, session: Mapping[str, Any]) -> None:
+        """Remember how long the steps really took, if they are the ones of the saved plan."""
+        plan = next((p for p in self.plans() if p["id"] == session["plan"]["id"]), None)
+        steps = session["plan"]["steps"]
+        if plan is None or [s["say"] for s in plan["steps"]] != [s["say"] for s in steps]:
+            return
+        times = self.timer["times"].setdefault(plan["id"], {})
+        for e in session["spent"]:
+            if e["index"] < len(steps) and e["minutes"] >= max(1, steps[e["index"]]["minutes"] / 4):  # not just tapped
+                key = f"{e['index']}:{steps[e['index']]['say']}"
+                times[key] = [*times.get(key, []), e["minutes"]][-MAX_TIMES:]
+
+    def better_times(self) -> list[dict[str, Any]]:
+        """Steps that took clearly longer or shorter than planned in most of the last sessions."""
+        out = []
+        for plan in self.plans():
+            for key, minutes in self.timer["times"].get(plan["id"], {}).items():
+                index, _, say = key.partition(":")
+                step = plan["steps"][int(index)] if index.isdigit() and int(index) < len(plan["steps"]) else None
+                if step is None or step["say"] != say or len(minutes) < MIN_TIMES:
+                    continue
+                usual = round(median(minutes))
+                if usual >= 1 and abs(usual - step["minutes"]) >= max(2, step["minutes"] * 0.15):
+                    out.append({"plan_id": plan["id"], "index": int(index), "minutes": usual})
+        return out
+
+    def close_last(self) -> None:
+        """The last session is in the diary, or the user does not want it there."""
+        if self.last_session is not None:
+            self.last_session["noted"] = True
+            self._save(notify=False, shelf=False)

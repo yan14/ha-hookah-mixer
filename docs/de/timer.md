@@ -39,3 +39,50 @@ Unter „Wo soll ich mich melden?“ wählst du ein oder mehrere Ziele. Am Anfan
 - **Lautsprecher mit Sprachausgabe:** jeder Mediaplayer mit einer Stimme (`tts.`).
 
 „Testen“ schickt eine kurze Meldung. Ein Ziel, das fehlt oder nicht antwortet, hält den Timer nie auf, die Seite zeigt, was los ist. Für Lautsprecher gibt es eine Ruhezeit, das Handy bekommt die Meldung trotzdem. Die Meldungen sind in der Sprache von Home Assistant und nennen nie einen Mix oder Gäste.
+
+## Nach der Sitzung
+
+Eine Sitzung ab zehn Minuten bietet Mixmaker für das Tagebuch ihres Mixes an: mit den echten Zeiten für Anrauchen und Rauchen, beim E-HMD mit den Grad, bei Kohle mit dem, was im Plan steht. „Eintragen“ speichert sie, „Nicht eintragen“ vergisst sie. Ohne deinen Tipp wird nichts gespeichert, und der Mix zählt nur einmal als geraucht, auch wenn du die Gramm abbuchst. Eine Sitzung ohne Mix fragt, welcher es war. Korrigieren kannst du den Eintrag im Tagebuch des Mixes.
+
+Hat ein Schritt in mindestens drei Sitzungen deutlich länger oder kürzer gedauert als geplant, schlägt der Plan die bessere Zeit vor. Dafür zählen mehr Minuten, Überspringen und spätere Erinnerungen.
+
+## Auf dem Dashboard
+
+Die [Karte](home-assistant.md#karte-für-dein-dashboard) zeigt eine laufende Sitzung mit der Restzeit, für Administratoren auch mit den Knöpfen. Mit `show: timer` zeigt sie nur den Timer.
+
+## In Automationen
+
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Fsession_step.yaml)
+
+Der Blueprint führt deine Aktionen bei einem Schritt aus: Licht, Musik oder eine Nachricht. Er hört auf das Ereignis `hookah_mixer_session`:
+
+| `type` | Wann |
+| --- | --- |
+| `session_started`, `session_ended` | am Anfang und am Ende |
+| `step_started`, `step_due` | ein Schritt beginnt, oder seine Zeit ist um |
+| `step_done`, `skipped`, `extended`, `paused`, `resumed` | jemand hat diesen Knopf gedrückt |
+| `smoking` | nach dem letzten Schritt |
+
+Dazu kommen `kind` (`coal` oder `ehmd`), `plan`, `step`, `number`, `text`, `temperature` und `state`, aber nie der Mix. Schritte sind `turn`, `ready`, `heated`, `ash`, `replace`, `hot`, `lower`, `done` und `own`.
+
+Zwei Sensoren zeigen den nächsten Schritt und wann er dran ist. Diese Aktionen steuern eine Sitzung, zum Beispiel mit Taster, NFC-Tag oder Skript: `hookah_mixer.start_session` (mit `plan` und `mix`, beides freiwillig), `pause_session`, `resume_session`, `skip_step`, `confirm_step`, `extend_step` und `end_session`.
+
+## Per Sprache
+
+Lege ein Skript an und gib es für deinen Sprachassistenten frei:
+
+```yaml
+start_hookah:
+  alias: Shisha starten
+  sequence:
+    - action: hookah_mixer.start_session
+      data:
+        plan: ehmd
+```
+
+- **Assist:** Gib das Skript unter „Einstellungen → Sprachassistenten → Verfügbar machen“ frei und lass es dann mit seinem Namen ausführen.
+- **Alexa:** Mit Home Assistant Cloud oder deinem eigenen Skill erscheint das Skript als Szene. Sag „Alexa, schalte Shisha starten ein“ oder nimm es in eine Alexa-Routine mit deinem eigenen Satz.
+
+## Ein Timer, den du schon hast
+
+Hören Automationen von dir schon auf einen `timer`-Helfer, wähle ihn unter „Vorhandenen Timer mitlaufen lassen“, getrennt für Kohle und E-HMD. Mixmaker startet, pausiert, bricht ab und beendet ihn, `timer.finished` kommt also wie bisher. „läuft bis“ sagt, für welchen Schritt: Mit „Zeit für neue Kohlen“ schweigt der Helfer bei allen anderen Schritten. Ein Helfer, der nur bei Kohle gewählt ist, läuft in einer E-HMD-Sitzung nie. Es geht nur in eine Richtung: Was du selbst mit dem Helfer machst, ändert die Sitzung nicht.

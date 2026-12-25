@@ -216,6 +216,16 @@ TEXTS += (ROOT / "custom_components/hookah_mixer/engine/session.py").read_text("
 NOT_FROM_THE_DASHBOARD = {
     "Mixmaker – Hookah Mixer",
     "the best hit",
+    # Home Assistant and voice assistants
+    "Settings",
+    "Voice assistants",
+    "Expose",
+    "Run Start hookah",
+    "Alexa, turn on Start hookah",
+    "Einstellungen",
+    "Sprachassistenten",
+    "Verfügbar machen",
+    "Alexa, schalte Shisha starten ein",
     "bester Treffer",
     "Overview",
     "Übersicht",

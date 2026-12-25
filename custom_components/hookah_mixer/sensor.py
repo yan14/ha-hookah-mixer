@@ -1,18 +1,24 @@
-"""Sensors: the last mix, the mix of the day and the tobaccos that are almost empty."""
+"""Sensors: the last mix, the mix of the day, the tobaccos that are almost empty and the session."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_TIMER
 from .coordinator import MixmakerCoordinator
+from .engine.session import SAYS, step_text, temperature
+from .session_notify import language
+from .store import HookahStore
 
 
 async def async_setup_entry(
@@ -25,8 +31,13 @@ async def async_setup_entry(
             MixSensor(coordinator, "last_mix"),
             MixSensor(coordinator, "mix_of_the_day"),
             AlmostEmptySensor(coordinator, "almost_empty"),
+            SessionStepSensor(coordinator.store, "session_step"),
+            SessionEndSensor(coordinator.store, "session_end"),
         ]
     )
+
+
+_DEVICE = DeviceInfo(identifiers={(DOMAIN, DOMAIN)}, name="Mixmaker", entry_type=DeviceEntryType.SERVICE)
 
 
 class _Base(CoordinatorEntity[MixmakerCoordinator], SensorEntity):
@@ -37,9 +48,7 @@ class _Base(CoordinatorEntity[MixmakerCoordinator], SensorEntity):
         self._key = key
         self._attr_translation_key = key
         self._attr_unique_id = f"{DOMAIN}_{key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, DOMAIN)}, name="Mixmaker", entry_type=DeviceEntryType.SERVICE
-        )
+        self._attr_device_info = _DEVICE
 
     @property
     def _value(self) -> Any:
@@ -88,3 +97,65 @@ class AlmostEmptySensor(_Base):
         if self._value is None:
             return None
         return {"tobaccos": self._value, "below_g": self.coordinator.data["low_g"]}
+
+
+class _SessionBase(SensorEntity):
+    """Follows the timers of a session."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(self, store: HookahStore, key: str) -> None:
+        self._store = store
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{DOMAIN}_{key}"
+        self._attr_device_info = _DEVICE
+
+    async def async_added_to_hass(self) -> None:
+        """Write the state whenever the session moved on."""
+        self.async_on_remove(async_dispatcher_connect(self.hass, SIGNAL_TIMER, self.async_write_ha_state))
+
+
+class SessionStepSensor(_SessionBase):
+    """The step the session is counting towards (or waits at), ``smoking`` after the last one, else ``idle``."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["idle", *SAYS, "smoking"]
+
+    @property
+    def native_value(self) -> str:
+        """The code of the step; its text in the language of Home Assistant is an attribute."""
+        if (x := self._store.session) is None:
+            return "idle"
+        return "smoking" if x["state"] == "smoking" else x["plan"]["steps"][x["index"]]["say"]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """What else a dashboard or an automation needs."""
+        if (x := self._store.session) is None:
+            return None
+        plan, step = x["plan"], None if x["state"] == "smoking" else x["plan"]["steps"][x["index"]]
+        return {
+            "text": step_text(step, language(self.hass)) if step else None,
+            "state": x["state"],
+            "kind": plan["kind"],
+            "plan": plan["name"] or plan["id"],
+            "step": x["index"] + 1 if step else None,
+            "steps": len(plan["steps"]),
+            "temperature": temperature(x),
+            "next_temperature": step["temp"] if step else None,
+            "seconds_left": round(x["left"]) if x["state"] == "paused" else None,
+            "started": dt_util.utc_from_timestamp(x["started"]).isoformat(),
+        }
+
+
+class SessionEndSensor(_SessionBase):
+    """When the running step ends."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Nothing while the session is paused, waits or has no more steps."""
+        x = self._store.session
+        return dt_util.utc_from_timestamp(x["due"]) if x and x["state"] == "running" else None

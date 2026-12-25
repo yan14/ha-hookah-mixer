@@ -9,6 +9,16 @@
       },
       "almost_empty": {
         "default": "mdi:package-variant"
+      },
+      "session_step": {
+        "default": "mdi:timer-outline",
+        "state": {
+          "idle": "mdi:timer-off-outline",
+          "smoking": "mdi:smoke"
+        }
+      },
+      "session_end": {
+        "default": "mdi:clock-end"
       }
     }
   },
@@ -18,6 +28,27 @@
     },
     "save_mix": {
       "service": "mdi:content-save-outline"
+    },
+    "start_session": {
+      "service": "mdi:play"
+    },
+    "pause_session": {
+      "service": "mdi:pause"
+    },
+    "resume_session": {
+      "service": "mdi:play-pause"
+    },
+    "skip_step": {
+      "service": "mdi:skip-next"
+    },
+    "confirm_step": {
+      "service": "mdi:check"
+    },
+    "extend_step": {
+      "service": "mdi:timer-plus-outline"
+    },
+    "end_session": {
+      "service": "mdi:stop"
     }
   }
 }

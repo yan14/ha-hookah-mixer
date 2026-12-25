@@ -9,12 +9,15 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN, SIGNAL_TIMER
-from ..engine.session import SAYS, TEXTS, clean_plan
+from ..engine.session import KINDS, SAYS, TEXTS, clean_plan, diary_of
 from ..session_notify import async_tell, choices, language
+from ..store.common import DIARY_DEVICES, DIARY_HEADS, mix_key
 from .common import MAX_SELECTION, _pick, _store
 
+LATE = 12 * 3600  # seconds: a session noted later belongs to the day it started
 _TARGET = {
     vol.Required("kind"): str,
     vol.Required("id"): str,
@@ -29,8 +32,9 @@ def _all(hass: HomeAssistant) -> dict[str, Any]:
     return {
         **store.clock.as_json(),
         "plans": store.plans(),
-        **{k: store.timer[k] for k in ("default", "targets", "quiet")},
+        **{k: store.timer[k] for k in ("default", "targets", "quiet", "helpers")},
         "last_plan": store.timer["last"],
+        "better": store.better_times(),
         "says": list(SAYS),
         "texts": TEXTS,
     }
@@ -131,6 +135,7 @@ def ws_timer_plan_delete(hass: HomeAssistant, connection: websocket_api.ActiveCo
         vol.Optional("default"): str,
         vol.Optional("targets"): vol.All([_TARGET], vol.Length(max=20)),
         vol.Optional("quiet"): vol.Any(None, {vol.Required("from"): str, vol.Required("to"): str}),
+        vol.Optional("helpers"): {vol.In(KINDS): {vol.Required("id"): str, vol.Optional("until"): str}},
     }
 )
 @websocket_api.require_admin
@@ -138,6 +143,8 @@ def ws_timer_plan_delete(hass: HomeAssistant, connection: websocket_api.ActiveCo
 def ws_timer_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """The plan that is chosen first, where to say it, and quiet hours for speakers."""
     _store(hass).set_timer(**{k: msg[k] for k in ("default", "targets", "quiet") if k in msg})
+    if "helpers" in msg:
+        _store(hass).clock.set_helpers(msg["helpers"])
     connection.send_result(msg["id"], _all(hass))
 
 
@@ -160,3 +167,49 @@ async def ws_timer_test(hass: HomeAssistant, connection: websocket_api.ActiveCon
         return
     problems = await async_tell(hass, targets, TEXTS[language(hass)]["test"])
     connection.send_result(msg["id"], {"problem": problems.get(msg["target_id"], "")})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/timer_diary",
+        vol.Required("session_id"): str,
+        vol.Optional("save", default=True): bool,
+        vol.Optional("key", default=""): str,
+        vol.Optional("device", default=""): vol.In(["", *DIARY_DEVICES]),
+        vol.Optional("head", default=""): vol.In(["", *DIARY_HEADS]),
+        vol.Optional("head_desc", default=""): vol.All(str, vol.Length(max=80)),
+        vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_timer_diary(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put the last session into the diary of its mix (``key``: another saved mix), or leave it out for good."""
+    store = _store(hass)
+    last = store.last_session
+    if last is None or last["id"] != msg["session_id"] or last.get("noted"):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown session")
+        return
+    key = ""
+    if msg["save"]:
+        mix = last["mix"]
+        key = msg["key"] or (mix and (mix["key"] if mix.get("key") in store.mixes else mix_key(mix["ids"]))) or ""
+        if key not in store.mixes and (msg["key"] or not mix or _pick(store, mix["ids"]) is None):
+            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
+            return
+        if key not in store.mixes:
+            store.save_mix(mix["ids"], shares=mix.get("shares"))
+        found = diary_of(last)
+        started = dt_util.as_local(dt_util.utc_from_timestamp(last["started"])).date()
+        old = dt_util.utcnow().timestamp() - last["ended"] > LATE
+        setup = {"device": found["device"] or msg["device"], "head": msg["head"], "head_desc": msg["head_desc"]}
+        store.add_diary(
+            key,
+            setup=setup,
+            start=found["start"],
+            smoke=found["smoke"],
+            result=msg["result"],
+            day=started if old else None,
+        )
+    store.close_last()
+    connection.send_result(msg["id"], {**_all(hass), "key": key})

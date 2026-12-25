@@ -21,6 +21,25 @@
       "almost_empty": {
         "name": "Tobaccos almost empty",
         "unit_of_measurement": "tobaccos"
+      },
+      "session_step": {
+        "name": "Timer: next step",
+        "state": {
+          "idle": "No session",
+          "turn": "Turn the coals",
+          "ready": "Coals ready",
+          "heated": "Bowl hot",
+          "ash": "Remove the ash",
+          "replace": "New coals",
+          "hot": "e-HMD heated up",
+          "lower": "Turn it down",
+          "done": "Heat-up phase done",
+          "own": "Own step",
+          "smoking": "Smoking"
+        }
+      },
+      "session_end": {
+        "name": "Timer: next step at"
       }
     }
   },
@@ -96,6 +115,50 @@
           "description": "Mark as a favourite."
         }
       }
+    },
+    "start_session": {
+      "name": "Start a session",
+      "description": "Starts the timers of a session. Only one can run at a time.",
+      "fields": {
+        "plan": {
+          "name": "Plan",
+          "description": "Which plan, also an own one by its name. Without it the one the timer page shows first."
+        },
+        "mix": {
+          "name": "Mix",
+          "description": "The name of a saved mix, the last mix or the mix of the day. Without it the session belongs to no mix."
+        }
+      }
+    },
+    "pause_session": {
+      "name": "Pause the session",
+      "description": "Stops the clock of the running step."
+    },
+    "resume_session": {
+      "name": "Resume the session",
+      "description": "Goes on after a pause."
+    },
+    "skip_step": {
+      "name": "Skip the step",
+      "description": "Goes on with the next step now."
+    },
+    "confirm_step": {
+      "name": "Confirm the step",
+      "description": "Says \"Done\" to a step that waits for it."
+    },
+    "extend_step": {
+      "name": "More time for the step",
+      "description": "The running step ends later, and so do all after it. A step that waits reminds again.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "How many minutes more, or fewer with a minus."
+        }
+      }
+    },
+    "end_session": {
+      "name": "End the session",
+      "description": "Stops all timers of the session."
     }
   },
   "selector": {
@@ -106,6 +169,19 @@
         "dessert": "Dessert",
         "long_drink": "Long drink",
         "berry_bowl": "Berry bowl"
+      }
+    },
+    "plan": {
+      "options": {
+        "coal-natural": "Natural coal",
+        "coal-quick": "Quick-light coal",
+        "ehmd": "e-HMD"
+      }
+    },
+    "session_mix": {
+      "options": {
+        "last": "Last mix",
+        "day": "Mix of the day"
       }
     }
   },
@@ -130,6 +206,21 @@
     },
     "unknown_flavour": {
       "message": "The flavour \"{flavour}\" is not known."
+    },
+    "unknown_plan": {
+      "message": "There is no plan \"{plan}\"."
+    },
+    "unknown_mix": {
+      "message": "There is no mix \"{mix}\"."
+    },
+    "session_running": {
+      "message": "A session is already running."
+    },
+    "no_session": {
+      "message": "No session is running."
+    },
+    "not_now": {
+      "message": "This does not fit to the running session right now."
     }
   }
 }

@@ -65,6 +65,9 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert [(p["name"], p["steps"][0]["minutes"]) for p in store.timer["plans"]] == [("Plan", 7)]
         assert store.timer["targets"][0]["id"] == "notify.mobile_app_demo"
         assert store.timer["quiet"] == {"from": "22:00", "to": "08:00"}
+    if version >= (1, 12):
+        assert store.timer["helpers"] == {"coal": {"id": "timer.demo", "until": "replace"}}
+        assert store.timer["times"] == {"ehmd": {"0:hot": [10.0, 11.5]}}
 
 
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)

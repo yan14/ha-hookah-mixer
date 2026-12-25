@@ -17,10 +17,10 @@ Bearbeite ein eigenes Dashboard (die Startseite „Übersicht“ nimmt keine Kar
 
 ```yaml
 type: custom:mixmaker-card
-show: day # oder last
+show: day # oder last oder timer
 ```
 
-Die Karte sehen alle, die das Dashboard sehen dürfen; den Knopf gibt es nur für Administratoren.
+Die Karte sehen alle, die das Dashboard sehen dürfen; die Knöpfe gibt es nur für Administratoren. Während einer [Sitzung](timer.md) zeigt die Karte auch ihren nächsten Schritt und die Restzeit.
 
 ## Sensoren und Aktionen
 
@@ -28,9 +28,11 @@ Die Karte sehen alle, die das Dashboard sehen dürfen; den Knopf gibt es nur fü
 | --- | --- |
 | Letzter Mix | den zuletzt gerauchten oder mit einer Aktion gespeicherten Mix mit Anteilen und Gramm |
 | Mix des Tages | einen täglichen Vorschlag aus deinem Regal |
+| Timer: nächster Schritt | worauf die laufende [Sitzung](timer.md) zuläuft, mit Text und Temperatur |
+| Timer: nächster Schritt um | wann dieser Schritt dran ist |
 | Tabake fast leer | wie viele unter deiner Schwelle liegen und welche (nur mit Larder) |
 
-`hookah_mixer.generate_mix` stellt einen Mix zusammen (auf Wunsch um einen Tabak herum, mit Vorlage, mit oder ohne bestimmte Aromen, zum Aufbrauchen und gespeichert), `hookah_mixer.save_mix` speichert einen.
+`hookah_mixer.generate_mix` stellt einen Mix zusammen (auf Wunsch um einen Tabak herum, mit Vorlage, mit oder ohne bestimmte Aromen, zum Aufbrauchen und gespeichert), `hookah_mixer.save_mix` speichert einen. Die Aktionen für den Timer stehen [dort](timer.md#in-automationen).
 
 ### Der Mix des Tages aufs Handy
 

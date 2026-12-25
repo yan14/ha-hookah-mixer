@@ -22,6 +22,7 @@ MAX_STEPS = 12
 MAX_PLANS = 12
 MAX_PLAN_NAME = 40
 MAX_TEXT = 120
+MAX_COALS = 60
 MAX_MINUTES = 240
 MAX_HOURS = 12  # a session nobody ended
 SMOKE_HOURS = 4  # after the last step
@@ -40,6 +41,8 @@ BUILTIN: tuple[dict[str, Any], ...] = (
         "kind": "coal",
         "start_temp": None,
         "head_id": None,
+        "coals": "",
+        "layout": "",
         "loop": 3,
         "steps": [
             _step(5, "turn"),
@@ -56,6 +59,8 @@ BUILTIN: tuple[dict[str, Any], ...] = (
         "kind": "coal",
         "start_temp": None,
         "head_id": None,
+        "coals": "",
+        "layout": "",
         "loop": 2,
         "steps": [_step(3, "ready", wait=True), _step(5, "heated"), _step(10, "ash"), _step(15, "replace", wait=True)],
     },
@@ -65,6 +70,8 @@ BUILTIN: tuple[dict[str, Any], ...] = (
         "kind": "ehmd",
         "start_temp": 310,
         "head_id": None,
+        "coals": "",
+        "layout": "",
         "loop": None,
         "steps": [_step(8, "hot", 310), _step(5, "lower", 285), _step(5, "done", 265)],
     },
@@ -156,6 +163,7 @@ def clean_plan(raw: Any) -> dict[str, Any] | None:
         "kind": raw["kind"],
         "start_temp": _whole(raw.get("start_temp"), 50, 600) if heat else None,
         "head_id": head[:40] or None,
+        **{k: "" if heat else " ".join(str(raw.get(k) or "").split())[:MAX_COALS] for k in ("coals", "layout")},
         "loop": loop if loop is not None and loop < len(steps) and not heat else None,
         "steps": steps,
     }
@@ -170,7 +178,8 @@ def new_session(sid: str, plan: Mapping[str, Any], mix: dict[str, Any] | None, n
         "mix": mix,
         "started": now,
         "index": 0,
-        "since": now,  # when the running step began
+        "since": now,  # when the present state began
+        "began": now,  # when the running step began; stays while it is put off
         "due": now + plan["steps"][0]["minutes"] * 60,
         "state": "running",  # running, waiting (for "Done"), paused, smoking (after the last step), ended
         "left": None,  # seconds, while paused
@@ -178,6 +187,7 @@ def new_session(sid: str, plan: Mapping[str, Any], mix: dict[str, Any] | None, n
         "stopped": None,  # when the pause began
         "ended": None,
         "log": [],
+        "spent": [],  # how long each step really took: index, began, minutes
     }
 
 
@@ -187,10 +197,12 @@ def _begin(session: dict[str, Any], start: float) -> None:
     index = session["index"] + 1
     if index >= len(plan["steps"]):
         if plan["loop"] is None:
-            session.update(state="smoking", due=None, since=start)
+            session.update(state="smoking", due=None, since=start, began=start)
             return
         index = plan["loop"]
-    session.update(state="running", index=index, since=start, due=start + plan["steps"][index]["minutes"] * 60)
+    session.update(
+        state="running", index=index, since=start, began=start, due=start + plan["steps"][index]["minutes"] * 60
+    )
 
 
 def limit(session: Mapping[str, Any]) -> float | None:
@@ -219,6 +231,7 @@ def advance(session: dict[str, Any], now: float) -> list[dict[str, Any]]:
         step = session["plan"]["steps"][session["index"]]
         reached.append({**step, "index": session["index"], "at": due})
         _note(session, "step", due)
+        _spent(session, due)
         if step["wait"]:
             session.update(state="waiting", since=due, due=None)
         else:
@@ -228,6 +241,13 @@ def advance(session: dict[str, Any], now: float) -> list[dict[str, Any]]:
 
 def _note(session: dict[str, Any], what: str, at: float) -> None:
     session["log"] = [*session["log"], {"what": what, "index": session["index"], "at": at}][-MAX_LOG:]
+
+
+def _spent(session: dict[str, Any], at: float) -> None:
+    """The running step took until ``at``; one that was put off counts once, with all of its time."""
+    entry = {"index": session["index"], "began": session["began"], "minutes": round((at - session["began"]) / 60, 1)}
+    rest = [e for e in session["spent"] if e["began"] != entry["began"]]
+    session["spent"] = [*rest, entry][-MAX_LOG:]
 
 
 def act(session: dict[str, Any], what: str, now: float, minutes: int = 0) -> bool:
@@ -243,6 +263,8 @@ def act(session: dict[str, Any], what: str, now: float, minutes: int = 0) -> boo
     if what == "resume" and state == "paused":
         pause = now - session["stopped"]
         session["paused"] += pause
+        _note(session, "resume", now)
+        session["began"] += pause
         session.update(state="running", since=session["since"] + pause, due=now + session["left"])
         session.update(left=None, stopped=None)
         return True
@@ -260,9 +282,11 @@ def act(session: dict[str, Any], what: str, now: float, minutes: int = 0) -> boo
         return True
     if what == "skip":
         _note(session, "skip", now)
+        _spent(session, now)
         _begin(session, now)
         return True
     if what == "pause":
+        _note(session, "pause", now)
         session.update(state="paused", left=max(0.0, session["due"] - now), due=None, stopped=now)
         return True
     return False
@@ -278,6 +302,72 @@ def temperature(session: Mapping[str, Any]) -> int | None:
     return temp
 
 
+def helper_due(session: Mapping[str, Any], until: str) -> float | None:
+    """When the next step ``until`` is due (``every``: the running one); unknown behind a step that waits."""
+    if session["state"] != "running":
+        return None
+    plan, index, at = session["plan"], session["index"], session["due"]
+    for _ in range(2 * MAX_STEPS):
+        step = plan["steps"][index]
+        if until in ("every", step["say"]):
+            return at
+        index += 1
+        if index >= len(plan["steps"]):
+            index = plan["loop"]
+        if step["wait"] or index is None:
+            return None
+        at += plan["steps"][index]["minutes"] * 60
+    return None
+
+
+def diary_of(session: Mapping[str, Any]) -> dict[str, Any]:
+    """An ended session in the words of the diary: heat-up and smoking with their real times, without pauses."""
+    plan, end = session["plan"], session["ended"]
+    steps = plan["steps"]
+    pauses: list[tuple[float, float]] = []
+    begin = None
+    done: list[tuple[int, float]] = []
+    for e in session["log"]:
+        if e["what"] == "pause":
+            begin = e["at"]
+        elif e["what"] == "resume" and begin is not None:
+            pauses.append((begin, e["at"]))
+            begin = None
+        elif e["what"] in ("done", "skip") or (e["what"] == "step" and not steps[e["index"]]["wait"]):
+            done.append((e["index"], e["at"]))
+    if begin is not None:
+        pauses.append((begin, end))
+
+    def minutes(a: float, b: float) -> float:
+        return (b - a - sum(max(0.0, min(b, y) - max(a, x)) for x, y in pauses)) / 60
+
+    if plan["kind"] == "ehmd":
+        phases: dict[str, list[list[Any]]] = {"start": [], "smoke": []}
+        last = next((i for i, s in enumerate(steps) if s["say"] == "done"), len(steps) - 1)
+        now, temp, phase = session["started"], plan["start_temp"], "start"
+        for index, at in [*done, (-1, end)]:
+            took, part = minutes(now, at), phases[phase]
+            if part and part[-1][1] == temp:
+                part[-1][0] += took
+            else:
+                part.append([took, temp])
+            if index >= 0:
+                now, temp = at, steps[index]["temp"] or temp
+                phase = "smoke" if index >= last else phase
+        return {
+            "device": "ehmd",
+            **{
+                k: {"steps": [{"minutes": round(m), "deg": t} for m, t in part if round(m) >= 1]}
+                for k, part in phases.items()
+            },
+        }
+    ready = next((at for i, at in done if steps[i]["say"] == "ready"), session["started"])
+    hot = next((at for i, at in done if steps[i]["say"] == "heated" and at >= ready), None)
+    coals = {k: plan[k] for k in ("coals", "layout") if plan[k]}
+    start = {**coals, "minutes": round(minutes(ready, hot))} if hot is not None else {}
+    return {"device": "", "start": start, "smoke": {**coals, "minutes": round(minutes(hot or ready, end))}}
+
+
 def clean_session(raw: Any) -> dict[str, Any] | None:
     """A session from the storage; one that does not fit together is gone."""
     if not isinstance(raw, Mapping) or (plan := clean_plan(raw.get("plan"))) is None:
@@ -288,6 +378,13 @@ def clean_session(raw: Any) -> dict[str, Any] | None:
     mix, state, index = raw.get("mix"), raw.get("state"), raw.get("index")
     session["mix"] = mix if isinstance(mix, dict) and isinstance(mix.get("ids"), list) else None
     session["log"] = [e for e in raw["log"] if isinstance(e, dict)] if isinstance(raw.get("log"), list) else []
+    if not number(session["began"]) or "began" not in raw:  # before 1.12
+        session["began"] = session["since"]
+    session["spent"] = [
+        e
+        for e in (raw["spent"] if isinstance(raw.get("spent"), list) else [])
+        if isinstance(e, dict) and isinstance(e.get("index"), int) and number(e.get("minutes")) and "began" in e
+    ]
     fits = (
         isinstance(index, int)
         and 0 <= index < len(plan["steps"])

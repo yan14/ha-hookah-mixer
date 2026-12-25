@@ -84,3 +84,39 @@ save_mix:
     favorite:
       selector:
         boolean:
+start_session:
+  fields:
+    plan:
+      example: ehmd
+      selector:
+        select:
+          translation_key: plan
+          custom_value: true
+          options:
+            - coal-natural
+            - coal-quick
+            - ehmd
+    mix:
+      example: last
+      selector:
+        select:
+          translation_key: session_mix
+          custom_value: true
+          options:
+            - last
+            - day
+pause_session:
+resume_session:
+skip_step:
+confirm_step:
+extend_step:
+  fields:
+    minutes:
+      default: 5
+      selector:
+        number:
+          min: -60
+          max: 60
+          unit_of_measurement: min
+          mode: box
+end_session:

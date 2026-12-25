@@ -1,4 +1,4 @@
-"""Actions for automations and scripts: generate a mix, save a mix."""
+"""Actions for automations and scripts: generate a mix, save a mix, and the timers of a session."""
 
 from __future__ import annotations
 
@@ -9,12 +9,13 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .engine import TEMPLATES, Tobacco, build_mix, clean_wishes
 from .engine.larder import norm
 from .larder_source import async_refresh
-from .mixing import describe, label, make_mix, use_up_reasons, usual_total, wishes_for
+from .mixing import describe, label, make_mix, mix_of_the_day, use_up_reasons, usual_total, wishes_for
 from .store import HookahStore
 from .store.common import MAX_NAME, MAX_NOTE, mix_key
 
@@ -44,6 +45,18 @@ SAVE_SCHEMA = vol.Schema(
         vol.Optional("favorite"): cv.boolean,
     }
 )
+
+START_SCHEMA = vol.Schema({vol.Optional("plan"): _TEXT, vol.Optional("mix"): _TEXT})
+EXTEND_SCHEMA = vol.Schema({vol.Optional("minutes", default=5): vol.All(vol.Coerce(int), vol.Range(min=-60, max=60))})
+# action -> what the timer does
+SESSION_ACTIONS = {
+    "pause_session": "pause",
+    "resume_session": "resume",
+    "skip_step": "skip",
+    "confirm_step": "done",
+    "extend_step": "extend",
+    "end_session": "end",
+}
 
 
 def find_template(store: HookahStore, text: str) -> str:
@@ -78,8 +91,8 @@ def find_tobacco(store: HookahStore, text: str) -> Tobacco:
     return named[0]
 
 
-async def _ready(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
-    """The store with a fresh stock; like the dashboard only for administrators (and automations)."""
+async def _allowed(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
+    """The store; like the dashboard only for administrators (and automations)."""
     if call.context.user_id:
         user = await hass.auth.async_get_user(call.context.user_id)
         if user is None or not user.is_admin:
@@ -87,8 +100,48 @@ async def _ready(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
     store = hass.data.get(DOMAIN)
     if store is None:
         raise _error("not_loaded")
+    return store
+
+
+async def _ready(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
+    """The store with a fresh stock."""
+    store = await _allowed(hass, call)
     await async_refresh(hass, store)
     return store
+
+
+def find_plan(store: HookahStore, text: str | None) -> dict[str, Any]:
+    """A plan by its id or name; without one the plan the page shows first."""
+    plans = store.plans()
+    if text is None:
+        chosen = (store.timer["default"], store.timer["last"])
+        return next((p for pid in chosen for p in plans if p["id"] == pid), plans[0])
+    wanted = " ".join(text.split()).casefold()
+    names = {"coal-natural": ("natural coal", "naturkohle"), "coal-quick": ("quick-light coal", "schnellzünder")}
+    for p in plans:
+        if wanted in (p["id"], p["name"].casefold(), p["id"].replace("-", "_"), *names.get(p["id"], ())):
+            return p
+    if wanted in ("e-hmd", "e hmd"):
+        return next(p for p in plans if p["id"] == "ehmd")
+    raise _error("unknown_plan", plan=text)
+
+
+def find_mix(store: HookahStore, text: str) -> dict[str, Any]:
+    """A saved mix by its name, ``last`` for the last one or ``day`` for the mix of the day."""
+    if text == "day":
+        daily = mix_of_the_day(store, dt_util.now().date().isoformat())
+        found = {"ids": daily["ids"], "shares": daily["shares"], "key": mix_key(daily["ids"])} if daily else None
+    else:
+        wanted = " ".join(text.split()).casefold()
+        smoked = sorted((m for m in store.mixes.values() if m["mixed_ts"]), key=lambda m: m["mixed_ts"])
+        named = [m for m in store.mixes.values() if m["name"] and m["name"].casefold() == wanted]
+        entry = (smoked if text == "last" else named)[-1:]
+        found = {k: entry[0][k] for k in ("ids", "shares")} if entry else None
+        if found:
+            found["key"] = next(k for k, m in store.mixes.items() if m is entry[0])
+    if found is None:
+        raise _error("unknown_mix", mix=text)
+    return found
 
 
 @callback
@@ -160,3 +213,22 @@ def async_setup_actions(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, "save_mix", save, schema=SAVE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
+
+    async def start(call: ServiceCall) -> None:
+        store = await _allowed(hass, call)
+        plan = find_plan(store, call.data.get("plan"))
+        mix = find_mix(store, call.data["mix"]) if "mix" in call.data else None
+        try:
+            store.clock.start(plan, mix)
+        except ValueError as err:
+            raise _error("session_running") from err
+
+    async def press(call: ServiceCall) -> None:
+        store = await _allowed(hass, call)
+        if not store.clock.do(SESSION_ACTIONS[call.service], call.data.get("minutes", 0)):
+            raise _error("no_session" if store.session is None else "not_now")
+
+    hass.services.async_register(DOMAIN, "start_session", start, schema=START_SCHEMA)
+    for name in SESSION_ACTIONS:
+        schema = EXTEND_SCHEMA if name == "extend_step" else vol.Schema({})
+        hass.services.async_register(DOMAIN, name, press, schema=schema)

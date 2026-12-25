@@ -60,11 +60,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.12:** **🔗 Timer everywhere** – dashboard card, automations, voice, and the finished session goes into the diary with a tap.
+>
 > **1.11:** **⏱️ Timer** – leads through the session and tells you on the phone or speaker what is due.
 >
 > **1.10:** **📷 Scanner** – scan a pack with the camera and put it on the shelf.
->
-> **1.9:** **🔖 Barcodes** – Mixmaker recognises a pack by its barcode and suggests kind, flavours and size.
 
 All versions: [changelog](CHANGELOG.md).
 

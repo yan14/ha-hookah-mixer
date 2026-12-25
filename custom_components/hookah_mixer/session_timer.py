@@ -13,13 +13,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
-from .const import SIGNAL_TIMER
-from .engine.session import act, advance, new_session, next_time, step_text, temperature
+from .const import EVENT_SESSION, SIGNAL_TIMER
+from .engine.session import act, advance, diary_of, new_session, next_time, step_text, temperature
+from .session_helper import SessionHelper
 from .session_notify import async_tell, is_quiet, language
 from .store import HookahStore
 
 _LOGGER = logging.getLogger(__name__)
 EVENT_BUTTON = "mobile_app_notification_action"
+# what the event says about a button
+TOLD = {"done": "step_done", "skip": "skipped", "extend": "extended", "pause": "paused", "resume": "resumed"}
 BUTTONS = {"DONE": "done", "MORE": "extend", "END": "end"}
 
 
@@ -29,6 +32,7 @@ class SessionTimer:
     def __init__(self, hass: HomeAssistant, store: HookahStore) -> None:
         self.hass, self.store = hass, store
         self.problems: dict[str, str] = {}  # target -> what went wrong the last time
+        self.helper = SessionHelper(hass, self._helper_failed)
         self._cancel: CALLBACK_TYPE | None = None
         self._live = False  # before Home Assistant has started the phones and speakers are not there yet
 
@@ -38,6 +42,8 @@ class SessionTimer:
         self._live = True
         stop = self.hass.bus.async_listen(EVENT_BUTTON, self._button)
         self.tick()
+        if self.store.session is not None:
+            self._follow([])
 
         @callback
         def end() -> None:
@@ -51,6 +57,12 @@ class SessionTimer:
         if self._cancel is not None:
             self._cancel()
             self._cancel = None
+
+    @callback
+    def set_helpers(self, helpers: dict[str, Any]) -> None:
+        """Other helpers run along, also with a session that is running already."""
+        self.store.set_timer(helpers=helpers)
+        self._follow([])
 
     @callback
     def _plan_next(self) -> None:
@@ -78,7 +90,41 @@ class SessionTimer:
             async_dispatcher_send(self.hass, SIGNAL_TIMER)
         if reached and not ended:
             self._tell(reached[-1], session)
+            self._fire("step_due", reached[-1])
+            self._fire_next()
+        if ended:
+            self._fire("session_ended", session=session)
+        if reached or ended:
+            self._follow([r["say"] for r in reached], session)
         self._plan_next()
+
+    def _follow(self, says: list[str], session: dict[str, Any] | None = None) -> None:
+        if self._live and (session := session or self.store.session) is not None:
+            self.helper.follow(self.store.timer["helpers"], session, says)
+
+    def _helper_failed(self, entity_id: str, why: str) -> None:
+        _LOGGER.warning("The timer helper %s did not follow the session: %s", entity_id, why)
+        self.problems = {**self.problems, entity_id: why}
+        async_dispatcher_send(self.hass, SIGNAL_TIMER)
+
+    def _fire(self, what: str, step: dict[str, Any] | None = None, session: dict[str, Any] | None = None) -> None:
+        """Tell automations. Neither the mix nor guests are in it."""
+        session = session or self.store.session
+        if session is None:
+            return
+        plan = session["plan"]
+        data = {"type": what, "kind": plan["kind"], "plan": plan["name"] or plan["id"], "state": session["state"]}
+        if step is None and session["state"] in ("running", "waiting", "paused"):
+            step = plan["steps"][session["index"]] | {"index": session["index"]}
+        data["step"] = step["say"] if step else None
+        data["number"] = step["index"] + 1 if step else None
+        data["text"] = step_text(step, language(self.hass)) if step else None
+        data["temperature"] = temperature(session)
+        self.hass.bus.async_fire(EVENT_SESSION, data)
+
+    def _fire_next(self) -> None:
+        if (session := self.store.session) is not None and session["state"] in ("running", "smoking"):
+            self._fire("step_started" if session["state"] == "running" else "smoking")
 
     def _tell(self, step: dict[str, Any], session: dict[str, Any]) -> None:
         timer = self.store.timer
@@ -106,16 +152,27 @@ class SessionTimer:
         self.store.timer["last"] = plan["id"]
         self.store.set_session(new_session(uuid.uuid4().hex[:8], plan, mix, dt_util.utcnow().timestamp()))
         self._changed()
+        self._fire("session_started")
+        self._fire_next()
+        self._follow([])
 
     @callback
     def do(self, what: str, minutes: int = 0) -> bool:
         """A button; ``False`` when it does not fit any more."""
         self.tick()
         session = self.store.session
+        step = session["plan"]["steps"][session["index"]] | {"index": session["index"]} if session else None
         if session is None or not act(session, what, dt_util.utcnow().timestamp(), minutes):
             return False
         self.store.set_session(session, ended=session["state"] == "ended")
         self._changed()
+        if what == "end":
+            self._fire("session_ended", session=session)
+        else:
+            self._fire(TOLD[what], step)
+            if what in ("done", "skip"):
+                self._fire_next()
+        self._follow([], session)
         return True
 
     @callback
@@ -133,12 +190,17 @@ class SessionTimer:
         if session is not None and parts[2] == session["id"]:
             self.do(BUTTONS[parts[1]], 5)
 
+    def _last(self) -> dict[str, Any] | None:
+        """The session before, and what it would be in the diary."""
+        last = self.store.last_session
+        return {**last, "diary": diary_of(last)} if last else None
+
     def as_json(self) -> dict[str, Any]:
         """The running session for the dashboard."""
         now, session = dt_util.utcnow().timestamp(), self.store.session
         return {
             "now": now,
             "session": {**session, "temp": temperature(session)} if session else None,
-            "last": self.store.last_session,
+            "last": self._last(),
             "problems": self.problems,
         }

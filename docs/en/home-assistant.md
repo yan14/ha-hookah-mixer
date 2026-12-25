@@ -17,10 +17,10 @@ Edit a dashboard of your own (the start page "Overview" takes no cards), add a c
 
 ```yaml
 type: custom:mixmaker-card
-show: day # or last
+show: day # or last or timer
 ```
 
-The card is visible to everyone who may see the dashboard; the button is only there for administrators.
+The card is visible to everyone who may see the dashboard; the buttons are only there for administrators. While a [session](timer.md) runs, the card also shows its next step and the time left.
 
 ## Sensors and actions
 
@@ -28,9 +28,11 @@ The card is visible to everyone who may see the dashboard; the button is only th
 | --- | --- |
 | Last mix | the mix you smoked last or saved with an action, with shares and grams |
 | Mix of the day | a daily suggestion from your shelf |
+| Timer: next step | what the running [session](timer.md) is counting towards, with text and temperature |
+| Timer: next step at | when that step is due |
 | Tobaccos almost empty | how many are below your threshold and which ones (only with Larder) |
 
-`hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one.
+`hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one. The actions for the timer are described [there](timer.md#in-automations).
 
 ### The mix of the day on your phone
 

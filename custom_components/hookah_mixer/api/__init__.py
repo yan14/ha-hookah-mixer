@@ -64,6 +64,7 @@ from .shelf import (
 from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
 from .timer import (
     ws_timer,
+    ws_timer_diary,
     ws_timer_do,
     ws_timer_plan_delete,
     ws_timer_plan_save,
@@ -135,6 +136,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_decode,
         ws_mix_import,
         ws_timer,
+        ws_timer_diary,
         ws_timer_do,
         ws_timer_plan_delete,
         ws_timer_plan_save,

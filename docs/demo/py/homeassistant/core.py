@@ -57,12 +57,18 @@ class Config:
     language = "en"
 
 
+class Bus:
+    def async_fire(self, *_args: Any) -> None:
+        """There are no automations here."""
+
+
 class HomeAssistant:
     def __init__(self) -> None:
         self.data: dict[str, Any] = {}
         self.states = States()
         self.config = Config()
         self.services = Services()
+        self.bus = Bus()
 
     async def async_add_executor_job(self, func: Callable[..., Any], *args: Any) -> Any:
         return func(*args)

@@ -2,15 +2,16 @@
 import { esc } from "./common.js";
 
 const BLUEPRINT = "https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/mix_of_the_day.yaml";
+const STEP = BLUEPRINT.replace("mix_of_the_day", "session_step");
 const YAML = "type: custom:mixmaker-card\nshow: day";
 
 export const HomePart = (Base) => class extends Base {
   // the sensors of Mixmaker as they are called in this Home Assistant
   _sensors() {
     const all = Object.values(this._hass?.entities || {}).filter((x) => x.platform === "hookah_mixer");
-    return ["mix_of_the_day", "last_mix", "almost_empty"].map((key) => {
+    return ["mix_of_the_day", "last_mix", "almost_empty", "session_step", "session_end"].map((key) => {
       const id = all.find((x) => x.translation_key === key)?.entity_id, state = id && this._hass.states?.[id];
-      return { key, id, value: state && !["unknown", "unavailable"].includes(state.state) ? state.state : "" };
+      return { key, id, value: state && !key.startsWith("session_") && !["unknown", "unavailable"].includes(state.state) ? state.state : "" };
     });
   }
 
@@ -25,6 +26,7 @@ export const HomePart = (Base) => class extends Base {
         <details ${s.shMsg && s.hoCopied === YAML ? "open" : ""}><summary>${esc(t.hoYaml)}</summary><pre>${esc(YAML)}</pre>${copy(YAML, `${t.hoCopy} YAML`)}</details></div>
       <div class="card"><h2>${esc(t.hoPhone)}</h2><p class="muted">${esc(t.hoPhoneWhat)}</p>${steps([ha ? t.hoPhone1 : t.hoPhone1Demo, t.hoPhone2, t.hoPhone3])}
         ${ha ? `<div class="row">${go(`/config/blueprint/dashboard/import?blueprint_url=${encodeURIComponent(BLUEPRINT)}`, "mdi:download", t.hoImport)}</div>` : ""}</div>
+      <div class="card"><h2>${esc(t.hoStep)}</h2><p class="muted">${esc(t.hoStepWhat)}</p>${ha ? `<div class="row">${go(`/config/blueprint/dashboard/import?blueprint_url=${encodeURIComponent(STEP)}`, "mdi:download", t.hoImport)}</div>` : ""}</div>
       <div class="card"><h2>${esc(t.hoSensors)}</h2><p class="muted">${esc(t.hoSensorsHint)}</p>${rows}
         <p class="muted">${esc(t.hoActions)}</p></div>`;
   }

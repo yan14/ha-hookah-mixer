@@ -21,6 +21,25 @@
       "almost_empty": {
         "name": "Tabake fast leer",
         "unit_of_measurement": "Tabake"
+      },
+      "session_step": {
+        "name": "Timer: nächster Schritt",
+        "state": {
+          "idle": "Keine Sitzung",
+          "turn": "Kohlen wenden",
+          "ready": "Kohlen fertig",
+          "heated": "Kopf heiß",
+          "ash": "Abaschen",
+          "replace": "Neue Kohlen",
+          "hot": "E-HMD aufgeheizt",
+          "lower": "Herunterdrehen",
+          "done": "Anrauchen fertig",
+          "own": "Eigener Schritt",
+          "smoking": "Rauchen"
+        }
+      },
+      "session_end": {
+        "name": "Timer: nächster Schritt um"
       }
     }
   },
@@ -96,6 +115,50 @@
           "description": "Als Favorit markieren."
         }
       }
+    },
+    "start_session": {
+      "name": "Sitzung starten",
+      "description": "Startet die Timer einer Sitzung. Es kann nur eine laufen.",
+      "fields": {
+        "plan": {
+          "name": "Plan",
+          "description": "Welcher Plan, auch ein eigener mit seinem Namen. Ohne Angabe der, den die Timer-Seite zuerst zeigt."
+        },
+        "mix": {
+          "name": "Mix",
+          "description": "Der Name eines gespeicherten Mixes, der letzte Mix oder der Mix des Tages. Ohne Angabe gehört die Sitzung zu keinem Mix."
+        }
+      }
+    },
+    "pause_session": {
+      "name": "Sitzung pausieren",
+      "description": "Hält die Uhr des laufenden Schritts an."
+    },
+    "resume_session": {
+      "name": "Sitzung fortsetzen",
+      "description": "Macht nach einer Pause weiter."
+    },
+    "skip_step": {
+      "name": "Schritt überspringen",
+      "description": "Macht jetzt mit dem nächsten Schritt weiter."
+    },
+    "confirm_step": {
+      "name": "Schritt bestätigen",
+      "description": "Sagt „Erledigt“ zu einem Schritt, der darauf wartet."
+    },
+    "extend_step": {
+      "name": "Mehr Zeit für den Schritt",
+      "description": "Der laufende Schritt endet später und alle danach auch. Ein Schritt, der wartet, erinnert noch einmal.",
+      "fields": {
+        "minutes": {
+          "name": "Minuten",
+          "description": "Wie viele Minuten mehr, mit Minus weniger."
+        }
+      }
+    },
+    "end_session": {
+      "name": "Sitzung beenden",
+      "description": "Stoppt alle Timer der Sitzung."
     }
   },
   "selector": {
@@ -106,6 +169,19 @@
         "dessert": "Dessert",
         "long_drink": "Long Drink",
         "berry_bowl": "Beerenschale"
+      }
+    },
+    "plan": {
+      "options": {
+        "coal-natural": "Naturkohle",
+        "coal-quick": "Schnellzünder",
+        "ehmd": "E-HMD"
+      }
+    },
+    "session_mix": {
+      "options": {
+        "last": "Letzter Mix",
+        "day": "Mix des Tages"
       }
     }
   },
@@ -130,6 +206,21 @@
     },
     "unknown_flavour": {
       "message": "Das Aroma „{flavour}“ ist nicht bekannt."
+    },
+    "unknown_plan": {
+      "message": "Den Plan „{plan}“ gibt es nicht."
+    },
+    "unknown_mix": {
+      "message": "Den Mix „{mix}“ gibt es nicht."
+    },
+    "session_running": {
+      "message": "Es läuft schon eine Sitzung."
+    },
+    "no_session": {
+      "message": "Es läuft keine Sitzung."
+    },
+    "not_now": {
+      "message": "Das passt gerade nicht zur laufenden Sitzung."
     }
   }
 }
