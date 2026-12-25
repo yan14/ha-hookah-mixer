@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.11.0 - 2026-12-25
+
+Block B23 "Timer".
+
+- **Timer for a session (#87)** under "More → Timer" and below a mix: coals step by step with reminders until you end it, or the fixed heat plan of an e-HMD with its temperatures. One tap starts all steps.
+- Pause, skip, add minutes or end. A step can wait for "Done". A line on every page shows what comes next.
+- The timers run in Home Assistant: they go on when the page is closed and survive a restart.
+- **Plans** can be changed for today or for good, saved under a new name, tied to a bowl profile and reset.
+- **Told where you are (#88):** phones (with buttons in the message), notify entities such as Alexa Devices, and speakers with text-to-speech. With a test button and quiet hours for speakers. Nothing is chosen by default, and a target that fails never stops the timer.
+- Plans and targets are in the backup.
+
 ## 1.10.0 - 2026-12-25
 
 - **Scan a pack:** "Put tobacco on the shelf" and the editor of a tobacco have a barcode scanner. In the Home Assistant app its own scanner opens, in a browser the camera (needs HTTPS) or a photo. Searching and typing work as before.
