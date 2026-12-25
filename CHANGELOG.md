@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 - 2026-12-25
+
+Block B22 "Tobaccos by their barcode".
+
+- **Recognise a pack by its barcode (#86).** A pack in Larder with an unknown name, or a number typed into "Put tobacco on the shelf", is looked up in your own barcode list. Mixmaker suggests kind, flavours and pack size, and you confirm once.
+- **Your barcode list:** read it from a file (`ean,brand,name,pack_grams,aromas`, the same as in Larder) or take over what Larder knows (Larder 7.31), always with a preview. A list creates no tobaccos and changes no stock. Mixmaker ships none and downloads none.
+- **Barcodes of a tobacco** can be entered in the editor and go along in the import and export of tobacco kinds. The preview says what is new and what contradicts.
+- **Nothing is guessed:** a barcode on two tobaccos is only reported, and a tobacco in stock under its own name is never moved by one. A 12-digit UPC is the same as its number with a leading 0.
+- **Pack size from the list** when neither Larder nor you say it, so costs and rings are right.
+- **Shorter README (#116):** the most important at a glance, everything else on a page per topic in English and German, and a guide for contributors. The old addresses lead on.
+
 ## 1.8.0 - 2026-12-24
 
 Block B21 "Bigger findings of the second user test".
