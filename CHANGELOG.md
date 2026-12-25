@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 - 2026-12-25
+
+- **Scan a pack:** "Put tobacco on the shelf" and the editor of a tobacco have a barcode scanner. In the Home Assistant app its own scanner opens, in a browser the camera (needs HTTPS) or a photo. Searching and typing work as before.
+- After a scan Mixmaker shows the tobacco, what your barcode list says about it, or offers to create it with the barcode filled in.
+- Pictures are read on your device and sent nowhere.
+- **With Larder** the page has two buttons: scan in Larder, or put away by hand there.
+
 ## 1.9.0 - 2026-12-25
 
 Block B22 "Tobaccos by their barcode".
