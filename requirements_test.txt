@@ -1,5 +1,5 @@
 pytest-homeassistant-custom-component
 home-assistant-frontend
-
-hassil
-home-assistant-intents
+# what Assist of this Home Assistant asks for (manifest of "conversation")
+hassil==3.5.0
+home-assistant-intents==2026.1.28
