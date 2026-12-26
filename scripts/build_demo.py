@@ -28,6 +28,7 @@ PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.
 MODULES = (
     "backup",
     "const",
+    "evening",
     "larder_source",
     "mixing",
     "session_helper",

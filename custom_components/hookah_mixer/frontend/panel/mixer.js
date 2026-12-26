@@ -293,6 +293,7 @@ export const MixerPart = (Base) => class extends Base {
         ${mixed ? "" : `<button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>${shelfCount ? "" : `<button class="btn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.firstOne)}</button>`}`}
         <label class="muted">${esc(t.matchSize)}
           <select id="size" ${s.template ? "disabled" : ""}>${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        ${!s.selected.length && shelfCount ? `<button class="link" data-a="moreItem" data-v="evening">${esc(t.evLink)}</button>` : ""}
       </div>${s.selected.length < 2 ? this._matchNote() : ""}${this._options(places)}
       ${mixed && shelfCount ? `<div class="row" style="margin-top:12px"><button class="btn" data-a="match" data-v="top"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button></div>` : ""}
     </div>`;

@@ -36,6 +36,7 @@ from .common import (
     _templates_json,
     _tobacco_json,
 )
+from .evening import ws_evening
 from .mixer import (
     ws_grams,
     ws_habits_set,
@@ -107,6 +108,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_suggest,
         ws_mix_and_match,
         ws_grams,
+        ws_evening,
         ws_import_preview,
         ws_import_apply,
         ws_tobaccos_export,

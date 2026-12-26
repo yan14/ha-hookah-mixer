@@ -31,6 +31,7 @@ SCREENS = {
 }
 PAGES = (
     "timer",
+    "evening",
     "home",
     "settings",
     "guests",
@@ -791,6 +792,37 @@ def never_again(d: Dashboard) -> None:
     d.until("e._s.data.blocked.length === 1 && e._s.data.mixes.some((m) => m.key === a)", key)
 
 
+def evening(d: Dashboard) -> None:
+    """Plan three bowls, replace one, open one in the mixer, and pack them all."""
+    d.more("evening")
+    saved = d.ask("e._s.data.mixes.length")
+    d.click("evPlan")
+    d.until("!e._s.evBusy && e._s.ev.bowls.length === 3")
+    levels = d.ask("e._s.ev.bowls.map((b) => b.level)")
+    assert levels == sorted(levels)
+    assert d.el(".evb").count() == 3
+    assert d.ask("e._s.data.mixes.length") == saved
+    short = "e._s.ev.bowls.flatMap((b) => b.ids).every((id) => { const x = e._by[id]; return x.stock_g == null || e._s.ev.bowls.reduce((n, b) => n + (b.ids.includes(id) ? e._evGrams(b)[b.ids.indexOf(id)] : 0), 0) <= x.stock_g + 0.2 })"
+    assert d.ask(short)
+    before = d.ask("e._s.ev.bowls.map((b) => b.ids.join())")
+    d.click("evOther", "[data-i='1']")
+    d.until("!e._s.evBusy && e._s.ev.bowls[1].ids.join() !== a", before[1])
+    now = d.ask("e._s.ev.bowls.map((b) => b.ids.join())")
+    assert [now[0], now[2]] == [before[0], before[2]]
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    # the plan survives a new start of the page
+    d.ask("(e._s.ev = null, e._render(), 1)")
+    assert d.ask("e._s.ev.bowls.map((b) => b.ids.join())") == now
+    d.click("evOpen", "[data-i='1']")
+    d.until("e._s.tab === 'mix' && e._s.selected.join() === a && e._s.mix", now[1])
+    d.more("evening")
+    d.click("evBagAll")
+    d.until("!e._s.evBusy && e._s.ev.bowls.every((b) => b.bag)")
+    assert d.ask("e._s.ev.bowls.every((b) => e._s.data.bag.bowls[e._mixKey(b.ids)] === 1)")
+    d.click("evClear")
+    d.until("!e._s.ev.bowls.length")
+
+
 def dashboard_card(d: Dashboard) -> None:
     """The card for dashboards follows a session: time left and buttons, for administrators only."""
     d.ask("""(async () => {
@@ -893,6 +925,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     learned_shares,
     rate_a_tobacco,
     never_again,
+    evening,
     dashboard_card,
 )
 

@@ -132,6 +132,10 @@ def make_mix(
     wishes: Wishes | None = None,
     held: Mapping[str, float] | None = None,
     min_score: float = DEFAULT_MIN_SCORE,
+    pool: list[Tobacco] | None = None,
+    nudge: Mapping[str, float] | None = None,
+    recent: Sequence[Sequence[str]] | None = None,
+    remember: bool = True,
 ) -> tuple[Mix | None, str | None]:
     """A fresh mix around a tobacco (or a random one from the shelf) and the template that was used.
 
@@ -143,11 +147,16 @@ def make_mix(
     With ``lead`` the first tobacco that stays is the base of the mix, else a drawn one becomes the base (templates
     choose the base themselves). ``held`` are the shares that tobaccos in ``keep`` have now and stay with.
 
+    ``pool`` draws from these tobaccos instead of the whole shelf, ``nudge`` makes some of them more or less likely.
+    ``recent`` are the mixes to stay away from, by default the ones made lately; without ``remember`` the new mix is
+    not one of them later.
+
     ``LookupError`` for an unknown tobacco or template; ``None`` as the mix when nothing fits.
     """
     tobaccos = store.tobaccos()
     wishes = wishes or wishes_for(store)
-    shelf = wishes.drawable(tobaccos)
+    shelf = wishes.drawable(tobaccos) if pool is None else pool
+    lately = store.recent if recent is None else recent
     own = store.own_templates()
     if template in {t.id for t in CLASSICS}:
         own = CLASSICS
@@ -167,6 +176,8 @@ def make_mix(
     for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else (), mood_promises(wishes.mood)):
         for tid, weight in like_boosts(shelf, likes).items():
             boost[tid] = boost.get(tid, 1.0) * weight
+    for tid, weight in (nudge or {}).items():
+        boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()
     ratings, blocked = store.ratings(), store.blocked_rules()
 
@@ -203,7 +214,7 @@ def make_mix(
                 return mix, None
         return None, None
 
-    mix, used = draw(boost, store.recent)
+    mix, used = draw(boost, lately)
     # a promise nobody on the shelf can keep is no reason to draw again
     promises = [p for p in wishes.promises if any(matches(t, p) for t in (*fixed, *shelf))]
     push = {t.id: boost.get(t.id, 1.0) * PUSH ** len(hit) for t in shelf if (hit := _kept(t, promises))}
@@ -212,7 +223,7 @@ def make_mix(
         if mix is None or not open_:
             break
         # a kept promise counts more than something new: in the end recent mixes may come again
-        other, template_used = draw({**boost, **push}, store.recent if i < MAX_DRAWS // 2 else ())
+        other, template_used = draw({**boost, **push}, lately if i < MAX_DRAWS // 2 else ())
         if other is not None and len(unkept(other.tobaccos, promises)) < len(open_):
             mix, used = other, template_used
     if mix is not None and fixed and not lead and template is None:
@@ -223,7 +234,7 @@ def make_mix(
     if mix is not None and held:
         stay = {tid: share for tid, share in held.items() if tid in ids}
         mix = replace(mix, shares=hold_shares(mix.tobaccos, mix.shares, stay))
-    if mix is not None:
+    if mix is not None and remember:
         store.add_recent([t.id for t in mix.tobaccos])
     return mix, used
 
