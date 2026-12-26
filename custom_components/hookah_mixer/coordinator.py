@@ -19,7 +19,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .larder_source import async_refresh
-from .mixing import describe, label, mix_of_the_day, usual_total
+from .mixing import describe, label, mix_of_the_day, open_days, usual_total
 from .store import HookahStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,7 +48,19 @@ def snapshot(store: HookahStore) -> dict[str, Any]:
             for t in tobaccos
             if store.is_low(t, infos.get(t.id))
         ][:MAX_LOW]
-    return {"last_mix": last_mix, "mix_of_the_day": day_mix, "almost_empty": low, "low_g": store.low_g}
+    names = {t.id: t for t in store.tobaccos()}
+    opened = [
+        {"id": tid, "name": label(names[tid]), "days": days, "grams": names[tid].stock_g}
+        for tid, days in open_days(store).items()
+        if days > 0
+    ]
+    return {
+        "open_tobaccos": opened,
+        "last_mix": last_mix,
+        "mix_of_the_day": day_mix,
+        "almost_empty": low,
+        "low_g": store.low_g,
+    }
 
 
 class MixmakerCoordinator(DataUpdateCoordinator[dict[str, Any]]):

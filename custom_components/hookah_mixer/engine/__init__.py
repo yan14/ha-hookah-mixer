@@ -43,6 +43,7 @@ from .mood import Word, mood_avoid, mood_promises, mood_weights, read_mood, suit
 from .opinion import HEATS, Blocked, never_drawn, opinion_points, opinion_weights
 from .pairing import mix_score, pair_score
 from .shopping import missing_in_mixes, most_useful
+from .speech import list_of, say_mix
 from .structure import BALANCE_LIMIT, assign_roles, balance, hold_shares, role_shares
 from .substitute import Substitute, similarity, substitutes
 from .suggest import Suggestion, suggest
@@ -62,6 +63,8 @@ from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, lik
 
 __all__ = [
     "BALANCE_LIMIT",
+    "list_of",
+    "say_mix",
     "Habit",
     "apply_habits",
     "learn_habits",

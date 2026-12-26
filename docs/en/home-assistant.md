@@ -31,6 +31,7 @@ The card is visible to everyone who may see the dashboard; the buttons are only 
 | Timer: next step | what the running [session](timer.md) is counting towards, with text and temperature |
 | Timer: next step at | when that step is due |
 | Tobaccos almost empty | how many are below your threshold and which ones (only with Larder) |
+| Open tobaccos | how many have a date of opening, which ones and for how many days |
 
 `hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one. The actions for the timer are described [there](timer.md#in-automations).
 
@@ -51,3 +52,31 @@ actions:
 ```
 
 The entity ids follow the language of your Home Assistant; look them up under the device "Mixmaker".
+
+### Ask by voice: *What do I smoke today?*
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Fask_for_the_mix.yaml)
+
+Import the blueprint, create an automation from it and save it. After that Assist, the voice assistant of Home Assistant, answers *What do I smoke today?* or *Was rauche ich heute?* with the mix of the day and its grams, spoken or in the chat. You can add questions of your own. Mixmaker cannot register the questions itself, because Home Assistant takes own sentences only from automations or from files of yours.
+
+The answer names tobaccos and amounts only, no guests and not the name of the mix. Nothing is saved or deducted.
+
+#### With Alexa
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fscript%2Fhookah_mixer%2Fsay_mix.yaml)
+
+Alexa knows questions of your own only as a routine. So the way leads through a script:
+
+1. Import the blueprint, create a script from it and choose your speaker. With the integration [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) an Echo has an entity for speaking. Choose other speakers as a media player with a voice.
+2. Expose the script to Alexa, through Home Assistant Cloud or your own [Alexa Smart Home Skill](https://www.home-assistant.io/integrations/alexa.smart_home/), and let Alexa search for devices. The script appears as a scene.
+3. Create a routine in the Alexa app: your sentence is the trigger, this scene is the action.
+
+For scripts of your own, `hookah_mixer.say_mix` returns the sentence in the field `text`, for the mix of the day (`day`), the last one (`last`) or a saved mix by its name.
+
+### Reminder of packs that are open for long
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Fopen_for_long.yaml)
+
+You get a message when a tobacco has been open for longer than the days you set, together with a mix that uses it up. Every tobacco comes up on the first day after the limit and then once per pause, every 14 days by default. A tobacco that was already open for longer when you set this up therefore comes up after one pause at the latest. If Home Assistant is off at that time, the message comes the next time round.
+
+The days count from the date of opening you entered or the one of Larder. Tobaccos without a date are left out. The sensor names the 30 that have been open the longest.

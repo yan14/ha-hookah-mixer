@@ -1,0 +1,102 @@
+blueprint:
+  name: "Mixmaker: say the mix of the day / Mix des Tages ansagen"
+  description: >-
+    Says the mix of the day with its grams on your speakers. Made for assistants that Home Assistant cannot teach own
+    questions, such as Alexa: let a routine ("What do I smoke today?") start this script. Nothing is saved or
+    deducted, and no guest is named.
+
+
+    Sagt den Mix des Tages mit Gramm auf deinen Lautsprechern an. Gedacht für Assistenten, denen Home Assistant keine
+    eigenen Fragen beibringen kann, zum Beispiel Alexa: Eine Routine („Was rauche ich heute?“) startet dieses Skript.
+    Gespeichert oder abgebucht wird nichts, und kein Gast wird genannt.
+  domain: script
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/script/hookah_mixer/say_mix.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    mix:
+      name: "Mix"
+      default: day
+      selector:
+        select:
+          options:
+            - { value: day, label: "Mix of the day / Mix des Tages" }
+            - { value: last, label: "Last mix / Letzter Mix" }
+    language:
+      name: "Language / Sprache"
+      default: auto
+      selector:
+        select:
+          options:
+            - { value: auto, label: "Like Home Assistant / Wie Home Assistant" }
+            - { value: de, label: "Deutsch" }
+            - { value: en, label: "English" }
+    speakers:
+      name: "Speakers with a notify entity / Lautsprecher mit Benachrichtigungs-Entität"
+      description: >-
+        For example an Echo of the integration "Alexa Devices" (the entity for speaking).
+        / Zum Beispiel ein Echo der Integration „Alexa Devices“ (die Entität zum Sprechen).
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: notify
+    players:
+      name: "Other media players / Andere Medienplayer"
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: media_player
+    tts:
+      name: "Voice for the media players / Stimme für die Medienplayer"
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: tts
+    more:
+      name: "More actions / Weitere Aktionen"
+      description: "The variable text holds the sentence. / Der Satz steht in der Variable text."
+      default: []
+      selector:
+        action:
+
+mode: single
+
+sequence:
+  - variables:
+      wanted_mix: !input mix
+      wanted_language: !input language
+      speakers: !input speakers
+      players: !input players
+      voice: !input tts
+  - action: hookah_mixer.say_mix
+    data:
+      mix: "{{ wanted_mix }}"
+      language: "{{ wanted_language }}"
+    response_variable: answer
+  - variables:
+      text: "{{ answer.text }}"
+  - if: "{{ speakers | count > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ speakers }}"
+        data:
+          message: "{{ text }}"
+  - if: "{{ players | count > 0 and voice | length > 0 }}"
+    then:
+      - action: tts.speak
+        continue_on_error: true
+        target:
+          entity_id: "{{ voice }}"
+        data:
+          media_player_entity_id: "{{ players }}"
+          message: "{{ text }}"
+  - choose: []
+    default: !input more

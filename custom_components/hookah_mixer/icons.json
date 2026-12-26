@@ -19,6 +19,9 @@
       },
       "session_end": {
         "default": "mdi:clock-end"
+      },
+      "open_tobaccos": {
+        "default": "mdi:package-variant-closed-remove"
       }
     }
   },
@@ -49,6 +52,9 @@
     },
     "end_session": {
       "service": "mdi:stop"
+    },
+    "say_mix": {
+      "service": "mdi:account-voice"
     }
   }
 }

@@ -48,6 +48,27 @@ generate_mix:
       default: false
       selector:
         boolean:
+    language: &language
+      default: auto
+      selector:
+        select:
+          translation_key: language
+          options:
+            - auto
+            - de
+            - en
+say_mix:
+  fields:
+    mix:
+      default: day
+      selector:
+        select:
+          translation_key: session_mix
+          custom_value: true
+          options:
+            - day
+            - last
+    language: *language
 save_mix:
   fields:
     tobaccos:

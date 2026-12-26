@@ -270,6 +270,17 @@ def use_up_reasons(store: HookahStore, shelf: list[Tobacco]) -> dict[str, list[U
     return out
 
 
+def open_days(store: HookahStore) -> dict[str, int]:
+    """How many days the tobaccos on the shelf have been open, the longest first; only those with a date."""
+    today, data = dt_util.now().date(), store.pack_data()
+    found = {}
+    for t in store.tobaccos():
+        days = _days(str((data.get(t.id) or {}).get("opened") or ""), today) if t.available else None
+        if days is not None and days <= 0:
+            found[t.id] = -days
+    return dict(sorted(found.items(), key=lambda e: -e[1]))
+
+
 def usual_bowl(store: HookahStore) -> float:
     """The grams of one bowl (or pod): the default head profile, else 20 g."""
     head = next((h for h in store.heads if h["default"]), None)

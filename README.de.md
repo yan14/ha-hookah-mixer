@@ -70,11 +70,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.17:** **🗣️ Fragen und erinnern** – „Was rauche ich heute?“ per Sprache, und eine Nachricht, wenn eine Packung lange offen ist.
+>
 > **1.16:** **🎚️ Lernt aus deinen Reglern** – immer weniger Minze? Neue Mixe starten näher daran.
 >
 > **1.15:** **🍇 Stimmung und Klassiker** – sag „frisch mit Mango“ oder tippe auf ein bekanntes Paar, und es wird aus deinem Regal gefüllt.
->
-> **1.14:** **⏱️ Xkah Auto und Classic** – der Timer kennt das feste Programm von Xkah Lite und Pro, die nächste Runde startet mit einem Tipp.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

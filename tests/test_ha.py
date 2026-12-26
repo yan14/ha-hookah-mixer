@@ -263,7 +263,7 @@ async def test_actions(hass, hass_ws_client, ready) -> None:
             DOMAIN, action, data, blocking=True, return_response=True, context=context
         )
 
-    assert await act("generate_mix") == {"mix": None}  # empty shelf
+    assert (await act("generate_mix"))["mix"] is None  # empty shelf
     await call(client, "set_owned", ids=[t["id"] for t in tobaccos], owned=True)
     made = (await act("generate_mix", tobacco="Nameless Black Nana", grams=30, save=True))["mix"]
     assert made["tobaccos"][0]["id"] == "nameless-black-nana" and made["saved"] is True

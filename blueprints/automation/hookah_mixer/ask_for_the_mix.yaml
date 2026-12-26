@@ -1,0 +1,53 @@
+blueprint:
+  name: "Mixmaker: what do I smoke today? / Was rauche ich heute?"
+  description: >-
+    Assist answers your question with the mix of the day and its grams. For the voice assistant and the chat of Home
+    Assistant. Nothing is saved or deducted, and no guest is named.
+
+
+    Assist beantwortet deine Frage mit dem Mix des Tages und seinen Gramm. Für den Sprachassistenten und den Chat von
+    Home Assistant. Gespeichert oder abgebucht wird nichts, und kein Gast wird genannt.
+  domain: automation
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/ask_for_the_mix.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sentences:
+      name: "Questions / Fragen"
+      description: >-
+        Words in [brackets] may be left out, (one|other) stands for either. No question marks.
+        / Wörter in [Klammern] dürfen fehlen, (eins|anderes) steht für beides. Ohne Fragezeichen.
+      default:
+        - "was (rauche ich|rauchen wir) heute [abend]"
+        - "[was ist] [der] mix des tages"
+        - "what (do|shall|should) (I|we) smoke (today|tonight)"
+        - "[what is] [the] mix of the day"
+      selector:
+        text:
+          multiple: true
+    language:
+      name: "Language of the answer / Sprache der Antwort"
+      default: auto
+      selector:
+        select:
+          options:
+            - { value: auto, label: "Like Home Assistant / Wie Home Assistant" }
+            - { value: de, label: "Deutsch" }
+            - { value: en, label: "English" }
+
+mode: parallel
+
+triggers:
+  - trigger: conversation
+    command: !input sentences
+
+actions:
+  - variables:
+      wanted_language: !input language
+  - action: hookah_mixer.say_mix
+    data:
+      mix: day
+      language: "{{ wanted_language }}"
+    response_variable: answer
+  - set_conversation_response: "{{ answer.text }}"

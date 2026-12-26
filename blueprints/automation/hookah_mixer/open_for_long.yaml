@@ -1,0 +1,130 @@
+blueprint:
+  name: "Mixmaker: open for long / Lange offene Packungen"
+  description: >-
+    Tells you when a tobacco has been open for longer than you like, together with a mix that uses it up. The same
+    tobacco comes again only after a pause. Nothing is saved or deducted.
+
+
+    Sagt dir, wenn ein Tabak länger offen ist, als dir lieb ist, und gleich dazu einen Mix, der ihn aufbraucht.
+    Derselbe Tabak kommt erst nach einer Pause wieder. Gespeichert oder abgebucht wird nichts.
+  domain: automation
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/open_for_long.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    open_sensor:
+      name: "Sensor: open tobaccos / Offene Tabake"
+      description: "The sensor of Mixmaker with this name. / Der Sensor von Mixmaker mit diesem Namen."
+      selector:
+        entity:
+          filter:
+            - integration: hookah_mixer
+              domain: sensor
+    days:
+      name: "Open for more than / Länger offen als"
+      default: 60
+      selector:
+        number:
+          min: 7
+          max: 730
+          unit_of_measurement: "days / Tage"
+          mode: box
+    pause:
+      name: "Same tobacco again after / Derselbe Tabak wieder nach"
+      default: 14
+      selector:
+        number:
+          min: 1
+          max: 365
+          unit_of_measurement: "days / Tage"
+          mode: box
+    at:
+      name: "Time / Uhrzeit"
+      default: "17:00:00"
+      selector:
+        time:
+    phones:
+      name: "Phones / Handys"
+      description: "Devices with the Home Assistant app. / Geräte mit der Home-Assistant-App."
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    language:
+      name: "Language / Sprache"
+      default: auto
+      selector:
+        select:
+          options:
+            - { value: auto, label: "Like Home Assistant / Wie Home Assistant" }
+            - { value: de, label: "Deutsch" }
+            - { value: en, label: "English" }
+    more:
+      name: "More actions / Weitere Aktionen"
+      description: >-
+        For example a speaker. You can use the variables title, message, tobacco and open_days.
+        / Zum Beispiel ein Lautsprecher. Die Variablen title, message, tobacco und open_days stehen bereit.
+      default: []
+      selector:
+        action:
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input at
+
+actions:
+  - variables:
+      sensor: !input open_sensor
+      limit: !input days
+      pause: !input pause
+      phones: !input phones
+      wanted_language: !input language
+      # nothing has to be remembered: a tobacco is due on the first day after the limit and then once per pause
+      due: >-
+        {% set found = namespace(list=[]) %}
+        {% for t in state_attr(sensor, 'tobaccos') or [] %}
+        {% set over = t.days | int - limit | int - 1 %}
+        {% if over >= 0 and over % ([pause | int, 1] | max) == 0 %}{% set found.list = found.list + [t] %}{% endif %}
+        {% endfor %}
+        {{ found.list }}
+  - condition: template
+    value_template: "{{ due | count > 0 }}"
+  - action: hookah_mixer.generate_mix
+    continue_on_error: true
+    data:
+      tobacco: "{{ due[0].id }}"
+      use_up: true
+      language: "{{ wanted_language }}"
+    response_variable: made
+  - variables:
+      tobacco: "{{ due[0].name }}"
+      open_days: "{{ due[0].days }}"
+      german: "{{ wanted_language == 'de' or (wanted_language == 'auto' and made is defined and made.language == 'de') }}"
+      mix_text: "{{ (made.mix.text if made is defined and made.mix else '') | default('', true) }}"
+      others: "{{ due[1:] | map(attribute='name') | list }}"
+  - variables:
+      title: "{{ (tobacco ~ ' ist lange offen') if german else (tobacco ~ ' has been open for long') }}"
+      message: >-
+        {{ ('Seit ' ~ open_days ~ ' Tagen.') if german else ('For ' ~ open_days ~ ' days.') }}
+        {%- if mix_text %} {{ 'Damit geht:' if german else 'You could mix:' }} {{ mix_text }}.{% endif %}
+        {%- if others %} {{ 'Auch lange offen:' if german else 'Also open for long:' }} {{ others | join(', ') }}.
+        {%- endif %}
+  - repeat:
+      for_each: "{{ phones }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+            data:
+              url: /hookah-mixer
+              clickAction: /hookah-mixer
+              tag: mixmaker-open-for-long
+  - choose: []
+    default: !input more

@@ -1,4 +1,4 @@
-"""Sensors: the last mix, the mix of the day, the tobaccos that are almost empty and the session."""
+"""Sensors: the last mix, the mix of the day, the tobaccos that are almost empty or open, and the session."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SIGNAL_TIMER
-from .coordinator import MixmakerCoordinator
+from .coordinator import MAX_LOW, MixmakerCoordinator
 from .engine.session import SAYS, step_text, temperature
 from .session_notify import language
 from .store import HookahStore
@@ -31,6 +31,7 @@ async def async_setup_entry(
             MixSensor(coordinator, "last_mix"),
             MixSensor(coordinator, "mix_of_the_day"),
             AlmostEmptySensor(coordinator, "almost_empty"),
+            OpenSensor(coordinator, "open_tobaccos"),
             SessionStepSensor(coordinator.store, "session_step"),
             SessionEndSensor(coordinator.store, "session_end"),
         ]
@@ -97,6 +98,25 @@ class AlmostEmptySensor(_Base):
         if self._value is None:
             return None
         return {"tobaccos": self._value, "below_g": self.coordinator.data["low_g"]}
+
+
+class OpenSensor(_Base):
+    """How many tobaccos are open, the longest open first as an attribute."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"tobaccos"})
+
+    @property
+    def native_value(self) -> int | None:
+        """The number of tobaccos with a date of opening."""
+        return None if self._value is None else len(self._value)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Which ones, for how many days and how much is left."""
+        if self._value is None:
+            return None
+        return {"tobaccos": self._value[:MAX_LOW], "longest_days": self._value[0]["days"] if self._value else None}
 
 
 class _SessionBase(SensorEntity):

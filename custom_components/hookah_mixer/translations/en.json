@@ -42,6 +42,10 @@
       },
       "session_end": {
         "name": "Timer: next step at"
+      },
+      "open_tobaccos": {
+        "name": "Open tobaccos",
+        "unit_of_measurement": "tobaccos"
       }
     }
   },
@@ -81,6 +85,10 @@
         "wanted": {
           "name": "With these flavours",
           "description": "Flavours that should be in the mix as far as your shelf allows, in German or English, for example vanilla or fruity."
+        },
+        "language": {
+          "name": "Language",
+          "description": "Language of the sentence in the answer (field “text”)."
         }
       }
     },
@@ -161,6 +169,20 @@
     "end_session": {
       "name": "End the session",
       "description": "Stops all timers of the session."
+    },
+    "say_mix": {
+      "name": "Say a mix",
+      "description": "Answers with a sentence to read out: the mix of the day or another mix with its grams. Saves and deducts nothing.",
+      "fields": {
+        "mix": {
+          "name": "Mix",
+          "description": "Mix of the day, last mix or the name of a saved mix."
+        },
+        "language": {
+          "name": "Language",
+          "description": "Language of the sentence in the answer (field “text”)."
+        }
+      }
     }
   },
   "selector": {
@@ -185,6 +207,13 @@
       "options": {
         "last": "Last mix",
         "day": "Mix of the day"
+      }
+    },
+    "language": {
+      "options": {
+        "auto": "Like Home Assistant",
+        "de": "German",
+        "en": "English"
       }
     }
   },

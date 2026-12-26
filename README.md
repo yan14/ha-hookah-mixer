@@ -70,11 +70,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.17:** **🗣️ Ask and be reminded** – "What do I smoke today?" by voice, and a message when a pack has been open for long.
+>
 > **1.16:** **🎚️ Learns from your sliders** – always less mint? New mixes start closer to that.
 >
 > **1.15:** **🍇 Moods and classics** – say "fresh with mango" or tap a pair that everybody knows, and it is filled from your shelf.
->
-> **1.14:** **⏱️ Xkah Auto and Classic** – the timer knows the fixed programme of the Xkah Lite and Pro, with another round by a tap.
 
 All versions: [changelog](CHANGELOG.md).
 

@@ -42,6 +42,10 @@
       },
       "session_end": {
         "name": "Timer: nächster Schritt um"
+      },
+      "open_tobaccos": {
+        "name": "Offene Tabake",
+        "unit_of_measurement": "Tabake"
       }
     }
   },
@@ -81,6 +85,10 @@
         "wanted": {
           "name": "Mit diesen Aromen",
           "description": "Aromen, die im Mix sein sollen, soweit dein Regal sie hergibt, auf Deutsch oder Englisch, zum Beispiel Vanille oder fruchtig."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Sprache des Satzes in der Antwort (Feld „text“)."
         }
       }
     },
@@ -161,6 +169,20 @@
     "end_session": {
       "name": "Sitzung beenden",
       "description": "Stoppt alle Timer der Sitzung."
+    },
+    "say_mix": {
+      "name": "Mix ansagen",
+      "description": "Antwortet mit einem Satz zum Vorlesen: der Mix des Tages oder ein anderer Mix mit seinen Gramm. Speichert nichts und bucht nichts ab.",
+      "fields": {
+        "mix": {
+          "name": "Mix",
+          "description": "Mix des Tages, letzter Mix oder der Name eines gespeicherten Mixes."
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Sprache des Satzes in der Antwort (Feld „text“)."
+        }
+      }
     }
   },
   "selector": {
@@ -185,6 +207,13 @@
       "options": {
         "last": "Letzter Mix",
         "day": "Mix des Tages"
+      }
+    },
+    "language": {
+      "options": {
+        "auto": "Wie Home Assistant",
+        "de": "Deutsch",
+        "en": "Englisch"
       }
     }
   },

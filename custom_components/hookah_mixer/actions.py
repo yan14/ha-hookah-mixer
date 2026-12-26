@@ -12,16 +12,19 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .engine import TEMPLATES, Tobacco, clean_wishes
+from .engine import TEMPLATES, Tobacco, clean_wishes, list_of, say_mix
 from .engine.larder import norm
 from .larder_source import async_refresh
 from .mixing import describe, label, make_mix, mix_of_the_day, start_shares, use_up_reasons, usual_total, wishes_for
+from .session_notify import language
 from .store import HookahStore
 from .store.common import MAX_NAME, MAX_NOTE, mix_key
 
 _GRAMS = vol.All(vol.Coerce(float), vol.Range(min=1, max=500))
 _TEXT = vol.All(cv.string, vol.Length(min=1, max=150))
 
+_LANGUAGE = {vol.Optional("language", default="auto"): vol.In(("auto", "de", "en"))}
+SAY_SCHEMA = vol.Schema({vol.Optional("mix", default="day"): _TEXT, **_LANGUAGE})
 GENERATE_SCHEMA = vol.Schema(
     {
         vol.Optional("tobacco"): _TEXT,
@@ -32,6 +35,7 @@ GENERATE_SCHEMA = vol.Schema(
         vol.Optional("use_up", default=False): cv.boolean,
         vol.Optional("without"): vol.All(cv.ensure_list, [_TEXT], vol.Length(max=40)),
         vol.Optional("wanted"): vol.All(cv.ensure_list, [_TEXT], vol.Length(max=40)),
+        **_LANGUAGE,
     }
 )
 SAVE_SCHEMA = vol.Schema(
@@ -103,6 +107,10 @@ async def _allowed(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
     return store
 
 
+def _language(hass: HomeAssistant, call: ServiceCall) -> str:
+    return language(hass) if call.data["language"] == "auto" else call.data["language"]
+
+
 async def _ready(hass: HomeAssistant, call: ServiceCall) -> HookahStore:
     """The store with a fresh stock."""
     store = await _allowed(hass, call)
@@ -169,8 +177,9 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             wishes=wishes_for(store, without, wanted=wanted),
         )
         used = next((t["name"] for t in store.templates if t["id"] == used), used)
+        lang = _language(hass, call)
         if mix is None:
-            return {"mix": None}
+            return {"mix": None, "language": lang}
         ids, shares = [t.id for t in mix.tobaccos], list(mix.shares)
         grams = call.data.get("grams") or usual_total(store)
         if call.data["save"]:
@@ -183,7 +192,22 @@ def async_setup_actions(hass: HomeAssistant) -> None:
                 for t in mix.tobaccos
                 if t.id in reasons
             ]
-        return {"mix": {**result, "template": used, "saved": call.data["save"]}}
+        text = list_of(result, lang) if result.get("tobaccos") else ""
+        return {"mix": {**result, "template": used, "saved": call.data["save"], "text": text}, "language": lang}
+
+    async def say(call: ServiceCall) -> ServiceResponse:
+        store = await _ready(hass, call)
+        wanted, lang = call.data["mix"], _language(hass, call)
+        try:
+            found = find_mix(store, wanted)
+        except ServiceValidationError:
+            if wanted not in ("day", "last"):
+                raise
+            found = None  # a spoken answer is better than an error
+        saved = store.mixes.get(found["key"]) if found else None
+        grams = (saved["total_g"] if saved and wanted != "day" else None) or usual_total(store)
+        mix = describe(store, found["ids"], found["shares"], grams) if found else None
+        return {"text": say_mix(mix, wanted, lang), "mix": mix, "language": lang}
 
     async def save(call: ServiceCall) -> ServiceResponse:
         store = await _ready(hass, call)
@@ -211,6 +235,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             "mix": {**(describe(store, entry["ids"], entry["shares"], entry["total_g"]) or {}), "name": entry["name"]}
         }
 
+    hass.services.async_register(DOMAIN, "say_mix", say, schema=SAY_SCHEMA, supports_response=SupportsResponse.ONLY)
     hass.services.async_register(
         DOMAIN, "generate_mix", generate, schema=GENERATE_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
