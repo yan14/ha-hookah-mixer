@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.18.0 - 2026-12-26
+
+Block B29 "Plan an evening".
+
+- **Plan an evening (#101):** "More → Plan an evening" puts together two to eight bowls one after the other: from light to strong, the other way round or in any order.
+- The wishes of today and the guests who are there count for every bowl. No tobacco is planned more often than the stock allows, and it says so when the shelf is not enough for all bowls.
+- Every bowl can be replaced on its own, opened in the mixer or put into the travel bag. A list shows what the whole evening takes from your shelf.
+- Tobaccos without a strength count as medium, and the page names them.
+- The plan stays on the device for 18 hours. Nothing is deducted, and a mix is only saved when it goes into the travel bag.
+
 ## 1.17.0 - 2026-12-26
 
 Block B28 "Ask and be reminded".
