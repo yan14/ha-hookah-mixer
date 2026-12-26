@@ -1,0 +1,360 @@
+{
+ "bag": {
+  "bowl_g": 15.0,
+  "bowls": {
+   "nordlicht-sorte-0|nordlicht-sorte-1": 2
+  }
+ },
+ "blocked": [
+  {
+   "id": "mix:nordlicht-sorte-0|nordlicht-sorte-1|nordlicht-sorte-2",
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1",
+    "nordlicht-sorte-2"
+   ],
+   "pair": false,
+   "ts": "2026-12-26T09:02:44.411884+00:00"
+  },
+  {
+   "id": "pair:nordlicht-sorte-0|nordlicht-sorte-2",
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-2"
+   ],
+   "pair": true,
+   "ts": "2026-12-26T09:02:44.411928+00:00"
+  }
+ ],
+ "bookings": [],
+ "codes": {
+  "2000000000022": {
+   "brand": "Nordlicht",
+   "name": "Neu",
+   "notes": [
+    "mint"
+   ],
+   "pack_g": 25.0
+  }
+ },
+ "custom": {
+  "nordlicht-sorte-0": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 0",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-1": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 1",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-2": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 2",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-3": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 3",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  }
+ },
+ "daily": {},
+ "eans": {
+  "2000000000015": "nordlicht-sorte-0"
+ },
+ "events": [
+  {
+   "id": "nordlicht-sorte-0",
+   "kind": "added",
+   "label": "Nordlicht Sorte 0",
+   "ts": "2026-12-26T09:02:44+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-1",
+   "kind": "added",
+   "label": "Nordlicht Sorte 1",
+   "ts": "2026-12-26T09:02:44+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-2",
+   "kind": "added",
+   "label": "Nordlicht Sorte 2",
+   "ts": "2026-12-26T09:02:44+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-3",
+   "kind": "added",
+   "label": "Nordlicht Sorte 3",
+   "ts": "2026-12-26T09:02:44+00:00"
+  }
+ ],
+ "extras": {
+  "nordlicht-sorte-0": {
+   "opened": "2026-11-01",
+   "pack_g": 200.0,
+   "price": 20.0
+  }
+ },
+ "guests": [
+  {
+   "dislikes": [
+    "peach"
+   ],
+   "id": "ae97ba94",
+   "likes": [
+    "mint"
+   ],
+   "name": "Gast"
+  }
+ ],
+ "habits": {
+  "forgotten": {
+   "nordlicht-sorte-0|nordlicht-sorte-1": [
+    60.0,
+    40.0
+   ],
+   "nordlicht-sorte-0|nordlicht-sorte-1#1": [
+    50.0,
+    50.0
+   ],
+   "nordlicht-sorte-1|nordlicht-sorte-2": [
+    50.0,
+    50.0
+   ]
+  },
+  "on": false
+ },
+ "heads": [
+  {
+   "count": 2,
+   "default": true,
+   "grams": 15.0,
+   "id": "92276658",
+   "name": "Kopf"
+  }
+ ],
+ "last_session": null,
+ "mixes": [
+  {
+   "count": 2,
+   "diary": [
+    {
+     "booked": null,
+     "result": "fein",
+     "setup": {
+      "device": "ehmd",
+      "head": "phunnel",
+      "head_desc": "Ton"
+     },
+     "smoke": {
+      "coals": "",
+      "layout": "",
+      "minutes": 60,
+      "steps": []
+     },
+     "start": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": [
+       {
+        "deg": 310,
+        "minutes": 8
+       }
+      ]
+     },
+     "ts": "2026-12-26T09:02:44.410358+00:00"
+    }
+   ],
+   "favorite": true,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1"
+   ],
+   "mixed_ts": "2026-12-26T09:02:44.410394+00:00",
+   "name": "Abend",
+   "note": "gut",
+   "of": "",
+   "rating": 5,
+   "saved": true,
+   "shares": [
+    60.0,
+    40.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2026-12-26T09:02:44.410358+00:00",
+   "variant": 0
+  },
+  {
+   "count": 1,
+   "diary": [],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-1",
+    "nordlicht-sorte-2"
+   ],
+   "mixed_ts": "2026-12-26T09:02:44.410299+00:00",
+   "name": "",
+   "note": "",
+   "of": "",
+   "rating": 0,
+   "saved": true,
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2026-12-26T09:02:44.410302+00:00",
+   "variant": 0
+  },
+  {
+   "count": 0,
+   "diary": [],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1"
+   ],
+   "mixed_ts": "",
+   "name": "Zwei",
+   "note": "",
+   "of": "nordlicht-sorte-0|nordlicht-sorte-1",
+   "rating": 0,
+   "saved": true,
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2026-12-26T09:02:44.410474+00:00",
+   "variant": 1
+  }
+ ],
+ "opinions": {
+  "nordlicht-sorte-0": {
+   "heat": "much",
+   "note": "Abends",
+   "taste": 4,
+   "tolerate": 2
+  }
+ },
+ "overrides": {},
+ "owned": [
+  "nordlicht-sorte-0",
+  "nordlicht-sorte-1",
+  "nordlicht-sorte-2",
+  "nordlicht-sorte-3"
+ ],
+ "recent": [],
+ "session": null,
+ "settings": {
+  "areas": [],
+  "avoid": [
+   "anise"
+  ],
+  "low_g": 30.0,
+  "mixer_view": "smoke",
+  "pack_g": 200.0,
+  "todo_list": "",
+  "use_larder": true
+ },
+ "stock_seen": null,
+ "templates": [
+  {
+   "direction": "fresh",
+   "id": "own-923a7369",
+   "name": "Vorlage",
+   "slots": [
+    {
+     "families": [
+      "berry"
+     ],
+     "optional": false,
+     "role": "base"
+    },
+    {
+     "families": [
+      "fresh_cool"
+     ],
+     "optional": false,
+     "role": "fresh"
+    }
+   ]
+  }
+ ],
+ "timer": {
+  "default": "",
+  "helpers": {
+   "coal": {
+    "id": "timer.demo",
+    "until": "replace"
+   }
+  },
+  "last": "",
+  "plans": [
+   {
+    "coals": "",
+    "head_id": null,
+    "id": "18f135d2",
+    "kind": "coal",
+    "layout": "",
+    "loop": null,
+    "name": "Plan",
+    "start_temp": null,
+    "steps": [
+     {
+      "minutes": 7,
+      "say": "turn",
+      "temp": null,
+      "text": "",
+      "wait": false
+     }
+    ]
+   }
+  ],
+  "quiet": {
+   "from": "22:00",
+   "to": "08:00"
+  },
+  "targets": [
+   {
+    "id": "notify.mobile_app_demo",
+    "kind": "action",
+    "speaker": false,
+    "tts": ""
+   }
+  ],
+  "times": {
+   "ehmd": {
+    "0:hot": [
+     10.0,
+     11.5
+    ]
+   }
+  }
+ }
+}

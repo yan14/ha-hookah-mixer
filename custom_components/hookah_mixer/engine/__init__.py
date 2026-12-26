@@ -23,6 +23,7 @@ from .consumption import (
     summarize_history,
 )
 from .grams import default_shares, split_grams, stock_shortages
+from .habits import Habit, apply_habits, learn_habits
 from .importer import export_items, plan_import, split_shelf, summarize
 from .larder import (
     LarderContainer,
@@ -61,6 +62,9 @@ from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, lik
 
 __all__ = [
     "BALANCE_LIMIT",
+    "Habit",
+    "apply_habits",
+    "learn_habits",
     "CLASSICS",
     "CLASSIC_NOTES",
     "Word",

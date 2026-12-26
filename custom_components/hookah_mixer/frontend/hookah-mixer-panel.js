@@ -289,6 +289,7 @@ class HookahMixerPanel extends Parts {
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^bl[A-Z]/.test(a)) this._blockClick(a, el);
     else if (a === "op") this._opinionClick(el);
+    else if (a === "habitForget") { if (window.confirm(this._t.hbForgetQ)) this._habitSet({ forget: true }); }
     else if (/^tm[A-Z]/.test(a)) this._timerAction(a, el);
     else if (a === "tobMixes") { s.mixTob = [id]; s.mixQ = ""; s.onlyFav = false; s.tab = "mixes"; s.editing = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "tobFilterDel") { s.mixTob = s.mixTob.filter((x) => x !== id); this._render(); }
@@ -466,6 +467,7 @@ class HookahMixerPanel extends Parts {
     else if (t.id === "tkstrict") { s.strict = t.checked; }
     else if (t.id === "tkdiary") { s.tkDiary = t.checked; this._keep("diary", t.checked); }
     else if (t.id === "useup") { s.useUp = t.checked; this._keep("useup", t.checked); }
+    else if (t.id === "habiton") this._habitSet({ on: t.checked });
     else if (t.id === "todolist") this._setTodo(t.value);
     else if (t.dataset.a === "bagN") { const n = Math.max(0, Math.min(99, Math.round(Number(t.value)) || 0)); s.bag.bowls = { ...s.bag.bowls, [t.dataset.k]: n }; this._loadBag(); }
     else if (t.id === "bagg") { const g = Number(t.value); if (g >= 1 && g <= 500) { s.bag.bowl_g = g; this._loadBag(); } }

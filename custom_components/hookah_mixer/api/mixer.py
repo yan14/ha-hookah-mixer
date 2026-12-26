@@ -14,7 +14,6 @@ from ..const import DOMAIN
 from ..engine import (
     BALANCE_LIMIT,
     balance,
-    build_mix,
     read_mood,
     split_grams,
     stock_shortages,
@@ -23,9 +22,19 @@ from ..engine import (
     suits,
 )
 from ..larder_source import async_refresh
-from ..mixing import WEAK_SCORE, make_mix, use_up_reasons, wishes_for
+from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
-from .common import _WISH_LIST, _WISHES, MAX_SELECTION, _mix_json, _mix_result, _pick, _reasons_json, _store
+from .common import (
+    _WISH_LIST,
+    _WISHES,
+    MAX_SELECTION,
+    _habits_json,
+    _mix_json,
+    _mix_result,
+    _pick,
+    _reasons_json,
+    _store,
+)
 
 
 @websocket_api.websocket_command(
@@ -70,7 +79,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
                 }
                 for s in ranked
             ],
-            "mix": _mix_json(chosen) if len(chosen) >= 2 else None,
+            "mix": _mix_json(chosen, store.habits()) if len(chosen) >= 2 else None,
         },
     )
 
@@ -161,7 +170,7 @@ async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if shares is not None and (len(shares) != len(chosen) or sum(shares) <= 0):
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
         return
-    shares = shares or list(build_mix(chosen).shares)
+    shares = shares or start_shares(store, chosen)
     try:
         grams = split_grams(msg["total_g"], shares)
     except ValueError as err:
@@ -204,6 +213,22 @@ def ws_mood(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         for entry, word in zip(out, words, strict=True):
             entry["keys"] = [k for k, m in mixes if suits(word, [by_id[i] for i in m["ids"]], m["shares"])]
     connection.send_result(msg["id"], {"words": out, "unknown": unknown})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/habits_set",
+        vol.Optional("on"): bool,
+        vol.Optional("forget", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_habits_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Learn from the shares of kept mixes or not; ``forget`` starts again."""
+    store = _store(hass)
+    store.set_habits(msg.get("on"), msg["forget"])
+    connection.send_result(msg["id"], {"habits": _habits_json(store)})
 
 
 # ---- unwanted flavours and guests ----

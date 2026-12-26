@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -12,11 +13,14 @@ from homeassistant.exceptions import HomeAssistantError
 from ..const import DOMAIN
 from ..engine import (
     TEMPLATES,
+    Habit,
     LarderInfo,
     Mix,
     Tobacco,
+    apply_habits,
     assign_roles,
     default_shares,
+    family_of,
     mix_score,
     taste_profile,
     template_json,
@@ -113,8 +117,19 @@ def _reasons_json(reasons: Any) -> list[dict[str, Any]]:
     return [{"code": r.code, "notes": list(r.notes)} for r in reasons]
 
 
-def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
+def _habits_json(store: HookahStore) -> dict[str, Any]:
+    learned = sorted(store.learned().values(), key=lambda h: (-abs(h.change), h.group))
+    # a flavour that only repeats what is known about its family is not worth a line
+    shown = [h for h in learned if (f := store.learned().get(f"fam:{family_of(h.group)}")) is None or f.less != h.less]
+    return {
+        "on": store.habit_data["on"],
+        "learned": [{"group": h.group, "less": h.less, "mixes": h.mixes} for h in shown],
+    }
+
+
+def _mix_json(tobaccos: list[Tobacco], habits: Mapping[str, Habit]) -> dict[str, Any]:
     result = mix_score(tobaccos)
+    shares, used = apply_habits(tobaccos, default_shares(tobaccos), habits)
     return {
         "score": result.total,
         "parts": [{"code": code, "points": points} for code, points in result.parts],
@@ -123,7 +138,8 @@ def _mix_json(tobaccos: list[Tobacco]) -> dict[str, Any]:
         "pairs": [
             {"a": p.a_id, "b": p.b_id, "score": p.score, "reasons": _reasons_json(p.reasons)} for p in result.pairs
         ],
-        "shares": list(default_shares(tobaccos)),
+        "shares": list(shares),
+        "habits": [{"group": h.group, "less": h.less} for h in used],
         "roles": list(assign_roles(tobaccos)),
     }
 

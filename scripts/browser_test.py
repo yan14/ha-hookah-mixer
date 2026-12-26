@@ -691,6 +691,37 @@ def mood_and_classics(d: Dashboard) -> None:
     assert 0 < d.el("[data-a=varTry]").count() < 5
 
 
+def learned_shares(d: Dashboard) -> None:
+    """Four kept mixes with less mint: the next one starts with less, says so, and it can be forgotten."""
+    d.tab("mix")
+    pairs = d.ask("""(() => { const own = e._s.data.tobaccos.filter((x) => x.owned);
+        const mint = own.find((x) => x.notes.length && x.notes.every((n) => /mint|ice/.test(n)));
+        const rest = own.filter((x) => x.notes.length && !x.notes.some((n) => /mint|ice|menthol/.test(n)));
+        return rest.slice(0, 5).map((x) => [x.id, mint.id]); })()""")
+    assert len(pairs) == 5
+    d.ask("e._ws('habits_set', { forget: true }).then(() => 1)")  # the mixes of the demo say something else
+    start = "e._ws('suggest', { selected: a, limit: 1 }).then((r) => r.mix)"
+    before = d.ask(start, pairs[4])
+    for pair in pairs[:4]:
+        d.ask("e._ws('mix_save', { ids: a, shares: [97, 3], rating: 5 }).then(() => 1)", pair)
+    after = d.ask(start, pairs[4])
+    assert after["shares"][1] < before["shares"][1] and after["habits"][0]["less"], (before, after)
+    d.ask(
+        "e._load().then(() => { e._s.selected = a; e._s.shares = null; return e._refresh(); }).then(() => 1)", pairs[4]
+    )
+    d.until("e.shadowRoot.querySelector('.glad [data-v=stats]')")
+    d.el(".glad [data-v=stats]").click()
+    d.until("e.shadowRoot.querySelector('#habits .statrow')")
+    d.el("#habiton").uncheck()
+    d.until("e._s.data.habits.on === false")
+    assert d.ask(start, pairs[4])["shares"] == before["shares"]
+    d.el("#habiton").check()
+    d.until("e._s.data.habits.on")
+    d.click("habitForget")
+    d.until("!e._s.data.habits.learned.length")
+    assert d.ask(start, pairs[4])["shares"] == before["shares"]
+
+
 def rate_a_tobacco(d: Dashboard) -> None:
     """Taste, tolerability, heat and a note on the shelf card and in the editor; filters, and hints in the mixer."""
     d.tab("shelf")
@@ -859,6 +890,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     session_timer,
     automatic_heat,
     mood_and_classics,
+    learned_shares,
     rate_a_tobacco,
     never_again,
     dashboard_card,

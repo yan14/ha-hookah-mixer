@@ -20,6 +20,27 @@ export const StatisticsPart = (Base) => class extends Base {
     return `<div class="card"><h2>${esc(t.tasteTitle)} <small>· ${esc(p.rated === 1 ? t.rated1 : `${p.rated} ${t.tasteRated}`)}</small></h2>${body}<p class="muted" style="margin:8px 0 0">${esc(t.tasteHint)}</p></div>`;
   }
 
+  // ---- what the sliders taught the mixer ----
+  _habitName(h) { const t = this._t; return t[h.less ? "hbLess" : "hbMore"].replace("{x}", this._wishName(h.group)); }
+  _habitsCard() {
+    const t = this._t, h = this._s.data.habits;
+    if (!h) return "";
+    const list = h.learned.map((x) => `<div class="statrow"><span class="n">${esc(this._habitName(x))}</span><span class="muted">${esc(t.hbFrom.replace("{n}", x.mixes))}</span></div>`).join("");
+    return `<div class="card" id="habits"><h2>${esc(t.hbTitle)}</h2>${list || `<p class="muted">${esc(t.hbNone)}</p>`}<p class="muted">${esc(t.hbHint)}</p>
+      <label class="setrow"><span>${esc(t.hbOn)}</span><input type="checkbox" id="habiton" ${h.on ? "checked" : ""}></label>
+      ${h.learned.length ? `<button class="btn sec" data-a="habitForget"><ha-icon icon="mdi:eraser"></ha-icon>${esc(t.hbForget)}</button>` : ""}</div>`;
+  }
+  async _habitSet(change) {
+    try { this._s.data.habits = (await this._ws("habits_set", change)).habits; } catch (err) { this._failed(err); return; }
+    if (this._s.selected.length) await this._refresh(); else this._render();
+  }
+  // in the mixer, as long as the shares are the ones it started with
+  _habitNotes() {
+    const s = this._s, t = this._t, used = s.mix?.habits || [];
+    if (!used.length || (s.shares && s.shares.some((v, i) => Math.abs(v - s.mix.shares[i]) > 0.05))) return "";
+    return `<div class="glad"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${esc(t.hbSay.replace("{x}", [true, false].map((less) => used.filter((h) => h.less === less)).filter((l) => l.length).map((l) => t[l[0].less ? "hbLess" : "hbMore"].replace("{x}", l.map((h) => this._wishName(h.group)).join(` ${t.hbAnd} `))).join(", ")))} <button class="link" data-a="moreItem" data-v="stats">${esc(t.hbEdit)}</button></span></div>`;
+  }
+
   async _loadHist(id) {
     const s = this._s;
     try { s.hist = (await this._ws("events", { tobacco_id: id, limit: 10 })).events; } catch { s.hist = []; }
@@ -52,7 +73,7 @@ export const StatisticsPart = (Base) => class extends Base {
       body += list(t.stUsedUp, st.used_up.map((x) => line(x.label, this._date(x.ts))));
       body += list(t.stAdded, st.added.map((x) => line(x.label, this._date(x.ts))));
     }
-    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._tasteCard()}`;
+    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._tasteCard()}${this._habitsCard()}`;
   }
 
   // what Larder says was really taken out: per month, per tobacco, per mix

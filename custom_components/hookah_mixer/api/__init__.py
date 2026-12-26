@@ -26,8 +26,26 @@ from .barcodes import (
     ws_codes_preview,
 )
 from .bookings import ws_opened, ws_take_grams, ws_undo_take, ws_used_up
-from .common import _info_json, _larder_json, _mixes_json, _store, _taste_json, _templates_json, _tobacco_json
-from .mixer import ws_grams, ws_mix_and_match, ws_mood, ws_set_avoid, ws_set_view, ws_substitutes, ws_suggest
+from .common import (
+    _habits_json,
+    _info_json,
+    _larder_json,
+    _mixes_json,
+    _store,
+    _taste_json,
+    _templates_json,
+    _tobacco_json,
+)
+from .mixer import (
+    ws_grams,
+    ws_habits_set,
+    ws_mix_and_match,
+    ws_mood,
+    ws_set_avoid,
+    ws_set_view,
+    ws_substitutes,
+    ws_suggest,
+)
 from .mixes import (
     ws_diary_add,
     ws_diary_delete,
@@ -139,6 +157,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_opinion_save,
         ws_block,
         ws_mood,
+        ws_habits_set,
         ws_unblock,
         ws_timer,
         ws_timer_diary,
@@ -188,6 +207,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "bookings": store.bookings_json(),
             "diary_hints": store.diary_hints(),
             "taste": _taste_json(store),
+            "habits": _habits_json(store),
             "families": list(FAMILIES),
             "templates": _templates_json(store),
             "bases": list(BASES),

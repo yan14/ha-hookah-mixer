@@ -11,9 +11,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from ..const import DOMAIN
-from ..engine import build_mix, missing_in_mixes, most_useful, never_drawn, pack_bag
+from ..engine import missing_in_mixes, most_useful, never_drawn, pack_bag
 from ..larder_source import LarderActionError, async_refresh, async_shopping_list, async_todo_add
-from ..mixing import label, usual_bowl
+from ..mixing import label, start_shares, usual_bowl
 from ..store.common import entry_key
 from .common import _pick, _store
 
@@ -122,7 +122,7 @@ async def ws_bag(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         mix = store.mixes[key]
         if any(i not in tobaccos for i in mix["ids"]):
             continue
-        shares = mix["shares"] or list(build_mix([tobaccos[i] for i in mix["ids"]]).shares)
+        shares = mix["shares"] or start_shares(store, [tobaccos[i] for i in mix["ids"]])
         wanted.append((mix["ids"], shares, bowls))
     connection.send_result(
         msg["id"], {"bag": store.bag, **pack_bag(wanted, tobaccos, store.bag["bowl_g"] or usual_bowl(store))}

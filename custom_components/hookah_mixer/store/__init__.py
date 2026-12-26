@@ -16,6 +16,7 @@ from ..larder_source import LarderSnapshot
 from .barcodes import BarcodeStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
+from .habits import HabitStore
 from .mixes import MixStore
 from .opinions import OpinionStore
 from .profiles import ProfileStore
@@ -27,7 +28,9 @@ if TYPE_CHECKING:
     from ..session_timer import SessionTimer
 
 
-class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, OpinionStore, TimerStore):
+class HookahStore(
+    SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, OpinionStore, HabitStore, TimerStore
+):
     """The built-in dataset plus everything the user changed, saved in ``.storage``."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -57,6 +60,7 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
         self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
         self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
+        self.habit_data: dict[str, Any] = self._clean_habits(None)  # see ``habits``
         self.timer: dict[str, Any] = self._clean_timer(None)  # plans of a session, where to say what is due
         self.session: dict[str, Any] | None = None  # the one that is running (see ``engine.session``)
         self.last_session: dict[str, Any] | None = None
@@ -144,6 +148,8 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
             self.opinions = data["opinions"]
         if data["blocked"] is not None:
             self.blocked = data["blocked"]
+        if data["habits"] is not None:  # new in 1.16
+            self.habit_data = data["habits"]
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
@@ -168,6 +174,7 @@ class HookahStore(SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, Pro
             "bag": self.bag,
             "timer": self.timer,
             "opinions": self.opinions,
+            "habits": self.habit_data,
             "blocked": self.blocked,
             "settings": {
                 "use_larder": self.use_larder,

@@ -12,10 +12,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .engine import TEMPLATES, Tobacco, build_mix, clean_wishes
+from .engine import TEMPLATES, Tobacco, clean_wishes
 from .engine.larder import norm
 from .larder_source import async_refresh
-from .mixing import describe, label, make_mix, mix_of_the_day, use_up_reasons, usual_total, wishes_for
+from .mixing import describe, label, make_mix, mix_of_the_day, start_shares, use_up_reasons, usual_total, wishes_for
 from .store import HookahStore
 from .store.common import MAX_NAME, MAX_NOTE, mix_key
 
@@ -196,7 +196,7 @@ def async_setup_actions(hass: HomeAssistant) -> None:
             raise _error("wrong_shares")
         known = store.mixes.get(mix_key(ids))
         if shares is None and (known is None or not known["shares"]):
-            shares = list(build_mix(chosen).shares)
+            shares = start_shares(store, chosen)
         entry = store.save_mix(
             ids,
             shares=shares,

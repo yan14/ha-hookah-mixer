@@ -22,6 +22,7 @@ from .engine import (
     UseUp,
     Word,
     allowed,
+    apply_habits,
     boosts,
     build_mix,
     clean_wishes,
@@ -217,6 +218,8 @@ def make_mix(
     if mix is not None and fixed and not lead and template is None:
         drawn = [t for t in mix.tobaccos if t.id not in ids]
         mix = replace(build_mix([*drawn, *fixed]), warnings=mix.warnings)
+    if mix is not None:
+        mix = replace(mix, shares=apply_habits(mix.tobaccos, mix.shares, store.habits())[0])
     if mix is not None and held:
         stay = {tid: share for tid, share in held.items() if tid in ids}
         mix = replace(mix, shares=hold_shares(mix.tobaccos, mix.shares, stay))
@@ -279,6 +282,11 @@ def usual_total(store: HookahStore) -> float:
     return min(500.0, round(head["grams"] * head["count"], 1)) if head else DEFAULT_TOTAL_G
 
 
+def start_shares(store: HookahStore, tobaccos: Sequence[Tobacco]) -> list[float]:
+    """The shares a mix starts with: by the roles, and a bit towards what the user usually makes of them."""
+    return list(apply_habits(tobaccos, build_mix(tobaccos).shares, store.habits())[0])
+
+
 def describe(
     store: HookahStore, ids: list[str], shares: list[float] | None, total_g: float | None
 ) -> dict[str, Any] | None:
@@ -330,7 +338,8 @@ def mix_of_the_day(store: HookahStore, day: str) -> dict[str, Any]:
             blocked=blocked,
         )
         if mix is not None:
-            made = {"date": day, "ids": [t.id for t in mix.tobaccos], "shares": list(mix.shares), "score": mix.score}
+            shares, _ = apply_habits(mix.tobaccos, mix.shares, store.habits())
+            made = {"date": day, "ids": [t.id for t in mix.tobaccos], "shares": list(shares), "score": mix.score}
             store.set_daily(made)
             return made
     return {}
