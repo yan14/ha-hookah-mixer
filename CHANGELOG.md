@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0 - 2026-12-26
+
+Block B26 "Classics and moods".
+
+- **What do you feel like? (#94)** Write a few words in the mixer, such as "fresh with mango" or "dessert without nuts", and Mixmaker makes a mix like that. It shows how it understood them, names the words it does not know, and says when something did not work out. German and English, fixed word lists, no AI, nothing is sent anywhere.
+- The mood counts until midnight for mix and match, the suggestions and stand-ins. "Light" leaves out strong tobacco and says when a strength is not entered.
+- **Search in "My mixes"** understands the same words and finds mixes that are like that.
+- **Classics (#93):** 22 combinations that everybody knows, such as grape and mint, filled from your shelf with a tap. For the others it says which flavour is missing.
+
 ## 1.14.0 - 2026-12-25
 
 - **Timer for the Xkah programme:** a new plan "Xkah Auto / Classic" for "Auto" on the Xkah Lite and "Classic" on the Xkah Pro: 8 minutes of preheat, 50 minutes of smoking, and a message 3 minutes before the end.
