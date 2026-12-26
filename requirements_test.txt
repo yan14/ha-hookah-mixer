@@ -1,2 +1,5 @@
 pytest-homeassistant-custom-component
 home-assistant-frontend
+
+hassil
+home-assistant-intents
