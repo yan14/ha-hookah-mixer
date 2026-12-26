@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.0 - 2026-12-26
+
+Block B27 "Learning from the sliders".
+
+- **Learns from your sliders (#98):** when you move the same flavour the same way in at least four kept mixes (always less mint, for example), new mixes start a bit closer to that. The mixer says so.
+- It only learns from mixes you saved, rated or smoked, not from every move of a slider and not from badly rated ones. The change is small and has a limit of about a third.
+- "More → Statistics" shows what was learned. There you switch it off or let it be forgotten. Saved mixes and tobaccos you hold on to keep their shares.
+- Works without Larder. What was forgotten and the switch are in the backup, nothing of it is in shared mixes or lists.
+
 ## 1.15.0 - 2026-12-26
 
 Block B26 "Classics and moods".
