@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 import random
 
-from .engine import DEFAULT_MIN_SCORE, Mix, Tobacco, matches, split_grams
+from .engine import DEFAULT_MIN_SCORE, Mix, Tobacco, matches, split_grams, unkept
 from .mixing import WEAK_SCORE, Wishes, make_mix, wishes_for
 from .store import HookahStore
 
@@ -93,6 +93,8 @@ def _draw(
     """The best of a few mixes for one bowl: close to the wished strength, different from the others, in stock."""
     nudge = {t.id: 1.0 / (1.0 + 4.0 * abs(tobacco_level(t) - target) ** 2) for t in shelf} if target is not None else {}
     seen = {frozenset(ids) for ids in taken}
+    # what nobody on the shelf can give is no reason to go on searching
+    promises = [p for p in wishes.promises if any(matches(t, p) for t in shelf)]
     if len(shelf) > MAX_POOL and not use_up:
         # those somebody wished for come first, half of the places at most
         asked = {t.id for t in shelf if any(matches(t, p) for p in wishes.promises)}
@@ -123,12 +125,20 @@ def _draw(
                 out |= short
             elif frozenset(ids) not in seen:
                 found.append(mix)
-                if len(found) == (MAX_CHOICES if target is not None else 1):
+                # a mix with something for everybody ends the search, unless the strength is to be compared
+                good = sum(1 for m in found if not unkept(m.tobaccos, promises))
+                if good >= (MAX_CHOICES if target is not None else 1):
                     break
         if found:
-            if target is None:
-                return found[0]
-            return min(found, key=lambda m: (abs(mix_level(m.tobaccos, m.shares) - target), -m.score))
+            # guests and wishes first, then the strength
+            return min(
+                found,
+                key=lambda m: (
+                    len(unkept(m.tobaccos, promises)),
+                    abs(mix_level(m.tobaccos, m.shares) - target) if target is not None else 0.0,
+                    -m.score,
+                ),
+            )
     return None
 
 
