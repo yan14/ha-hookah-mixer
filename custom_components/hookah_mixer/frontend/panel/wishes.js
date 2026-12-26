@@ -7,17 +7,17 @@ export const FRUIT = ["citrus", "berry", "stone_fruit", "tropical", "orchard", "
 export const WishesPart = (Base) => class extends Base {
   // ---- wishes: what must not be in the mix, and who is there ----
   _loadToday() {
-    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), wanted: (x.wanted || []).map(String), guests: (x.guests || []).map(String) }; } catch { /* starts empty */ }
-    return { without: [], wanted: [], guests: [] };
+    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), wanted: (x.wanted || []).map(String), guests: (x.guests || []).map(String), mood: x.mood?.words?.length ? x.mood : null }; } catch { /* starts empty */ }
+    return { without: [], wanted: [], guests: [], mood: null };
   }
   _saveToday() { try { localStorage.setItem("hookah_mixer_today", JSON.stringify({ day: new Date().toDateString(), ...this._s.today })); } catch { /* storage is optional */ } }
   _here() { return (this._s.data?.guests || []).filter((g) => this._s.today.guests.includes(g.id)); }
-  _wishes() { const s = this._s; return { without: s.today.without, wanted: s.today.wanted, guests: this._here().map((g) => g.id) }; }
+  _wishes() { const s = this._s; return { without: s.today.without, wanted: s.today.wanted, guests: this._here().map((g) => g.id), ...(s.today.mood ? { mood: s.today.mood.text } : {}) }; }
   // nothing found: name the wishes that count right now
   _noMatchText(left) {
     const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
     const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
-    now.push(...this._here().map((g) => g.name), ...(tpl ? [tpl] : []));
+    now.push(...this._here().map((g) => g.name), ...(s.today.mood?.words || []).map((w) => this._moodName(w)), ...(tpl ? [tpl] : []));
     const places = this._places(), here = s.data.tobaccos.filter((x) => x.owned && x.notes.length).length;
     if (places.length) now.push(t.onlyAt.replace("{x}", places.join(", ")));
     if (here < 2) return (places.length ? t.fewThere.replace("{x}", places.join(", ")) : t.fewHere).replace("{n}", here);
@@ -33,7 +33,7 @@ export const WishesPart = (Base) => class extends Base {
   _matchNote(more = "") {
     const s = this._s, t = this._t, w = s.today;
     if (!s.matchMsg) return "";
-    const wishes = w.without.length + w.wanted.length + w.guests.length || s.template;
+    const wishes = w.without.length + w.wanted.length + w.guests.length || w.mood || s.template;
     const acts = `${wishes ? `<button class="btn sec" data-a="wishClear"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.wishClear)}</button>` : ""}${this._places().length ? `<button class="btn sec" data-a="area" data-id="">${esc(t.allPlaces)}</button>` : ""}${more}`;
     return `<div class="warn" id="matchmsg" role="status">${esc(s.matchMsg)}${acts ? `<div class="row" style="margin-top:6px">${acts}</div>` : ""}</div>`;
   }
@@ -85,7 +85,7 @@ export const WishesPart = (Base) => class extends Base {
   // does the mix suit the wishes? Chosen by hand anything may be in it, so say it
   _wishNotes(ids) {
     const s = this._s, t = this._t, names = (wishes) => [...new Set(ids.flatMap((id) => this._wishHits(this._by[id].notes, wishes)))].map((n) => this._noteName(n)).join(", ");
-    const out = [], no = names([...s.today.without, ...(s.data.avoid || [])]);
+    const out = [this._moodNotes(ids)], no = names([...s.today.without, ...(s.data.avoid || [])]);
     if (no) out.push(`<div class="warn">⚠ ${esc(t.wUnwanted.replace("{n}", no))}</div>`);
     for (const g of this._here()) { const n = names(g.dislikes); if (n) out.push(`<div class="warn">⚠ ${esc(t.wDisliked.replace("{x}", g.name).replace("{n}", n))}</div>`); }
     for (const g of this._here()) { const n = names(g.likes); if (n) out.push(`<div class="glad"><ha-icon icon="mdi:emoticon-happy-outline"></ha-icon>${esc(t.wLiked.replace("{x}", g.name).replace("{n}", n))}</div>`); }

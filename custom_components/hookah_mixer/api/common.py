@@ -148,6 +148,7 @@ _WISH_LIST = vol.All([vol.All(str, vol.Length(max=60))], vol.Length(max=100))
 _WISHES = {
     vol.Optional("without", default=list): _WISH_LIST,
     vol.Optional("wanted", default=list): _WISH_LIST,
+    vol.Optional("mood", default=""): vol.All(str, vol.Length(max=200)),
     vol.Optional("guests", default=list): vol.All([vol.All(str, vol.Length(max=20))], vol.Length(max=100)),
 }
 

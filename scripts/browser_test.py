@@ -649,6 +649,48 @@ def automatic_heat(d: Dashboard) -> None:
     d.until("!e._session()")
 
 
+def mood_and_classics(d: Dashboard) -> None:
+    """A few words make a mix and find saved ones; a classic is filled from the shelf."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.until("e.shadowRoot.getElementById('mood')")
+    german = d.ask("e._lang") == "de"
+    d.el("#mood").fill("fruchtig ohne Minze, Blubb" if german else "fruity without mint, blubb")
+    d.el("#mood").press("Enter")
+    d.until("e._s.today.mood && e._s.selected.length >= 2 && e._s.mix")
+    assert d.ask("e._s.today.mood.words.map((w) => (w.no ? '-' : '') + (w.mood || w.note)).join()") == "fruity,-mint"
+    assert d.ask("e._s.today.mood.unknown.length") == 1
+    notes = "e._s.selected.flatMap((id) => e._by[id].notes)"
+    assert not d.ask(f"{notes}.some((n) => /mint|menthol/.test(n))")
+    d.click("moodToggle")
+    assert "lubb" in d.el(".mdun").first.inner_text()
+    d.click("moodClear")
+    d.until("!e._s.today.mood")
+    # nothing understood: it says so and mixes nothing
+    before = d.ask("e._s.selected.join()")
+    d.el("#mood").fill("xyz")
+    d.click("moodGo")
+    d.until("e._s.moodMsg")
+    assert d.ask("e._s.selected.join()") == before
+    # a classic: every flavour is in it
+    d.click("classicAll")
+    d.until("e.shadowRoot.querySelector('.clrow')")
+    name = d.el(".classic").first.get_attribute("data-id")
+    d.click("classicGo")
+    d.until("e._s.usedTemplate === a", name)
+    wanted = d.ask("e._s.data.classics.find((c) => c.id === a).notes", name)
+    assert d.ask(f"a.every((w) => e._wishHits({notes}, [w]).length)", wanted), (name, wanted)
+    # the same words among the saved mixes
+    d.tab("mixes")
+    d.el("#mq").fill("frisch" if german else "fresh")
+    d.until("e._s.mixMood && e.shadowRoot.querySelector('.mdheard')")
+    keys = d.ask("e._s.mixMood.words[0].keys.filter((k) => !e._s.data.mixes.find((m) => m.key === k).suggested)")
+    assert keys and d.el("[data-a=varTry]").count() >= len(keys)
+    d.el("#mq").fill("frisch ohne Mango" if german else "fresh without mango")
+    d.until("e._s.mixMood?.words.length === 2")
+    assert 0 < d.el("[data-a=varTry]").count() < 5
+
+
 def rate_a_tobacco(d: Dashboard) -> None:
     """Taste, tolerability, heat and a note on the shelf card and in the editor; filters, and hints in the mixer."""
     d.tab("shelf")
@@ -816,6 +858,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     barcode_scanner,
     session_timer,
     automatic_heat,
+    mood_and_classics,
     rate_a_tobacco,
     never_again,
     dashboard_card,

@@ -70,11 +70,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.15:** **🍇 Moods and classics** – say "fresh with mango" or tap a pair that everybody knows, and it is filled from your shelf.
+>
 > **1.14:** **⏱️ Xkah Auto and Classic** – the timer knows the fixed programme of the Xkah Lite and Pro, with another round by a tap.
 >
 > **1.13:** **👍 Your taste** – rate single tobaccos, and never get a mix or pair suggested again.
->
-> **1.12:** **🔗 Timer everywhere** – dashboard card, automations, voice, and the finished session goes into the diary with a tap.
 
 All versions: [changelog](CHANGELOG.md).
 

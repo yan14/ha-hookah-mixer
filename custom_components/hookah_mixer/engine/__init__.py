@@ -13,6 +13,7 @@ from .catalog import (
     parse_flag,
     tobacco_id,
 )
+from .classics import CLASSIC_NOTES, CLASSICS
 from .consumption import (
     Booking,
     in_places,
@@ -37,6 +38,7 @@ from .larder import (
 from .matchmaker import DEFAULT_MIN_SCORE, mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
+from .mood import Word, mood_avoid, mood_promises, mood_weights, read_mood, suits, too_strong
 from .opinion import HEATS, Blocked, never_drawn, opinion_points, opinion_weights
 from .pairing import mix_score, pair_score
 from .shopping import missing_in_mixes, most_useful
@@ -59,6 +61,15 @@ from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, lik
 
 __all__ = [
     "BALANCE_LIMIT",
+    "CLASSICS",
+    "CLASSIC_NOTES",
+    "Word",
+    "mood_avoid",
+    "mood_promises",
+    "mood_weights",
+    "read_mood",
+    "suits",
+    "too_strong",
     "HEATS",
     "Blocked",
     "never_drawn",

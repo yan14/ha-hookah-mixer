@@ -24,6 +24,7 @@ from .pairing import mix_score
 from .structure import ACCENT, BASE, FRESH, PARTNER, assign_roles, role_shares, taste_of
 from .taste import Ratings, taste_factor
 from .taxonomy import COOLANT, FAMILIES, FRUIT
+from .wishes import matches
 
 SWEET_FRUIT = FRUIT - {"citrus"}
 CREAMY = frozenset({"cream", "bakery", "nut_choc"})
@@ -40,6 +41,7 @@ class Slot:
     role: str
     families: frozenset[str]
     optional: bool = False
+    notes: frozenset[str] = frozenset()  # one certain flavour (see ``classics``); empty: any of the families
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,9 +159,16 @@ def template_from_mix(tobaccos: Sequence[Tobacco]) -> dict[str, Any] | None:
 
 def _fits(tobacco: Tobacco, slot: Slot) -> bool:
     """Cooling slots take pure cooling flavours, all others take tobaccos with a matching family."""
+    if slot.notes and not matches(tobacco, slot.notes):
+        return False
     if slot.role == FRESH:
         return tobacco.is_coolant
     return not tobacco.is_coolant and bool(tobacco.families & slot.families)
+
+
+def _purity(tobacco: Tobacco, slot: Slot) -> float:
+    """For a certain flavour the tobacco that tastes of nothing else is the better one."""
+    return len(matches(tobacco, slot.notes)) / len(tobacco.notes) if slot.notes else 1.0
 
 
 def _direction_factor(tobacco: Tobacco, direction: str) -> float:
@@ -228,6 +237,7 @@ def _fill_once(
                 * _novelty(candidate, current, recent)
                 * taste_factor(candidate.id, [t.id for t in current], ratings)
                 * boost.get(candidate.id, 1.0)
+                * _purity(candidate, template.slots[i])
             )
             weighted.append((candidate, weight))
         if not weighted:

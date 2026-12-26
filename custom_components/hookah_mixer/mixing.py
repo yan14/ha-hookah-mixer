@@ -11,6 +11,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .engine import (
+    CLASSICS,
     DEFAULT_MIN_SCORE,
     LIKE_POINTS,
     PUSH,
@@ -19,6 +20,7 @@ from .engine import (
     Mix,
     Tobacco,
     UseUp,
+    Word,
     allowed,
     boosts,
     build_mix,
@@ -29,10 +31,15 @@ from .engine import (
     matches,
     mix_and_match,
     mix_from_template,
+    mood_avoid,
+    mood_promises,
+    mood_weights,
     never_drawn,
     opinion_points,
     opinion_weights,
+    read_mood,
     split_grams,
+    too_strong,
     unkept,
     urgency,
 )
@@ -57,15 +64,16 @@ class Wishes:
     likes: tuple[tuple[str, ...], ...] = field(default=())
     wanted: tuple[str, ...] = ()
     opinions: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    mood: tuple[Word, ...] = ()
 
     @property
     def promises(self) -> list[tuple[str, ...]]:
         """Lists of flavours; at least one of each list belongs in the mix."""
-        return [*((w,) for w in self.wanted), *self.likes]
+        return [*((w,) for w in self.wanted), *self.likes, *mood_promises(self.mood)]
 
     def pool(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
         """The tobaccos that may be suggested."""
-        return allowed(tobaccos, self.avoid)
+        return [t for t in allowed(tobaccos, self.avoid) if not too_strong(t, self.mood)]
 
     def drawable(self, tobaccos: list[Tobacco]) -> list[Tobacco]:
         """Those on the shelf the mixer may draw by itself: not what the user does not tolerate at all."""
@@ -77,22 +85,37 @@ class Wishes:
         for t in tobaccos:
             if matches(t, self.wanted):
                 points[t.id] += WANTED_POINTS
+        for wants in mood_promises(self.mood):
+            for t in tobaccos:
+                if matches(t, wants):
+                    points[t.id] += WANTED_POINTS
+        for tid, weight in mood_weights(tobaccos, self.mood).items():
+            points[tid] += weight - 1.0
         opinion = opinion_points(self.opinions)
         found = {t.id: points[t.id] + opinion.get(t.id, 0.0) for t in tobaccos}
         return {tid: value for tid, value in found.items() if value}
 
 
 def wishes_for(
-    store: HookahStore, without: Sequence[str] = (), guests: Sequence[str] = (), wanted: Sequence[str] = ()
+    store: HookahStore,
+    without: Sequence[str] = (),
+    guests: Sequence[str] = (),
+    wanted: Sequence[str] = (),
+    mood: str = "",
 ) -> Wishes:
-    """The standing exclusions, those of today, the wishes and what the guests who are there like and dislike."""
+    """The standing exclusions, those of today, the wishes and what the guests who are there like and dislike.
+
+    ``mood`` is free text (see ``engine.mood``).
+    """
+    words = tuple(read_mood(mood)[0])
     here = [g for g in store.guests if g["id"] in set(guests)]
-    avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"])}
+    avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"]), *mood_avoid(words)}
     return Wishes(
         frozenset(avoid),
         tuple(tuple(g["likes"]) for g in here if g["likes"]),
         clean_wishes(list(wanted)),
         store.opinions,
+        words,
     )
 
 
@@ -125,6 +148,8 @@ def make_mix(
     wishes = wishes or wishes_for(store)
     shelf = wishes.drawable(tobaccos)
     own = store.own_templates()
+    if template in {t.id for t in CLASSICS}:
+        own = CLASSICS
     if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
         raise LookupError("Unknown template")
     by_id = {t.id: t for t in tobaccos}
@@ -136,7 +161,9 @@ def make_mix(
     if use_up:
         for tid, weight in boosts(use_up_reasons(store, shelf)).items():
             boost[tid] = boost.get(tid, 1.0) * weight
-    for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else ()):
+    for tid, weight in mood_weights(shelf, wishes.mood).items():
+        boost[tid] = boost.get(tid, 1.0) * weight
+    for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else (), mood_promises(wishes.mood)):
         for tid, weight in like_boosts(shelf, likes).items():
             boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()

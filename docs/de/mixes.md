@@ -5,6 +5,7 @@
 ## Meine Mixe und Tagebuch
 
 - **Meine Mixe:** Hier steht jeder Mix, den du gespeichert, benannt, bewertet oder als Favorit markiert hast, und wie oft du ihn geraucht hast (gezählt wird beim Abbuchen in Larder, mit einem Tagebucheintrag und ohne Larder mit „Heute geraucht“). Was Mix and Match gemacht hat, steht getrennt darunter unter „Zuletzt vorgeschlagen“, bis du es behältst. Gute Bewertungen machen die Tabake und Paare eines Mixes bei Mix and Match und in den Vorschlägen etwas wahrscheinlicher.
+- **Nach Stimmung suchen:** Das Suchfeld versteht auch Worte wie „frisch“, „Dessert“ oder *ohne Mango* und findet dann Mixe, die so sind, selbst wenn das Wort nirgends steht.
 - **Name und Notiz:** Gespeicherte Mixe können einen Namen und eine kurze Notiz bekommen (zum Beispiel „nächstes Mal weniger Minze“). Beides steht in „Meine Mixe“ und ist dort durchsuchbar.
 - **Sitzungs-Tagebuch:** Zu jedem gespeicherten Mix notierst du das Setup (HMD, Kamin, Alufolie oder E-HMD, Kopf-Art und Beschreibung), das Anrauchen und das Rauchen mit Kohlen, Anordnung und Dauer, beim E-HMD mit Minuten und Grad. Frühere Eingaben werden als Vorschläge angeboten. Den Tag kannst du wählen und einen Eintrag später korrigieren. Das Tagebuch ist in „Meine Mixe“ durchsuchbar.
 - **Varianten:** „Variante ausprobieren“ macht eine zweite Fassung eines gespeicherten Mixes, mit anderen Anteilen oder einem anderen Tabak. Das Original bleibt, wie es ist. „Vergleichen“ zeigt beide nebeneinander mit den Unterschieden, deinen Sternen und dem Gewinner.

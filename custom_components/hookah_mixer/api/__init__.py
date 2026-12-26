@@ -12,7 +12,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN, SIGNAL_STOCK
-from ..engine import BASES, FAMILIES, NOTES, STRENGTHS, family_of, label_of
+from ..engine import BASES, CLASSIC_NOTES, FAMILIES, NOTES, STRENGTHS, family_of, label_of
 from ..larder_source import async_refresh
 from ..mixing import usual_bowl
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
@@ -27,7 +27,7 @@ from .barcodes import (
 )
 from .bookings import ws_opened, ws_take_grams, ws_undo_take, ws_used_up
 from .common import _info_json, _larder_json, _mixes_json, _store, _taste_json, _templates_json, _tobacco_json
-from .mixer import ws_grams, ws_mix_and_match, ws_set_avoid, ws_set_view, ws_substitutes, ws_suggest
+from .mixer import ws_grams, ws_mix_and_match, ws_mood, ws_set_avoid, ws_set_view, ws_substitutes, ws_suggest
 from .mixes import (
     ws_diary_add,
     ws_diary_delete,
@@ -138,6 +138,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_import,
         ws_opinion_save,
         ws_block,
+        ws_mood,
         ws_unblock,
         ws_timer,
         ws_timer_diary,
@@ -199,6 +200,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "bag": store.bag,
             "opinions": store.opinions,
             "blocked": store.blocked,
+            "classics": [{"id": cid, "notes": list(notes)} for cid, notes in CLASSIC_NOTES.items()],
             "timer": store.clock.as_json(),
         },
     )

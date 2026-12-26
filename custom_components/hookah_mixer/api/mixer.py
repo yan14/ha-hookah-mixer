@@ -11,7 +11,17 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import DOMAIN
-from ..engine import BALANCE_LIMIT, balance, build_mix, split_grams, stock_shortages, substitutes, suggest
+from ..engine import (
+    BALANCE_LIMIT,
+    balance,
+    build_mix,
+    read_mood,
+    split_grams,
+    stock_shortages,
+    substitutes,
+    suggest,
+    suits,
+)
 from ..larder_source import async_refresh
 from ..mixing import WEAK_SCORE, make_mix, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
@@ -37,7 +47,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     pool = wishes.pool(store.tobaccos())
     ranked = suggest(
         chosen,
@@ -92,7 +102,7 @@ async def ws_mix_and_match(
     """
     store = _store(hass)
     await async_refresh(hass, store)
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     draw = partial(
         make_mix,
         store,
@@ -171,6 +181,31 @@ async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     )
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/mood",
+        vol.Required("text"): vol.All(str, vol.Length(max=200)),
+        vol.Optional("find", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_mood(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """How a few words such as "fresh with mango" are understood; with ``find`` the saved mixes per word."""
+    store = _store(hass)
+    words, unknown = read_mood(msg["text"])
+    out: list[dict[str, Any]] = [
+        {"text": w.text, "mood": w.mood, "note": w.note, "no": w.no, "want": list(w.want), "strength": w.strength}
+        for w in words
+    ]
+    if msg["find"] and words:
+        by_id = {t.id: t for t in store.tobaccos()}
+        mixes = [(k, m) for k, m in store.mixes.items() if all(i in by_id for i in m["ids"])]
+        for entry, word in zip(out, words, strict=True):
+            entry["keys"] = [k for k, m in mixes if suits(word, [by_id[i] for i in m["ids"]], m["shares"])]
+    connection.send_result(msg["id"], {"words": out, "unknown": unknown})
+
+
 # ---- unwanted flavours and guests ----
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_avoid", vol.Required("avoid"): _WISH_LIST})
 @websocket_api.require_admin
@@ -215,7 +250,7 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     missing = next(t for t in chosen if t.id == msg["missing"])
     others = [t for t in chosen if t.id != missing.id]
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"])
+    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     pool = wishes.pool(store.tobaccos())
     nudge = {"ratings": store.ratings(), "bonus": wishes.bonus(pool), "blocked": store.blocked_rules()}
     found = substitutes(missing, others, pool, **nudge)

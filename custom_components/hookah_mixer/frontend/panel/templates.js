@@ -4,7 +4,7 @@ import { FRUIT } from "./wishes.js";
 
 export const TemplatesPart = (Base) => class extends Base {
   // ---- own recipe templates ----
-  _tplName(id) { return (this._s.data.templates || []).find((x) => x.id === id)?.name || this._t["tpl_" + id] || id; }
+  _tplName(id) { return (this._s.data.templates || []).find((x) => x.id === id)?.name || this._classicName(id) || this._t["tpl_" + id] || id; }
 
   _allFruit(families) { return FRUIT.every((f) => families.includes(f)); }
   _tplSlots(x) {

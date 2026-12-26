@@ -335,15 +335,15 @@ export const MixerPart = (Base) => class extends Base {
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${selCard}${fitsCard}`;
-    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${fitsCard}</div></div>`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${this._moodCard()}${selCard}${fitsCard}`;
+    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._moodCard(true)}${fitsCard}</div></div>`;
   }
 
   // ---- wishes, template and places: folded on the phone, with a line that says what counts right now ----
   _optsOpen() { return this._s.optsOpen ?? window.matchMedia("(min-width:861px)").matches; }
   _optsNow() {
     const s = this._s, t = this._t, L = s.data.larder, w = s.today;
-    return [s.useUp ? t.useUp : "", ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),
+    return [s.useUp ? t.useUp : "", ...(w.mood?.words || []).map((x) => this._moodName(x)), ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),
       ...this._here().map((g) => g.name), s.template === "auto" ? t.tplAuto : s.template ? this._tplName(s.template) : "",
       L.status === "ok" && L.selected.length ? (L.selected.length === 1 ? t.opPlace : t.opPlaces.replace("{n}", L.selected.length)) : ""].filter(Boolean);
   }

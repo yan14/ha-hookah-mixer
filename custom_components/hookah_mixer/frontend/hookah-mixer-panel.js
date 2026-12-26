@@ -15,6 +15,7 @@ import { HeadsPart } from "./panel/heads.js";
 import { ImportPagePart } from "./panel/import-page.js";
 import { MixerPart } from "./panel/mixer.js";
 import { MixesPart } from "./panel/mixes.js";
+import { MoodPart } from "./panel/mood.js";
 import { MorePart } from "./panel/more.js";
 import { OpinionsPart } from "./panel/opinions.js";
 import { PacksPart } from "./panel/packs.js";
@@ -29,7 +30,7 @@ import { TemplatesPart } from "./panel/templates.js";
 import { TimerPart } from "./panel/timer.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -58,6 +59,7 @@ class HookahMixerPanel extends Parts {
     this.shadowRoot.addEventListener("mouseup", () => { this._downUntil = 0; });
     this.shadowRoot.addEventListener("keydown", (e) => {
       const el = e.target;
+      if (e.key === "Enter" && el.id === "mood") { this._moodGo(); return; }
       if ((e.key !== "Enter" && e.key !== " ") || !el.matches?.("[data-a][role=button]")) return;
       e.preventDefault();
       el.click();
@@ -233,6 +235,7 @@ class HookahMixerPanel extends Parts {
 
   _label(id) { const t = this._by[id]; return t ? `${t.brand ? t.brand + " " : ""}${t.name}` : id; }
   _noteName(k) { return this._note?.[k]?.[this._lang] || k; }
+  _noteColor(n) { return NOTE_COLOR[n] || FAMILY_COLOR[this._note?.[n]?.family] || NO_COLOR; }
   // the colour of a tobacco; on a dark background the dark ones get brighter
   _color(id) {
     const x = this._by[id], note = x?.notes.find((n) => this._note?.[n]?.family !== "fresh_cool") || x?.notes[0];
@@ -283,6 +286,7 @@ class HookahMixerPanel extends Parts {
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "timer") { s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
+    else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^bl[A-Z]/.test(a)) this._blockClick(a, el);
     else if (a === "op") this._opinionClick(el);
     else if (/^tm[A-Z]/.test(a)) this._timerAction(a, el);
@@ -329,7 +333,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "remove") { const at = s.selected.indexOf(id), now = s.shares || s.mix?.shares; s.shares = at >= 0 && now && now.length === s.selected.length ? dropShare(now, at) : null; s.selected = s.selected.filter((x) => x !== id); s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.locks = null; s.vd = null; s.varKey = ""; s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "match" || a === "matchNew") this._match(a === "matchNew", el.dataset.v === "top");
-    else if (a === "wishClear") { Object.assign(s.today, { without: [], wanted: [], guests: [] }); s.template = ""; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
+    else if (a === "wishClear") { Object.assign(s.today, { without: [], wanted: [], guests: [], mood: null }); s.moodText = ""; s.template = ""; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
     else if (a === "lock") this._lock(id);
     else if (a === "swap") this._swapAsk(id);
     else if (a === "swapTake") this._swapTake(id);
@@ -444,7 +448,8 @@ class HookahMixerPanel extends Parts {
     else if (id === "eorigin") s.editing.origin = e.target.value;
     else if (id === "eeans") s.editing.eans = e.target.value;
     else if (id === "bcq") { s.bcQ = e.target.value; this._render("bcq"); }
-    else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); }
+    else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); this._mixMoodSoon(); }
+    else if (id === "mood") s.moodText = e.target.value;
     else if (id === "shin") s.shText = e.target.value;
     else if (e.target.dataset.a === "dfield") this._setPath((s.dd[e.target.dataset.k] ||= this._diaryDraft()), e.target.dataset.f, e.target.value);
     else if (id === "iq") { s.imp.q = e.target.value; s.imp.limit = 150; this._render("iq"); }
