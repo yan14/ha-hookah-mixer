@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.1 - 2026-12-26
+
+- Fixed: when planning an evening, now and then a bowl missed a flavour that you or a guest had wished for, although the shelf had it. Wishes now come before the strength.
+
 ## 1.18.0 - 2026-12-26
 
 Block B29 "Plan an evening".
