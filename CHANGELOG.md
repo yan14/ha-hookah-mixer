@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.17.0 - 2026-12-26
+
+Block B28 "Ask and be reminded".
+
+- **Ask by voice (#99):** Assist answers "What do I smoke today?" or "Was rauche ich heute?" with the mix of the day and its grams. Import the blueprint, save the automation, done. You can change the questions.
+- **For Alexa and other speakers** there is a blueprint for a script that says the same sentence. The documentation explains the way through a routine.
+- New action `hookah_mixer.say_mix` returns the sentence, in German or English, for the mix of the day, the last one or a saved mix. It names no guests, saves nothing and deducts nothing. `generate_mix` now also returns such a list in `text`.
+- **Reminder of packs that are open for long (#100):** a blueprint sends a message when a tobacco has been open for longer than you like, together with a mix that uses it up. The same tobacco comes again only after a pause.
+- New sensor "Open tobaccos" with the tobaccos that have a date of opening and the days since then.
+- "More → On dashboard and phone" leads to all blueprints.
+
 ## 1.16.0 - 2026-12-26
 
 Block B27 "Learning from the sliders".
