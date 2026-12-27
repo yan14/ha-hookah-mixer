@@ -16,7 +16,7 @@
 
 ## The first five minutes
 
-1. Under "Shelf" tap "Put tobacco on the shelf" and choose what you have at home. If the search does not find a kind, create it there with "Create as a new kind" and its flavours. With Larder your stock is already there.
+1. Under "Shelf" tap "Put tobacco on the shelf" and choose what you have at home. If the search does not find a kind, create it there with "Create as a new kind" and its flavours. "Save and next" keeps the brand, so several kinds go quickly one after the other. With Larder your stock is already there.
 2. In the "Mixer" tap "Mix and match". You get a finished mix, "Mix again" makes a new one around the same tobacco.
 3. Move the sliders until you like it and set the amount for your bowl at the top. The number from 0 to 10 says how well the flavours go together: from 7 good, from 8 great, below 5 hardly.
 4. Give it stars or a name. The mix is now under "My mixes".

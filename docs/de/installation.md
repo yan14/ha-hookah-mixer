@@ -16,7 +16,7 @@
 
 ## Die ersten fünf Minuten
 
-1. Unter „Regal“ auf „Tabak ins Regal legen“ tippen und auswählen, was du zu Hause hast. Findet die Suche eine Sorte nicht, legst du sie dort mit „Als neue Sorte anlegen“ und ihren Aromen an. Mit Larder steht dein Bestand schon da.
+1. Unter „Regal“ auf „Tabak ins Regal legen“ tippen und auswählen, was du zu Hause hast. Findet die Suche eine Sorte nicht, legst du sie dort mit „Als neue Sorte anlegen“ und ihren Aromen an. „Speichern und nächste“ lässt die Marke stehen, so gehen mehrere Sorten schnell hintereinander. Mit Larder steht dein Bestand schon da.
 2. Im „Mixer“ auf „Mix and Match“ tippen. Du bekommst einen fertigen Mix, „Neu mischen“ macht einen neuen um denselben Tabak herum.
 3. Regler schieben, bis es dir gefällt, und oben die Menge für deinen Kopf einstellen. Die Zahl von 0 bis 10 sagt, wie gut die Aromen zusammenpassen: ab 7 gut, ab 8 super, unter 5 kaum.
 4. Sterne oder einen Namen geben. Der Mix steht jetzt unter „Meine Mixe“.

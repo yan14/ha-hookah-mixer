@@ -358,8 +358,8 @@ class HookahMixerPanel extends Parts {
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
     else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
-    else if (a === "new") { s.editBack = ""; s.editing = { shelf: el.dataset.v === "shelf", id: null, brand: "", name: "", notes: [], base: "virginia", strength: "", origin: "", own: true }; if (s.editing.shelf) this._newFrom(s.f.add.q); this._render(); window.scrollTo(0, 0); }
-    else if (a === "cancel") { this._editDone(); this._render(); }
+    else if (a === "new") { s.editBack = ""; s.edMsg = ""; s.editing = this._newKind(el.dataset.v === "shelf"); if (s.editing.shelf) this._newFrom(s.f.add.q); this._render(); window.scrollTo(0, 0); }
+    else if (a === "cancel") this._editCancel();
     else if (a === "addRound") { if (s.rounds.length < 8) { const h = this._head(s.rounds[0].headId); s.rounds.push({ headId: h ? h.id : null, count: s.rounds[0].count, g: s.rounds[0].g }); this._refresh(); } }
     else if (a === "delRound") { s.rounds.splice(Number(el.dataset.i), 1); this._syncTotal(); this._refresh(); }
     else if (a === "roundsToggle") { s.roundsOpen = !(s.roundsOpen || s.rounds.length > 1 || s.headsEdit); s.headsEdit = s.roundsOpen && s.headsEdit; this._render(); }
@@ -369,7 +369,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "setView") this._setView(el.dataset.v);
     else if (a === "wishDel") this._wishSet(el.dataset.f, this._wishList(el.dataset.f).filter((x) => x !== el.dataset.v));
     else if (a === "guestHere") { const g = s.today.guests; s.today.guests = g.includes(id) ? g.filter((x) => x !== id) : [...g, id]; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
-    else if (a === "guestNew") { s.gd = { id: "", name: "", likes: [], dislikes: [] }; s.gMsg = ""; this._render(); this.shadowRoot.getElementById("gname")?.focus(); }
+    else if (a === "guestNew") { s.gd = { id: "", name: "", likes: [], dislikes: [], here: el.dataset.v === "here" }; s.gMsg = ""; this._render(); this.shadowRoot.getElementById("gname")?.focus(); }
     else if (a === "guestEdit") { const g = s.data.guests.find((x) => x.id === id); if (g) { s.gd = { ...g, likes: [...g.likes], dislikes: [...g.dislikes] }; s.gMsg = ""; this._render(); window.scrollTo(0, 0); } }
     else if (a === "guestCancel") { s.gd = null; this._render(); }
     else if (a === "guestSave") this._guestSave();
@@ -399,6 +399,7 @@ class HookahMixerPanel extends Parts {
     }
     else if (a === "famToggle") { const f = (s.editing.fams ||= []), v = el.dataset.v; s.editing.fams = f.includes(v) ? f.filter((x) => x !== v) : [...f, v]; this._render(); }
     else if (a === "save") this._save();
+    else if (a === "saveNext") this._save(true);
     else if (a === "delete") this._delete();
     else if (a === "area") this._setAreas(el.dataset.id);
     else if (a === "pick") this._pickAction(el);
@@ -594,7 +595,7 @@ class HookahMixerPanel extends Parts {
   }
   _edited() {
     const ed = this._s.editing;
-    return !!ed && (!!ed.extra || (ed.id ? ed.was !== JSON.stringify([ed.brand, ed.name, ed.notes, ed.base, ed.strength, ed.origin]) : !!(ed.brand || ed.name || ed.notes.length)));
+    return !!ed && (!!ed.extra || (ed.id ? ed.was !== JSON.stringify([ed.brand, ed.name, ed.notes, ed.base, ed.strength, ed.origin]) : !!(ed.brand !== (ed.kept || "") || ed.name || ed.notes.length)));
   }
   // the mix in the mixer survives leaving Mixmaker for some hours
   _keepCurrent() {

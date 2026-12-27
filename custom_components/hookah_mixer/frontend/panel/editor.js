@@ -4,9 +4,12 @@ import { esc } from "./common.js";
 export const EditorPart = (Base) => class extends Base {
   _editState(t) { return { id: t.id, brand: t.brand, name: t.name, notes: [...t.notes], base: t.base || "", strength: t.strength || "", origin: t.origin || "", own: t.custom, placeholder: t.from_larder, eans: this._codesOf(t.id).join(", "), was: JSON.stringify([t.brand, t.name, t.notes, t.base || "", t.strength || "", t.origin || ""]) }; }
 
-  async _save() {
+  // with `next` the editor stays open for another kind of the same brand
+  async _save(next = false) {
     const ed = this._s.editing;
     if (!ed.name.trim()) { this.shadowRoot.getElementById("ename")?.focus(); this._s.edMsg = this._t.nameNeeded; this._render("ename"); return; }
+    const same_ = (x) => [x.brand, x.name].map((v) => v.trim().toLowerCase()).join("|");
+    if (!ed.id && this._s.data.tobaccos.some((x) => same_(x) === same_(ed))) { this._s.edMsg = this._t.edTwice; this._render("ename"); return; }
     this._s.edMsg = "";
     if (ed.extra && !this._priceFine(ed)) return;
     const saveExtra = async (id) => {
@@ -20,9 +23,30 @@ export const EditorPart = (Base) => class extends Base {
     if (!ed.id && ed.extra && saved?.id && !(await saveExtra(saved.id))) { ed.id = saved.id; return; }
     if (!(await this._eansSave(ed.id || saved?.id))) { if (!ed.id && saved?.id) { ed.id = saved.id; ed.extra = null; ed.was = JSON.stringify([ed.brand, ed.name, ed.notes, ed.base, ed.strength, ed.origin]); } return; }
     if (ed.id && ed.op) { try { await this._ws("opinion_save", { tobacco_id: ed.id, ...ed.op }); } catch (err) { this._failed(err); return; } }
+    const label = `${ed.brand.trim()} ${ed.name.trim()}`.trim(), done = [...(ed.done || []), label];
+    if (next && saved) {
+      this._s.editing = { ...this._newKind(ed.shelf), brand: ed.brand.trim(), base: ed.base, origin: ed.origin, kept: ed.brand.trim(), done };
+      await this._load();
+      window.scrollTo(0, 0);
+      this.shadowRoot.getElementById("ename")?.focus();
+      return;
+    }
     this._editDone();
-    if (ed.shelf) { this._s.adding = false; this._s.impMsg = this._t.putDone.replace("{x}", `${ed.brand} ${ed.name}`.trim()); }
+    if (!ed.id) this._addedMsg(ed.shelf, done);
     await this._load();
+  }
+  _newKind(shelf) { return { shelf, id: null, brand: "", name: "", notes: [], base: "virginia", strength: "", origin: "", own: true }; }
+  _addedMsg(shelf, done) {
+    const s = this._s, t = this._t;
+    if (shelf) s.adding = false;
+    s.impMsg = (done.length > 1 ? t[shelf ? "putDoneN" : "edDoneN"].replace("{n}", done.length) : t[shelf ? "putDone" : "edDone1"]).replace("{x}", done.join(", "));
+  }
+  // leaving the editor; what was saved on the way is said like after saving
+  _editCancel() {
+    const ed = this._s.editing;
+    this._editDone();
+    if (ed?.done?.length) this._addedMsg(ed.shelf, ed.done);
+    this._render();
   }
 
   // the barcodes are saved apart: a wrong one keeps the editor open and says why
@@ -122,8 +146,10 @@ export const EditorPart = (Base) => class extends Base {
         <label class="muted">${esc(t.strength)} <select id="estrength"><option value="" ${ed.strength ? "" : "selected"}>${esc(t.str_)}</option>${["light", "medium", "strong"].map((v) => `<option value="${v}" ${ed.strength === v ? "selected" : ""}>${esc(t["str_" + v])}</option>`).join("")}</select></label>
         <input type="text" id="eorigin" maxlength="40" placeholder="${esc(t.origin)}" aria-label="${esc(t.origin)}" value="${esc(ed.origin)}"></div>`;
     const more = ed.id ? `${this._opinionBox(ed.id)}${this._packsHtml(ed.id)}${this._pricesHtml(ed.id)}${this._histHtml()}` : "";
-    return `<div class="card editor">${name}${this._s.edMsg && (!ed.name.trim() || this._s.edMsg === t.packBad) ? `<div class="warn" role="alert">${esc(this._s.edMsg)}</div>` : ""}${pack}${notes}${kind}${more}
+    const done = ed.done?.length ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${esc(t.edSaved.replace("{x}", ed.done.at(-1)))}${ed.done.length > 1 ? ` ${esc(t.edSoFar.replace("{n}", ed.done.length))}` : ""}</span></div>` : "";
+    return `<div class="card editor">${done}${name}${this._s.edMsg && (!ed.name.trim() || [t.packBad, t.edTwice].includes(this._s.edMsg)) ? `<div class="warn" role="alert">${esc(this._s.edMsg)}</div>` : ""}${pack}${notes}${kind}${more}
       <div class="row savebar"><button class="btn" data-a="save"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>
-        <button class="btn sec" data-a="cancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button></div></div>${ed.id ? `<div class="row" style="justify-content:center"><button class="btn danger" data-a="delete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(ed.own ? t.del : t.reset)}</button></div>` : ""}`;
+        ${ed.id ? "" : `<button class="btn sec" data-a="saveNext"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.edNext)}</button>`}
+        <button class="btn sec" data-a="cancel"><ha-icon icon="${ed.done?.length ? "mdi:check" : "mdi:close"}"></ha-icon>${esc(ed.done?.length ? t.edReady : t.cancel)}</button></div></div>${ed.id ? `<div class="row" style="justify-content:center"><button class="btn danger" data-a="delete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(ed.own ? t.del : t.reset)}</button></div>` : ""}`;
   }
 };

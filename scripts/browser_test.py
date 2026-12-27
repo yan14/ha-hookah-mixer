@@ -262,6 +262,55 @@ def editor(d: Dashboard) -> None:
     d.until("!e._s.editing && e._extra(a).price === 18.9 && e._extra(a).pack_g === 200", one)
 
 
+def several_kinds(d: Dashboard) -> None:
+    """Save and next: the brand stays, the rest is empty, and a kind cannot be added twice."""
+    d.more("kinds")
+    count = d.ask("e._s.data.tobaccos.length")
+    d.click("new")
+    d.el("#ebrand").fill("Testmarke")
+    d.el("#ename").fill("Erste")
+    d.el("#nq").fill("ban")
+    d.until("e.shadowRoot.querySelectorAll('.editor [data-a=note]').length > 0")
+    d.el(".editor [data-a=note]").first.click()
+    d.click("saveNext")
+    d.until("e._s.editing?.done?.length === 1 && e._s.data.tobaccos.length === a + 1", count)
+    assert d.ask("[e._s.editing.brand, e._s.editing.name, e._s.editing.notes.length]") == ["Testmarke", "", 0]
+    assert d.ask("e.shadowRoot.activeElement?.id") == "ename"
+    assert not d.ask("e._edited()")  # the brand alone is nothing to lose
+    d.page.keyboard.type("erste")
+    d.click("saveNext")
+    d.until("e._s.edMsg === e._t.edTwice")
+    d.el("#ename").fill("Zweite")
+    d.click("saveNext")
+    d.until("e._s.editing?.done?.length === 2")
+    d.click("cancel")
+    d.until("!e._s.editing && e._s.impMsg.includes('Testmarke Erste, Testmarke Zweite')")
+    assert d.ask("e._s.data.tobaccos.length") == count + 2
+
+
+def guest_in_the_mixer(d: Dashboard) -> None:
+    """A guest is added without leaving the mixer, and is there at once; the mix stays."""
+    d.mix()
+    chosen = d.ask("e._s.selected.join()")
+    if not d.el("[data-a=guestNew]").count():
+        d.click("optsToggle")
+    d.click("guestNew")
+    d.el("#gname").fill("Testgast")
+    d.el(".gedit [data-f=likes]").last.select_option("mint")
+    d.until("e._s.gd.likes.length === 1")
+    assert d.el("#gname").input_value() == "Testgast"
+    d.click("guestSave")
+    d.until("!e._s.gd && e._here().some((g) => g.name === 'Testgast')")
+    assert d.ask("e._s.tab === 'mix' && e._s.selected.join() === a", chosen)
+    d.click("guestNew")
+    d.el("#gname").fill("Testgast")
+    d.click("guestSave")
+    d.until("e._s.gMsg")
+    d.click("guestCancel")
+    d.until("!e._s.gd")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
 def back_button(d: Dashboard) -> None:
     """Back goes through the pages and the mix stays."""
     d.mix()
@@ -1010,6 +1059,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     quick_choice,
     back_button,
     editor,
+    several_kinds,
+    guest_in_the_mixer,
     stock,
     backup,
     share_and_read,

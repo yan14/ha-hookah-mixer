@@ -126,6 +126,7 @@ button.btn.discard { background:color-mix(in srgb, var(--error-color) 14%, var(-
 .setrow { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; } .setrow small { display:block; color:var(--mx-mute); font-size:13px; }
 .edh { margin:16px 0 8px; font-size:16px; font-weight:600; }
 .famrow { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:4px 2px; background:none; border:none; border-bottom:1px solid var(--mx-line, rgba(128,128,128,.25)); color:inherit; font:inherit; text-align:left; cursor:pointer; } .famrow span { flex:1; } .famrow b { min-width:22px; text-align:center; border-radius:11px; background:var(--mx-soft); padding:1px 6px; font-size:13px; } .famchips { padding:10px 0; }
+.okmsg > ha-icon:first-child { flex:none; } .okmsg > ha-icon:first-child + * { flex:1; } .gnew { display:inline-flex; align-items:center; gap:4px; --mdc-icon-size:16px; }
 .savebar { position:sticky; bottom:var(--mx-navh, 62px); z-index:3; margin:16px -6px 0; padding:10px 6px; background:var(--mx-card); }
 .okmsg { justify-content:space-between; display:flex; align-items:center; gap:8px; margin:12px 0; padding:11px 14px; border-radius:16px; background:var(--mx-soft); color:var(--mx-fg); }
 .wishes { margin-top:12px; } .wishes .row { margin:6px 0; } .wish { display:inline-flex; align-items:center; gap:4px; --mdc-icon-size:16px; } .wishsel { max-width:230px; padding:7px 12px; font-size:15px; }

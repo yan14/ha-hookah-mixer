@@ -78,7 +78,7 @@ export const WishesPart = (Base) => class extends Base {
     return `<div class="wishes"><div class="row"><span class="muted">${esc(t.wantToday)}</span>${this._wishChips(s.today.wanted, "wanted")}${this._wishPick(s.today.wanted, "wanted", t.wantAdd)}</div>
       <div class="row"><span class="muted">${esc(t.wishToday)}</span>${this._wishChips(s.today.without, "today")}${this._wishPick(s.today.without, "today", t.wishAdd)}</div>
       <div class="row">${guests.length ? `<span class="muted">${esc(t.wishWho)}</span>${guests.map((g) => { const on = s.today.guests.includes(g.id); return `<button class="chip pick ${on ? "on" : ""}" data-a="guestHere" data-id="${esc(g.id)}" aria-pressed="${on}">${esc(g.name)}</button>`; }).join("")}`
-        : `<button class="link" data-a="moreItem" data-v="guests">${esc(t.guestNone)}</button>`}</div>
+        : ""}${s.gd?.here ? "" : `<button class="chip pick gnew" data-a="guestNew" data-v="here"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.guestNew)}</button>`}</div>${s.gd?.here ? this._guestForm() : ""}
       ${never.length ? `<div class="row"><span class="muted">${esc(t.wishNever)} ${esc(never.map((w) => this._wishName(w)).join(", "))}</span><button class="link" data-a="moreItem" data-v="guests">${esc(t.wishEdit)}</button></div>` : ""}</div>`;
   }
 
@@ -105,14 +105,19 @@ export const WishesPart = (Base) => class extends Base {
   }
   _likedBy(x) { return this._here().filter((g) => this._wishHits(x.notes, g.likes).length).map((g) => g.name).join(", "); }
 
+  // the same form on the page of the guests and right in the mixer
+  _guestForm() {
+    const s = this._s, t = this._t, gd = s.gd;
+    const part = (field, title, label) => `<h3>${esc(title)}</h3><div class="row">${this._wishChips(gd[field], field)}${this._wishPick(gd[field], field, label)}</div>`;
+    return `<div class="gedit"><input type="text" class="full" id="gname" maxlength="40" placeholder="${esc(t.guestName)}" aria-label="${esc(t.guestName)}" value="${esc(gd.name)}">
+        ${part("likes", t.guestLikes, t.guestAddLike)}${part("dislikes", t.guestDislikes, t.guestAddDislike)}${s.gMsg ? `<div class="warn" role="status">${esc(s.gMsg)}</div>` : ""}
+        <div class="row" style="margin-top:14px"><button class="btn" data-a="guestSave"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button><button class="btn sec" data-a="guestCancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
+        ${gd.id ? `<button class="btn danger" data-a="guestDel" data-id="${esc(gd.id)}"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.del)}</button>` : ""}</div></div>`;
+  }
   _renderGuests() {
     const s = this._s, t = this._t, gd = s.gd, list = s.data.guests || [];
     const never = `<div class="card"><h2>${esc(t.wishNever)}</h2><p class="muted">${esc(t.neverHint)}</p><div class="row">${this._wishChips(s.data.avoid, "avoid")}${this._wishPick(s.data.avoid, "avoid", t.neverAdd)}</div></div>`;
-    const part = (field, title, label) => `<h3>${esc(title)}</h3><div class="row">${this._wishChips(gd[field], field)}${this._wishPick(gd[field], field, label)}</div>`;
-    const edit = gd ? `<div class="gedit"><input type="text" class="full" id="gname" maxlength="40" placeholder="${esc(t.guestName)}" aria-label="${esc(t.guestName)}" value="${esc(gd.name)}">
-        ${part("likes", t.guestLikes, t.guestAddLike)}${part("dislikes", t.guestDislikes, t.guestAddDislike)}${s.gMsg ? `<div class="warn" role="status">${esc(s.gMsg)}</div>` : ""}
-        <div class="row" style="margin-top:14px"><button class="btn" data-a="guestSave"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button><button class="btn sec" data-a="guestCancel"><ha-icon icon="mdi:close"></ha-icon>${esc(t.cancel)}</button>
-        ${gd.id ? `<button class="btn danger" data-a="guestDel" data-id="${esc(gd.id)}"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.del)}</button>` : ""}</div></div>` : "";
+    const edit = gd ? this._guestForm() : "";
     const says = (g) => [g.likes.length ? `${t.guestLikes} ${g.likes.map((w) => this._wishName(w)).join(", ")}` : "", g.dislikes.length ? `${t.guestDislikes} ${g.dislikes.map((w) => this._wishName(w)).join(", ")}` : ""].filter(Boolean);
     const rows = list.filter((g) => g.id !== gd?.id).map((g) => `<div class="item"><div class="main"><div class="t">${esc(g.name)}</div>${(says(g).length ? says(g) : [t.guestEmpty]).map((x) => `<div class="b">${esc(x)}</div>`).join("")}</div>
       <button class="btn sec" data-a="guestEdit" data-id="${esc(g.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button></div>`).join("");
@@ -122,7 +127,8 @@ export const WishesPart = (Base) => class extends Base {
   async _guestSave() {
     const s = this._s, gd = s.gd;
     try {
-      await this._ws("guest_save", { ...(gd.id ? { guest_id: gd.id } : {}), name: gd.name, likes: gd.likes, dislikes: gd.dislikes });
+      const r = await this._ws("guest_save", { ...(gd.id ? { guest_id: gd.id } : {}), name: gd.name, likes: gd.likes, dislikes: gd.dislikes });
+      if (gd.here) { s.today.guests = [...new Set([...s.today.guests, r.guest.id])]; s.matchMsg = ""; s.swap = null; this._saveToday(); } // added in the mixer: then this guest is there
       s.gd = null; s.gMsg = "";
       await this._load();
     } catch { s.gMsg = this._t.guestErr; this._render(); }
