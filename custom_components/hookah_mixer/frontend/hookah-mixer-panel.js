@@ -43,7 +43,7 @@ class HookahMixerPanel extends Parts {
     this._narrow = false;
     this._s = {
       tab: "mix", data: null, error: false, selected: [], sugg: [], mix: null, total: 20, rounds: [{ headId: null, count: 1, g: 20 }], headsEdit: false, headDraft: null, statsRange: "all", stats: null, hist: null, today: this._loadToday(), gd: null, gMsg: "", vd: null, varKey: "", cmp: "", sharing: null, shText: "", shPrev: null, shMsg: "", subs: {}, mixTob: [], dOpen: {}, dd: {}, shares: null, grams: null,
-      onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", useUp: this._kept("useup"), optsOpen: this._kept("opts", null), tkDiary: this._kept("diary"), imp: null, short: [], f: this._loadFilters(),
+      onlyShelf: true, size: 3, template: "", usedTemplate: "", editing: null, matchMsg: "", useUp: this._kept("useup"), optsOpen: this._kept("opts", null), dMore: {}, smoked: "", imp: null, short: [], f: this._loadFilters(),
     };
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
     this.shadowRoot.addEventListener("input", (e) => this._onInput(e));
@@ -302,6 +302,10 @@ class HookahMixerPanel extends Parts {
     else if (a === "tobFilterDel") { s.mixTob = s.mixTob.filter((x) => x !== id); this._render(); }
     else if (a === "tobFilterClear") { s.mixTob = []; this._render(); }
     else if (a === "diaryToggle") { s.dOpen[el.dataset.k] = !s.dOpen[el.dataset.k]; if (s.dOpen[el.dataset.k] && !s.dd[el.dataset.k]) s.dd[el.dataset.k] = this._diaryDraft(); this._render(); }
+    else if (a === "dMore") { s.dMore[el.dataset.k] = !s.dMore[el.dataset.k]; s.dd[el.dataset.k] ||= this._diaryDraft(); this._render(); }
+    else if (a === "smoke") this._smokeMix();
+    else if (a === "smokeOnly") this._smokeMix(true);
+    else if (a === "smokeUndo") this._smokeUndo();
     else if (a === "dchip") { const d = (s.dd[el.dataset.k] ||= this._diaryDraft()); d[el.dataset.f] = d[el.dataset.f] === el.dataset.v ? "" : el.dataset.v; this._render(); }
     else if (a === "stepAdd") { const d = (s.dd[el.dataset.k] ||= this._diaryDraft()); ((d[el.dataset.p] ||= {}).steps ||= [{}]).push({}); this._render(); }
     else if (a === "stepDel") { const d = s.dd[el.dataset.k]; if (d && d[el.dataset.p]?.steps) { d[el.dataset.p].steps.splice(Number(el.dataset.i), 1); this._render(); } }
@@ -406,7 +410,6 @@ class HookahMixerPanel extends Parts {
     else if (a === "rate" || a === "fav") this._rateClick(el);
     else if (a === "discard") this._discard();
     else if (a === "discardClose") this._discard("close");
-    else if (a === "mixed") this._saveMix(s.selected, { mixed: true }, s.shares, this._amount());
     else if (a === "keepMix") { if (el.dataset.k) this._keepMix(el.dataset.k); else this._saveMix(s.selected, {}, s.shares, this._amount()); }
     else if (a === "sugAll") { s.sugAll = true; this._render(); }
     else if (a === "openMix") this._openMix(el.dataset.k);
@@ -477,7 +480,6 @@ class HookahMixerPanel extends Parts {
     else if (t.id === "size") { s.size = Number(t.value); }
     else if (t.id === "shnote") this._shareNote(t.checked);
     else if (t.id === "tkstrict") { s.strict = t.checked; }
-    else if (t.id === "tkdiary") { s.tkDiary = t.checked; this._keep("diary", t.checked); }
     else if (t.id === "useup") { s.useUp = t.checked; this._keep("useup", t.checked); }
     else if (t.id === "habiton") this._habitSet({ on: t.checked });
     else if (t.id === "todolist") this._setTodo(t.value);

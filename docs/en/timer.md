@@ -44,7 +44,7 @@ Under "Where shall I tell you?" choose one or more targets. Nothing is chosen at
 
 ## After the session
 
-A session of ten minutes or more is offered for the diary of its mix: with the real times of heating up and smoking, for an e-HMD with the degrees, for coals with what you entered in the plan. "Add it" saves it, "Leave it out" forgets it. Nothing is saved without your tap, and the mix counts as smoked once, also when you deduct the grams. A session without a mix asks which one it was. You can correct the entry in the diary of the mix.
+A session of ten minutes or more is offered for the diary of its mix: with the real times of heating up and smoking, for an e-HMD with the degrees, for coals with what you entered in the plan. "Add it" saves it, "Leave it out" forgets it. Nothing is saved without your tap, and the mix counts as smoked once, also when you deduct the grams or tapped "Smoked" already: then the session completes that entry. A session without a mix asks which one it was. You can correct the entry in the diary of the mix.
 
 If a step took clearly longer or shorter than planned in at least three sessions, the plan suggests the better time. More time, skipping and being reminded later count for that.
 

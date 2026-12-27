@@ -44,7 +44,7 @@ export const MorePart = (Base) => class extends Base {
       await this._ws("backup_restore", { backup, confirm: true });
       s.bk = { msg: t.bkDone };
       // nothing on the screen may point to data that is gone
-      Object.assign(s, { vd: null, varKey: "", cmp: "", gd: null, selected: [], shares: null, mix: null, template: "", usedTemplate: "", base: null, mixTob: [], subs: {}, sharing: null, dd: {}, dOpen: {}, editing: null, stats: null, hist: null, td: null, bag: null, bagRes: null, why: null });
+      Object.assign(s, { vd: null, varKey: "", cmp: "", gd: null, selected: [], shares: null, mix: null, template: "", usedTemplate: "", base: null, mixTob: [], subs: {}, sharing: null, dd: {}, dOpen: {}, dMore: {}, smoked: "", took: null, editing: null, stats: null, hist: null, td: null, bag: null, bagRes: null, why: null });
       await this._load();
       this._fixRounds();
     } catch (err) { s.bk = { msg: `${t.bkErr}: ${err?.message || ""}` }; }

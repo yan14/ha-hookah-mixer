@@ -205,7 +205,9 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
     booking = store.add_booking(key, booked, fresh=saved is None or saved_as_suggestion)
-    noted = msg["diary"] and _note_booking(store, key, msg["items"], booked, booking["id"] if booking else "")
+    noted = (msg["diary"] or store.just_noted(key)) and _note_booking(
+        store, key, msg["items"], booked, booking["id"] if booking else ""
+    )
     if not noted and any(b["grams"] > 0 for b in booked):
         store.count_booking(key)
     await async_refresh(hass, store, force=True)

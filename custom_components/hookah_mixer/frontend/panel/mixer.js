@@ -123,8 +123,7 @@ export const MixerPart = (Base) => class extends Base {
       <button class="btn sec" data-a="moreItem" data-v="timer"><ha-icon icon="mdi:timer-outline"></ha-icon>${esc(t.moreTimer)}</button>
       <button class="btn sec" data-a="tplFromMix"><ha-icon icon="mdi:playlist-plus"></ha-icon>${esc(t.tplFromMix)}</button>
       ${m ? `<button class="btn sec" data-a="varTry" data-k="${esc(key)}"><ha-icon icon="mdi:source-branch"></ha-icon>${esc(t.varTry)}</button>` : ""}
-      <button class="btn sec" data-a="blAsk"><ha-icon icon="mdi:cancel"></ha-icon>${esc(t.bl_never)}</button>
-      ${this._s.vd || this._can("grams") ? "" : `<button class="btn sec" data-a="mixed"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.mxSmoked)}</button>`}</div>${m && !m.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(m)}</p>` : ""}`;
+      <button class="btn sec" data-a="blAsk"><ha-icon icon="mdi:cancel"></ha-icon>${esc(t.bl_never)}</button></div>${m && !m.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(m)}</p>` : ""}`;
   }
 
   // optional name and note of the mix; saved when the field loses focus

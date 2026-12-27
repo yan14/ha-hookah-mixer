@@ -212,7 +212,9 @@ def _session(msg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/diary_add", **_SESSION})
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/diary_add", vol.Optional("smoked", default=False): bool, **_SESSION}
+)
 @websocket_api.require_admin
 @callback
 def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
@@ -222,7 +224,7 @@ def ws_diary_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
         return
     try:
-        entry = store.add_diary(msg["key"], **_session(msg))
+        entry = store.add_diary(msg["key"], smoked=msg["smoked"], **_session(msg))
     except ValueError as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return

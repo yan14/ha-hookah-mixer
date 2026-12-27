@@ -418,6 +418,8 @@ def diary_and_folds(d: Dashboard) -> None:
     d.click("diaryToggle")
     field = d.el("#dform [data-f=result]")
     field.fill("rund")
+    assert d.el("#dform input").count() == 2  # result and minutes, the rest is folded
+    d.click("dMore")
     d.el("#dform [data-f=day]").fill("2026-01-05")
     n = d.ask("e._s.data.mixes.flatMap((m) => m.diary || []).length")
     d.click("diaryAdd")
@@ -1037,6 +1039,47 @@ def stock(d: Dashboard) -> None:
     d.until(f"Math.abs({grams} - a) < 0.01", before)
 
 
+def smoked_button(d: Dashboard) -> None:
+    """One tap deducts after the question and writes the diary; the result is added to the same entry."""
+    grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    entries = "e._s.data.mixes.flatMap((m) => m.diary || [])"
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.mix()
+    before, n = d.ask(grams), d.ask(f"{entries}.length")
+    d.click("smoke")
+    d.until(f"{grams} < a && !e._s.taking", before)
+    assert d.ask(f"{entries}.length") == n + 1
+    d.el("#took [data-f=result]").fill("Einfach rund")
+    d.el("#took input[type=number]").fill("45")
+    d.click("diaryAdd")
+    d.until(f"{entries}.some((x) => x.result === 'Einfach rund' && x.booked)")
+    assert d.ask(f"{entries}.length") == n + 1
+    assert d.el("#took .okmsg").count() == 1 and d.el("#took input").count() == 0
+    d.click("undoTake")
+    d.until(f"Math.abs({grams} - a) < 0.01", before)
+    # without Larder only the diary is written, and that can be taken back
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.mix()
+    n = d.ask(f"{entries}.length")
+    d.ask("e._smokeMix(true).then(() => 1)")
+    d.until(f"{entries}.length === a", n + 1)
+    d.el("#took [data-a=dMore]").click()
+    d.el("#took [data-f=day]").fill("2026-02-03")
+    d.el("#took [data-f=result]").fill("Verspätet")
+    d.click("diaryAdd")
+    d.until(f"{entries}.some((x) => x.result === 'Verspätet' && x.ts.startsWith('2026-02-03'))")
+    assert d.ask(f"{entries}.length") == n + 1  # the entry moved, there is no second one
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.mix()
+    n = d.ask(f"{entries}.length")
+    d.ask("e._smokeMix(true).then(() => 1)")
+    d.until(f"{entries}.length === a", n + 1)
+    assert abs(d.ask(grams) - before) < 0.01
+    d.click("smokeUndo")
+    d.until(f"{entries}.length === a", n)
+
+
 def backup(d: Dashboard) -> None:
     """The travel bag is in the backup file, and restoring brings it back."""
     key = d.ask("e._s.data.mixes.find((m) => !m.suggested).key")
@@ -1062,6 +1105,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     several_kinds,
     guest_in_the_mixer,
     stock,
+    smoked_button,
     backup,
     share_and_read,
     share_the_note,

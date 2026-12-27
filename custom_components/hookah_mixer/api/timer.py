@@ -210,6 +210,7 @@ def ws_timer_diary(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             smoke=found["smoke"],
             result=msg["result"],
             day=started if old else None,
+            since=last["started"],
         )
     store.close_last()
     connection.send_result(msg["id"], {**_all(hass), "key": key})

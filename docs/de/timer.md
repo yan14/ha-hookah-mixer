@@ -44,7 +44,7 @@ Unter „Wo soll ich mich melden?“ wählst du ein oder mehrere Ziele. Am Anfan
 
 ## Nach der Sitzung
 
-Eine Sitzung ab zehn Minuten bietet Mixmaker für das Tagebuch ihres Mixes an: mit den echten Zeiten für Anrauchen und Rauchen, beim E-HMD mit den Grad, bei Kohle mit dem, was im Plan steht. „Eintragen“ speichert sie, „Nicht eintragen“ vergisst sie. Ohne deinen Tipp wird nichts gespeichert, und der Mix zählt nur einmal als geraucht, auch wenn du die Gramm abbuchst. Eine Sitzung ohne Mix fragt, welcher es war. Korrigieren kannst du den Eintrag im Tagebuch des Mixes.
+Eine Sitzung ab zehn Minuten bietet Mixmaker für das Tagebuch ihres Mixes an: mit den echten Zeiten für Anrauchen und Rauchen, beim E-HMD mit den Grad, bei Kohle mit dem, was im Plan steht. „Eintragen“ speichert sie, „Nicht eintragen“ vergisst sie. Ohne deinen Tipp wird nichts gespeichert, und der Mix zählt nur einmal als geraucht, auch wenn du die Gramm abbuchst oder schon „Geraucht“ getippt hast: Dann ergänzt die Sitzung den vorhandenen Eintrag. Eine Sitzung ohne Mix fragt, welcher es war. Korrigieren kannst du den Eintrag im Tagebuch des Mixes.
 
 Hat ein Schritt in mindestens drei Sitzungen deutlich länger oder kürzer gedauert als geplant, schlägt der Plan die bessere Zeit vor. Dafür zählen mehr Minuten, Überspringen und spätere Erinnerungen.
 

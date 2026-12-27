@@ -18,6 +18,7 @@ MAX_HEAD_COUNT = 10
 MAX_EVENTS = 2000
 MAX_EVENTS_PER_TOBACCO = 40
 MAX_DIARY = 30  # diary entries per mix
+SAME_SESSION_H = 6  # a deduction this soon after an entry belongs to it
 MAX_DIARY_TEXT = 60
 MAX_DIARY_DESC = 80
 MAX_STEPS = 6  # temperature steps per phase of an e-HMD

@@ -11,12 +11,14 @@ from homeassistant.util import dt as dt_util
 from ..engine import sessions_of
 from .common import (
     MAX_DIARY,
+    MAX_DIARY_RESULT,
     MAX_KEPT,
     MAX_MIXES,
     MAX_NAME,
     MAX_NOTE,
     MAX_RECENT,
     MAX_VARIANTS,
+    SAME_SESSION_H,
     _new_entry,
     entry_key,
     mix_key,
@@ -136,12 +138,17 @@ class MixStore:
         result: str = "",
         booked: dict[str, Any] | None = None,
         day: date | None = None,
+        smoked: bool = False,
+        since: float | None = None,
     ) -> dict[str, Any] | None:
         """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry.
 
         ``day`` is an earlier day the session was on; then it is an entry of its own.
 
-        ``booked`` is a deduction in Larder. What is written down within a day goes into that entry.
+        ``booked`` is a deduction in Larder, ``smoked`` says no more than that it was smoked. What is written down
+        within a day goes into that entry; a deduction goes into what was written down just before.
+
+        ``since`` is the start of a session of the timer: it completes what was written down about it already.
         """
         entry = self.mixes.get(key)
         if entry is None:
@@ -153,16 +160,28 @@ class MixStore:
             [{"ts": when, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
         )[0]
         empty = self._entry_empty(new)
-        if empty and new["booked"] is None:
+        if empty and new["booked"] is None and not smoked:
             return None
         diary = entry.get("diary", [])
         last = diary[-1] if diary else None
         yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
-        if past:
+        if since is not None and last and self._same_session(last, since):
+            new = {
+                **last,
+                "setup": {k: new["setup"][k] or v for k, v in last["setup"].items()},
+                "start": new["start"],
+                "smoke": new["smoke"],
+                "result": " · ".join(x for x in (last["result"], new["result"]) if x)[:MAX_DIARY_RESULT],
+            }
+            diary = diary[:-1]
+        elif past:
             seen = entry["mixed_ts"]
             self._smoked(entry)
             entry["mixed_ts"] = max(seen, when)
-        elif not empty and last and last["booked"] and self._entry_empty(last) and last["ts"] > yesterday:
+        elif new["booked"] and self.just_noted(key):
+            new = {**last, "booked": new["booked"]}  # noted first, by the timer for example: the same session
+            diary = diary[:-1]
+        elif not empty and last and self._entry_empty(last) and last["ts"] > yesterday:
             new = {**new, "ts": last["ts"], "booked": last["booked"]}
             diary = diary[:-1]
         elif new["booked"] or not self._just_booked(key, diary):
@@ -201,7 +220,7 @@ class MixStore:
         moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
         raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": old["booked"]}
         new = self._clean_diary([raw])[0]
-        if self._entry_empty(new) and new["booked"] is None:
+        if self._entry_empty(new) and new["booked"] is None and not self._entry_empty(old):
             return None
         if moved and day is not None:
             new["ts"] = self._diary_ts(entry, day)
@@ -209,11 +228,30 @@ class MixStore:
         self._save(shelf=False)
         return entry
 
+    def _same_session(self, last: dict[str, Any], since: float) -> bool:
+        """Written down since shortly before the timer started, and not yet how it was smoked."""
+        first, end = (dt_util.utc_from_timestamp(since + h * 3600).isoformat() for h in (-1, 12))
+        return first < last["ts"] < end and self._phase_empty(last["start"]) and self._phase_empty(last["smoke"])
+
+    def just_noted(self, key: str) -> bool:
+        """The last entry is of these hours and no other deduction was for it: what is deducted now was smoked then."""
+        diary = (self.mixes.get(key) or {}).get("diary", [])
+        last = diary[-1] if diary else None
+        lately = (dt_util.utcnow() - timedelta(hours=SAME_SESSION_H)).isoformat()
+        if last is None or last["booked"] or last["ts"] < lately:
+            return False
+        written = {e["booked"]["id"] for e in diary if e["booked"]}
+        before = (dt_util.utcnow() - timedelta(days=1)).isoformat()
+        others = [b for b in self.bookings if b["key"] == key][:-1]  # the last one is the deduction of now
+        return not any(b["ts"] > before and b["id"] not in written for b in others)
+
     def _just_booked(self, key: str, diary: list[dict[str, Any]]) -> bool:
         """Deducted within a day and not written down yet: the entry is about that session, which counted already."""
         last = next((b for b in reversed(self.bookings) if b["key"] == key), None)
         yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
-        return last is not None and last["ts"] > yesterday and not any(e["ts"] >= last["ts"] for e in diary)
+        if last is None or last["ts"] < yesterday:
+            return False
+        return not any(e["ts"] >= last["ts"] or (e["booked"] and e["booked"]["id"] == last["id"]) for e in diary)
 
     def delete_diary(self, key: str, ts: str) -> dict[str, Any] | None:
         """Remove one diary entry."""
