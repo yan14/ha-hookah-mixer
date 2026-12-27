@@ -70,11 +70,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.22:** **✅ Smoked, done** – one button writes the diary and, with Larder, deducts the grams after asking.
+>
 > **1.21:** **⚡ Quicker entry** – several tobaccos one after the other, and guests right in the mixer.
 >
 > **1.20:** **📋 Compact mixes** – one short line per saved mix, the details open with a tap.
->
-> **1.19:** **🔮 Looking ahead and back** – what a new tobacco gives with your shelf, and your year of mixes as a picture.
 
 All versions: [changelog](CHANGELOG.md).
 

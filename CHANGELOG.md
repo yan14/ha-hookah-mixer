@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.22.0 - 2026-12-27
+
+Block B33 "Short diary" (#114).
+
+- **"Smoked" does it all:** one button in the mixer. With Larder it asks as usual, deducts the grams and writes the diary entry. Without Larder it only writes the entry. The mix is saved for it, and both can be undone.
+- **Short diary:** right after that, or in "My mixes", you enter how it was and the minutes. The day, setup, heat-up, coals and layout are under "More details".
+- **One session, one entry:** the timer completes an entry you already made with "Smoked", and a deduction is added to an entry of the last six hours. The mix counts once.
+- "Only deduct" is the former "Deduct in Larder". "Smoked" replaces the tick "Diary entry as well" and, without Larder, the button "Smoked today".
+
 ## 1.21.0 - 2026-12-27
 
 Block B32 "Quicker entry" (#113).
