@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.19.0 - 2026-12-27
+
+Block B30 "Looking ahead and back".
+
+- **What if …? (#102):** look at a tobacco before you buy it. Mixmaker shows with how many tobaccos of your shelf it goes very well, how many of these pairs would be new, what similar one you already have, and the best mixes with it. Under "More → What to buy" and at the "Tobacco kinds".
+- **Year in review (#103):** "More → Year in review" shows the favourite mix, the most smoked tobacco, costs, discoveries, flavours, the months and the diary of a year. Only from data that is already there, and it says so when there is little.
+- The year as a picture to save or share, made on your device: without guests, notes, costs and the diary. When the name of a mix holds the name of a guest, the picture names the tobaccos instead.
+- With Larder, grams and costs come from its history, else they are estimated from your mixes.
+
 ## 1.18.1 - 2026-12-26
 
 - Fixed: when planning an evening, now and then a bowl missed a flavour that you or a guest had wished for, although the shelf had it. Wishes now come before the strength.
