@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.20.0 - 2026-12-27
+
+Block B31 "My mixes, compact".
+
+- **My mixes is a compact list now (#112):** one short line per mix with picture, name, tobaccos and stars, and "Open" for the mixer. It also says when a tobacco of the mix is missing.
+- A tap on the line shows everything else: shares and grams, note, stars and heart, stand-ins, cost, variations, diary, sharing and deleting. One mix is open at a time.
+- "Read a mix" is a button at the top of the page, so nobody has to scroll past all mixes.
+- The saved mixes come before the suggestions, and the search takes less room.
+
 ## 1.19.0 - 2026-12-27
 
 Block B30 "Looking ahead and back".
