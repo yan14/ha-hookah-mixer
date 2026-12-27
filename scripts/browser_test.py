@@ -40,6 +40,7 @@ PAGES = (
     "profiles",
     "blocked",
     "stats",
+    "year",
     "shopping",
     "bag",
     "templates",
@@ -823,6 +824,53 @@ def evening(d: Dashboard) -> None:
     d.until("!e._s.ev.bowls.length")
 
 
+def what_if(d: Dashboard) -> None:
+    """Look at a tobacco before buying it: from the shopping page and from the kinds, and open one of its mixes."""
+    d.more("shopping")
+    d.until("e._s.buy && !e._s.buy.error")
+    saved = d.ask("e._s.data.mixes.length")
+    d.click("wiOpen")
+    d.until("e._s.tab === 'whatif' && e._s.wi?.res?.mixes?.length")
+    first = d.ask("e._s.wi.id")
+    assert not d.ask("e._by[e._s.wi.id].owned")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.page.go_back()
+    d.until("e._s.tab === 'shopping'")
+    d.click("wiPick")
+    d.el("#pq-whatif").fill("kirsch")
+    d.click("wiOpen")
+    d.until("e._s.wi?.res && e._s.wi.id !== a", first)
+    d.page.go_back()
+    d.until("e._s.tab === 'whatif' && !e._s.wi")
+    d.click("wiBack")
+    d.until("e._s.tab === 'shopping'")
+    d.more("kinds")
+    d.click("wiOpen")
+    d.until("e._s.wi?.res?.mixes?.length")
+    ids = d.ask("e._s.wi.res.mixes[0].ids.join()")
+    d.click("wiMix")
+    d.until("e._s.tab === 'mix' && e._s.selected.join() === a && e._s.mix", ids)
+    assert d.ask("e._s.data.mixes.length") == saved
+
+
+def year_in_review(d: Dashboard) -> None:
+    """The year with its favourite, and the picture without guests."""
+    d.more("year")
+    d.until("e._s.yr")
+    assert d.ask("e._s.yr.favorite && e._s.yr.tobaccos.length && e._s.yr.sessions > 0")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    text = d.el(".wrap").inner_text()
+    for bad in ("undefined", "NaN", "Invalid", "{y}", "{g}"):
+        assert bad not in text, bad
+    # the name of a guest in the name of a mix does not get into the picture
+    assert "Anna" not in d.ask("e._yrMixName({ name: 'Mix for Anna', ids: e._s.yr.favorite.ids })")
+    d.click("yrPic")
+    d.until("e._s.yrPic?.blob.size > 20000")
+    with d.page.expect_download() as file:
+        d.click("yrSave")
+    assert file.value.suggested_filename.endswith(".png")
+
+
 def dashboard_card(d: Dashboard) -> None:
     """The card for dashboards follows a session: time left and buttons, for administrators only."""
     d.ask("""(async () => {
@@ -926,6 +974,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     rate_a_tobacco,
     never_again,
     evening,
+    what_if,
+    year_in_review,
     dashboard_card,
 )
 

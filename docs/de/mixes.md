@@ -15,6 +15,8 @@
 ## Einkauf, Reise, Statistik
 
 - **Einkaufshinweis:** „Mehr → Einkaufshinweis“ zeigt den Tabak, der als einziger für deine gut bewerteten Mixe fehlt, und Tabake, die mit vielen aus deinem Regal sehr gut harmonieren und etwas Neues mitbringen.
+- **Was wäre, wenn …?** Vor dem Kauf siehst du, was ein Tabak mit deinem Regal ergibt: zu wie vielen deiner Tabake er sehr gut passt, welche dieser Paare neu wären, was du schon Ähnliches hast und die besten Mixe damit. Du findest es unter „Mehr → Einkaufshinweis“ und bei den „Tabaksorten“. Gespeichert wird dabei nichts, und es gibt keine Shop-Links.
 - **Einkaufsliste:** Ein Tipp setzt einen Tabak nach Rückfrage auf eine To-do-Liste aus Home Assistant. Mit Larder kann es die Liste dort sein.
 - **Reisetasche:** „Mehr → Reisetasche“ rechnet aus, wie viel Gramm von welchem Tabak du für die geplanten Mixe und Köpfe einpacken musst, und markiert, was dein Bestand nicht hergibt.
 - **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten rauchst, welche Tabake in deinem Regal du noch nie geraucht hast, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
+- **Jahresrückblick:** „Mehr → Jahresrückblick“ zeigt Lieblingsmix, meistgerauchten Tabak, Kosten, Entdeckungen, Aromen und das Tagebuch eines Jahres. Er nutzt nur, was schon da ist, und sagt es, wenn es wenig ist. Mit Larder kommen Gramm und Kosten aus dessen Verlauf, sonst sind sie aus deinen Mixen geschätzt. Im Januar siehst du zuerst das alte Jahr. „Bild erstellen“ macht daraus ein Bild ohne Gäste, Notizen, Kosten und Tagebuch.

@@ -36,6 +36,7 @@ MODULES = (
     "session_timer",
     "share",
     "stats",
+    "year",
 )
 PACKAGES = ("api", "engine", "store")
 NPM = {

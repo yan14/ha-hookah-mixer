@@ -19,13 +19,13 @@ export const ShoppingPart = (Base) => class extends Base {
       const missing = b.missing.filter((x) => this._by[x.id]).map((x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))} <span class="chip">${x.mixes.length} ${esc(x.mixes.length === 1 ? t.buyMix : t.buyMixes)}</span></div>
         <div class="b">${x.mixes.slice(0, 3).map((m) => esc(m.name || names(m.ids))).join(" · ")}</div></div>${this._cart(x.id)}</div>`).join("");
       const useful = b.useful.filter((x) => this._by[x.id]).map((x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div>${this._chips(this._by[x.id].notes)}
-        <div class="b">${esc(t.buyPairs.replace("{n}", x.pairs).replace("{m}", b.shelf))}, ${esc(t.buyWith)} ${esc(x.partners.map((i) => this._label(i)).join(", "))}${x.new_notes.length ? ` · ${esc(t.buyNew)} (${esc(x.new_notes.map((n) => this._noteName(n)).join(", "))})` : ""}</div></div>${this._cart(x.id)}</div>`).join("");
+        <div class="b">${esc(t.buyPairs.replace("{n}", x.pairs).replace("{m}", b.shelf))}, ${esc(t.buyWith)} ${esc(x.partners.map((i) => this._label(i)).join(", "))}${x.new_notes.length ? ` · ${esc(t.buyNew)} (${esc(x.new_notes.map((n) => this._noteName(n)).join(", "))})` : ""}</div></div><div class="act">${this._wiButton(x.id)}${this._cart(x.id)}</div></div>`).join("");
       const low = s.data.tobaccos.filter((x) => this._isLow(x)).sort((x, y) => (x.lasts_days ?? 9999) - (y.lasts_days ?? 9999) || (x.stock_g ?? 0) - (y.stock_g ?? 0)).map((x) => {
         const best = (this._product(x.id).stores || [])[0];
         const bits = [x.stock_g != null ? t.leftG.replace("{g}", x.stock_g) : "", this._lastsText(x.id), this._minText(x.id), best ? `${best.store} ${this._money(best.price)}` : ""].filter(Boolean);
         return `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div><div class="b">${esc(bits.join(" · "))}</div></div>${this._cart(x.id)}</div>`;
       }).join("");
-      body = `${this._todoBox()}${s.slMsg ? `<p id="slmsg"><b>${esc(s.slMsg)}</b></p>` : ""}${low ? `<h3>${esc(t.buyLow)}</h3><p class="muted">${esc(t.buyLowHint)}</p>${low}` : ""}<h3 style="margin-top:16px">${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
+      body = `<div class="row" style="margin:10px 0"><button class="btn sec" data-a="wiPick"><ha-icon icon="mdi:crystal-ball"></ha-icon>${esc(t.wiTitle)}</button></div>${this._todoBox()}${s.slMsg ? `<p id="slmsg"><b>${esc(s.slMsg)}</b></p>` : ""}${low ? `<h3>${esc(t.buyLow)}</h3><p class="muted">${esc(t.buyLowHint)}</p>${low}` : ""}<h3 style="margin-top:16px">${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
         <h3 style="margin-top:16px">${esc(t.buyUseful)}</h3><p class="muted">${esc(useful ? t.buyUsefulHint : t.buyFew)}</p>${useful}`;
     }
     return `${this._back()}<div class="card"><h2>${esc(t.moreShopping)}</h2><p class="muted">${esc(t.buyIntro)}</p>${body}</div>`;

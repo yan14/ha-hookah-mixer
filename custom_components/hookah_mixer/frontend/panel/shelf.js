@@ -81,7 +81,7 @@ export const ShelfPart = (Base) => class extends Base {
     if (s.imp) return this._renderImport();
     if (s.editing) return this._renderEditor();
     const pk = this._picker("kinds", s.data.tobaccos);
-    const rows = pk.items.map((x) => this._tobaccoRow(x, `${fromLarder ? (x.owned ? `<span class="muted">${esc(t.putThere)}</span>` : "") : `<label class="muted have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.qk_own)}</label>`}
+    const rows = pk.items.map((x) => this._tobaccoRow(x, `${fromLarder ? (x.owned ? `<span class="muted">${esc(t.putThere)}</span>` : "") : `<label class="muted have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.qk_own)}</label>`}${x.owned ? "" : this._wiButton(x.id)}
       <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>`)).join("");
     return `${this._back()}<div class="ptitle"><h1>${esc(t.moreKinds)}</h1><p class="sub">${esc(t.kindsCount.replace("{n}", s.data.tobaccos.length))}</p></div>
       <p class="muted" style="margin:0 6px 12px">${esc(t.kindsHint)}</p>

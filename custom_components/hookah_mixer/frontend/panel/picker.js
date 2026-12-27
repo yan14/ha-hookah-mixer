@@ -22,7 +22,7 @@ export const PickerPart = (Base) => class extends Base {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters2") || "{}"); } catch { saved = {}; }
     const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
-    return { mix: mk("mix"), shelf: mk("shelf"), kinds: mk("kinds"), add: def() };
+    return { mix: mk("mix"), shelf: mk("shelf"), kinds: mk("kinds"), add: def(), whatif: def() };
   }
 
   _saveFilters() {

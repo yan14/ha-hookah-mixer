@@ -15,6 +15,8 @@
 ## Shopping, travel, statistics
 
 - **What to buy:** "More → What to buy" lists the tobacco that alone is missing for your well rated mixes, and tobaccos that go very well with many on your shelf and bring something new.
+- **What if …?** Before you buy, see what a tobacco gives with your shelf: with how many of your tobaccos it goes very well, which of these pairs would be new, what similar one you already have, and the best mixes with it. You find it under "More → What to buy" and at the "Tobacco kinds". Nothing is saved, and there are no shop links.
 - **Shopping list:** one tap puts a tobacco on a to-do list of Home Assistant, after asking. With Larder it can be the list there.
 - **Travel bag:** "More → Travel bag" adds up how many grams of which tobacco to take along for the mixes and bowls you plan, and marks what your stock does not cover.
 - **Statistics:** "More → Statistics" shows what you smoke most, which tobaccos on your shelf you never smoked, your best rated mixes, favourite brands and what you used up or added lately, for the last 30 days, the year or all time.
+- **Year in review:** "More → Year in review" shows the favourite mix, the most smoked tobacco, costs, discoveries, flavours and the diary of a year. It only uses what is already there and says so when that is little. With Larder, grams and costs come from its history, else they are estimated from your mixes. In January you see the old year first. "Make a picture" turns it into a picture without guests, notes, costs and the diary.

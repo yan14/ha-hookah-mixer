@@ -19,6 +19,7 @@ from .consumption import (
     in_places,
     lasts_days,
     parse_history,
+    session_times,
     sessions_of,
     summarize_history,
 )
@@ -59,6 +60,7 @@ from .templates import (
     template_json,
 )
 from .useup import UseUp, boosts, urgency
+from .whatif import WhatIf, what_if
 from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches, unkept
 
 __all__ = [
@@ -107,6 +109,9 @@ __all__ = [
     "in_places",
     "lasts_days",
     "parse_history",
+    "session_times",
+    "WhatIf",
+    "what_if",
     "sessions_of",
     "summarize_history",
     "export_items",

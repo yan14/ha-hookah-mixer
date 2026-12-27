@@ -70,11 +70,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.19:** **🔮 Looking ahead and back** – what a new tobacco gives with your shelf, and your year of mixes as a picture.
+>
 > **1.18:** **🌙 Plan an evening** – several bowls from light to strong, matching guests and stock.
 >
 > **1.17:** **🗣️ Ask and be reminded** – "What do I smoke today?" by voice, and a message when a pack has been open for long.
->
-> **1.16:** **🎚️ Learns from your sliders** – always less mint? New mixes start closer to that.
 
 All versions: [changelog](CHANGELOG.md).
 
