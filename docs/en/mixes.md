@@ -4,7 +4,7 @@
 
 ## My mixes and diary
 
-- **My mixes:** here is every mix you saved, named, rated or marked as a favourite, and how often you smoked it (counted when you deduct it in Larder, with a diary entry, and without Larder with "Smoked today"). What mix and match made stands separately below under "Suggested lately" until you keep it. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
+- **My mixes:** One short line per mix with picture, name and stars. "Open" takes it into the mixer, a tap on the line shows shares, cost, stand-ins, variations, diary, sharing and deleting. "Read a mix" is at the top of the page. Here is every mix you saved, named, rated or marked as a favourite, and how often you smoked it (counted when you deduct it in Larder, with a diary entry, and without Larder with "Smoked today"). What mix and match made stands separately below under "Suggested lately" until you keep it. Good ratings make the tobaccos and pairs of a mix a bit more likely in mix and match and in the suggestions.
 - **Search by mood:** the search field also understands words such as "fresh", "dessert" or *without mango* and finds mixes that are like that, even when the word is written nowhere.
 - **Names and notes:** saved mixes can get an optional name and a short note (for example "less mint next time"); both are shown in "My mixes" and are searchable there.
 - **Session diary:** per saved mix you note the setup (HMD, chimney, foil or e-HMD, bowl type and a description), the heat-up and the smoking phase with coals, layout and duration, or with minutes and degrees for an e-HMD. Earlier entries are offered as suggestions. The day can be chosen and an entry corrected later. The diary is searchable in "My mixes".

@@ -127,6 +127,11 @@ class Dashboard:
         self.click("moreItem", f"[data-v={name}]")
         self.until("e._s.tab === a", name)
 
+    def details(self, key: str | None = None) -> None:
+        """Open the details of a saved mix, the first one without a key."""
+        self.click("mixRow", f"[data-k='{key}'][aria-expanded=false]" if key else "[aria-expanded=false]")
+        self.until("e.shadowRoot.querySelector('.mxmore') && (!a || e._s.mixOpen === a)", key)
+
     def mix(self) -> str:
         """Let Mixmaker make a mix; its key."""
         self.tab("mix")
@@ -154,6 +159,7 @@ def rate_save_discard(d: Dashboard) -> None:
     d.click("rate", "[data-n='4']")
     d.until("e._s.data.mixes.find((m) => m.key === a).rating === 4", key)
     d.tab("mixes")
+    d.details(key)
     d.answer = False
     d.click("delMix", f"[data-k='{key}']")
     assert d.asked and d.ask("e._s.data.mixes.some((m) => m.key === a)", key)
@@ -288,6 +294,7 @@ def share_and_read(d: Dashboard) -> None:
     assert read, "the QR code cannot be read"
     code = link.split("#", 1)[1]
     d.tab("mixes")
+    d.click("imToggle")
     d.el("#shin").fill(code)
     d.click("shRead")
     d.until("e._s.shPrev?.items.length > 1")
@@ -358,6 +365,7 @@ def saved_stays_saved(d: Dashboard) -> None:
 def diary_and_folds(d: Dashboard) -> None:
     """A diary entry of another day can be corrected; reasons are folded; fruit as a whole in a template; taste."""
     d.tab("mixes")
+    d.details()
     d.click("diaryToggle")
     field = d.el("#dform [data-f=result]")
     field.fill("rund")
@@ -687,10 +695,10 @@ def mood_and_classics(d: Dashboard) -> None:
     d.el("#mq").fill("frisch" if german else "fresh")
     d.until("e._s.mixMood && e.shadowRoot.querySelector('.mdheard')")
     keys = d.ask("e._s.mixMood.words[0].keys.filter((k) => !e._s.data.mixes.find((m) => m.key === k).suggested)")
-    assert keys and d.el("[data-a=varTry]").count() >= len(keys)
+    assert keys and d.el("[data-a=mixRow]").count() >= len(keys)
     d.el("#mq").fill("frisch ohne Mango" if german else "fresh without mango")
     d.until("e._s.mixMood?.words.length === 2")
-    assert 0 < d.el("[data-a=varTry]").count() < 5
+    assert 0 < d.el("[data-a=mixRow]").count() < 5
 
 
 def learned_shares(d: Dashboard) -> None:
@@ -789,8 +797,37 @@ def never_again(d: Dashboard) -> None:
     d.until("e._s.data.mixes.find((m) => m.key === a).rating === 2", key)
     d.until("e.shadowRoot.querySelector('.blbox [data-a=blAsk]')")
     d.tab("mixes")
+    d.details(key)
     d.click("blMix", f"[data-k='{key}']")
     d.until("e._s.data.blocked.length === 1 && e._s.data.mixes.some((m) => m.key === a)", key)
+
+
+def compact_mixes(d: Dashboard) -> None:
+    """A short line per saved mix; the rest opens with a tap, one at a time, and reading a mix is on top."""
+    d.tab("mixes")
+    count = d.ask("e._s.data.mixes.filter((m) => !m.suggested).length")
+    assert d.el("[data-a=mixRow]").count() == count
+    heights = d.ask("[...e.shadowRoot.querySelectorAll('.mxr')].map((x) => x.offsetHeight)")
+    assert max(heights) < 135, heights
+    assert not d.el(".cost, [data-a=diaryToggle], .mxr [data-a=delMix]").count()
+    top = d.el("[data-a=imToggle]").bounding_box()
+    assert top and top["y"] < 300
+    d.details()
+    first = d.ask("e._s.mixOpen")
+    was = d.ask("!!e._s.data.mixes.find((m) => m.key === a).favorite", first)
+    d.click("fav", f"[data-k='{first}']")
+    d.until("!!e._s.data.mixes.find((m) => m.key === a[0]).favorite !== a[1]", [first, was])
+    assert d.ask("e._s.mixOpen") == first and d.el(".mxmore").count() == 1
+    d.details()  # another one closes the first
+    assert d.ask("e._s.mixOpen") != first and d.el(".mxmore").count() == 1
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.click("mixRow", "[aria-expanded=true]")
+    d.until("!e.shadowRoot.querySelector('.mxmore')")
+    d.click("imToggle")
+    assert d.el("#shin").is_visible()
+    d.tab("shelf")
+    d.tab("mixes")
+    assert not d.el("#shin").count()
 
 
 def evening(d: Dashboard) -> None:
@@ -962,6 +999,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     share_the_note,
     saved_stays_saved,
     diary_and_folds,
+    compact_mixes,
     calm_start,
     open_ones,
     barcodes,

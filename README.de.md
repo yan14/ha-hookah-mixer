@@ -70,11 +70,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.20:** **📋 Mixe kompakt** – eine kurze Zeile je gespeichertem Mix, Einzelheiten mit einem Tipp.
+>
 > **1.19:** **🔮 Ausblick und Rückblick** – was ein neuer Tabak mit deinem Regal ergibt, und dein Mix-Jahr als Bild.
 >
 > **1.18:** **🌙 Abend planen** – mehrere Köpfe von leicht nach kräftig, passend zu Gästen und Bestand.
->
-> **1.17:** **🗣️ Fragen und erinnern** – „Was rauche ich heute?“ per Sprache, und eine Nachricht, wenn eine Packung lange offen ist.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

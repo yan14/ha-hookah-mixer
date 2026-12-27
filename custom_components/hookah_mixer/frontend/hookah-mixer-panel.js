@@ -325,6 +325,8 @@ class HookahMixerPanel extends Parts {
     else if (a === "bkPick") this.shadowRoot.getElementById("bkfile")?.click();
     else if (a === "bkGo") this._bkRestore();
     else if (a === "bkCancel") { s.bk = null; this._render(); }
+    else if (a === "mixRow") this._mixToggle(el.dataset.k);
+    else if (a === "imToggle") { s.imOpen = !s.imOpen; if (!s.imOpen) { s.shPrev = null; s.shText = ""; s.shMsg = ""; } this._render(); }
     else if (a === "shareMix") { s.shNote = false; this._share(el.dataset.k); }
     else if (a === "shClose") { s.sharing = null; this._render(); }
     else if (a === "shCopyText" || a === "shCopyCode") this._copy(a === "shCopyText" ? s.sharing.text : s.sharing.code);
@@ -621,7 +623,7 @@ class HookahMixerPanel extends Parts {
       return;
     }
     this._later = null;
-    if (s.tab !== "mixes") s.mixOrder = null;
+    if (s.tab !== "mixes") { s.mixOrder = null; s.imOpen = false; }
     const active = this.shadowRoot.activeElement;
     const keep = focusId ? `[id="${attrEsc(focusId)}"]` : this._pathOf(active);
     const old = keep && this.shadowRoot.querySelector(keep), caret = old?.selectionStart, marked = !!old && this._marked === old;
