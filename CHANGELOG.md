@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.0 - 2026-12-27
+
+Block B32 "Quicker entry" (#113).
+
+- **Several tobaccos one after the other:** "Save and next" in the editor of a new kind saves it and opens the next one. The brand, leaf base and origin stay filled in, the cursor is in the name. At the end you see what was added.
+- **Guests right in the mixer:** "Add a guest" stands next to "Who is there?", also when an evening is planned. A new guest is there at once, and your mix stays.
+- A new kind with the brand and name of one that exists is not saved any more, it says so instead. Until now it could replace your own one without asking.
+
 ## 1.20.1 - 2026-12-27
 
 - Fixed: in the year in review and in the statistics some tobaccos had no circle and were counted on their own. Larder's history only holds the name of a pack, and names such as "PLM Kola" were not recognised as "Plum Cola". Names from our list, names that sound the same and names a pack had before are found now, also for old bookings. That makes the costs and how long a tobacco lasts more complete, too.
