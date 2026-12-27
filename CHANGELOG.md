@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.1 - 2026-12-27
+
+- Fixed: in the year in review and in the statistics some tobaccos had no circle and were counted on their own. Larder's history only holds the name of a pack, and names such as "PLM Kola" were not recognised as "Plum Cola". Names from our list, names that sound the same and names a pack had before are found now, also for old bookings. That makes the costs and how long a tobacco lasts more complete, too.
+- New: when a name in the history stays unclear, it has a grey circle and "Which tobacco is this?". Your choice is remembered, can be undone and is in the backup.
+
 ## 1.20.0 - 2026-12-27
 
 Block B31 "My mixes, compact".
