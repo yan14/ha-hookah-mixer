@@ -57,6 +57,7 @@ class HookahStore(
         self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
         self.eans: dict[str, str] = {}  # barcode -> tobacco id, learned from Larder or entered
+        self.larder_names: dict[str, str] = {}  # name in Larder -> tobacco id, learned or chosen; see ``name_key``
         self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
         self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
@@ -98,6 +99,7 @@ class HookahStore(
             len(self.custom),
             len(self.overrides),
             len(self.eans),
+            len(self.larder_names),
         )
 
     def _remember(self, name: str, state: Any, work: Callable[[], Any]) -> Any:
@@ -150,6 +152,8 @@ class HookahStore(
             self.blocked = data["blocked"]
         if data["habits"] is not None:  # new in 1.16
             self.habit_data = data["habits"]
+        if data["larder_names"] is not None:  # new in 1.20.1
+            self.larder_names = data["larder_names"]
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
@@ -170,6 +174,7 @@ class HookahStore(
             "events": self.events,
             "extras": self.extras,
             "eans": self.eans,
+            "larder_names": self.larder_names,
             "codes": self.codes,
             "bag": self.bag,
             "timer": self.timer,

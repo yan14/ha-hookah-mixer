@@ -240,7 +240,11 @@ class BarcodeStore:
             if owner not in (None, tid) and owner in names:
                 raise ValueError(f"taken:{names[owner]}")
         kept = {k: v for k, v in self.eans.items() if v != tid}
+        gone = any(v == tid and k not in codes for k, v in self.eans.items())
         self._assign(tid, codes, kept)
+        if gone:  # a pack that is none of this tobacco after all: its name says nothing either
+            self.larder_names = {k: v for k, v in self.larder_names.items() if v != tid}
+            self._changes += 1
         self._save()
         return codes
 

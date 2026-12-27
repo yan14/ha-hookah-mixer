@@ -90,8 +90,7 @@ export const StatisticsPart = (Base) => class extends Base {
     const max = Math.max(...real.months.map((m) => m.grams), 1);
     const month = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString(this._lang === "de" ? "de-DE" : "en", { month: "short", year: "2-digit" });
     const months = real.months.map((m) => `<div class="mbar"><span>${esc(month(m.month))}</span><span class="tt"><span class="tf pos" style="width:${(m.grams / max) * 100}%"></span></span><span class="muted">${esc(both(m))}</span></div>`);
-    const name = (x) => (x.id && this._by[x.id] ? this._label(x.id) : x.label || x.id);
-    return `${head}<p class="muted">${esc(t.realHint)}</p>${list(t.realMonths, months)}${list(t.realTob, real.tobaccos.map((x) => line(name(x), both(x))))}
+    return `${head}<p class="muted">${esc(t.realHint)}</p>${list(t.realMonths, months)}${this._nameDone()}${list(t.realTob, real.tobaccos.map((x) => this._nameRow(x, both(x))))}
       ${list(t.realMixes, real.mixes.map((x) => line(x.name, `${x.count}× · ${both(x)}`)))}${real.mixes.length ? `<p class="muted">${esc(t.realMixHint)}</p>` : ""}${foot}`;
   }
 };

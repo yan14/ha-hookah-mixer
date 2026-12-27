@@ -18,13 +18,14 @@ from ..engine import (
     in_places,
     lasts_days,
     match_items,
+    name_key,
     place_key,
     same_name,
     tobacco_id,
     unmatched_tobacco,
 )
 from ..engine.larder import LarderItem
-from .common import MAX_EANS
+from .common import MAX_EANS, MAX_LARDER_NAMES
 
 
 class ShelfStore:
@@ -99,7 +100,7 @@ class ShelfStore:
                 (replace(t, stock_g=None if t.id in self.owned else 0.0) for t in items.values()),
                 key=lambda t: t.sort_key,
             )
-        matched, unmatched = match_items(self.larder.items, list(items.values()), self.eans)
+        matched, unmatched = match_items(self.larder.items, list(items.values()), self.eans, self.larder_names)
         lines: dict[str, list] = dict(matched)
         for item in unmatched:
             placeholder = unmatched_tobacco(item)
@@ -250,7 +251,7 @@ class ShelfStore:
     def _read_bookings(self) -> tuple[list[Booking], dict[tuple[str, str], str]]:
         found = in_places(self.larder.history, self.selected_places())
         items = {(b.product, b.brand): b.item for b in found}
-        matched, _ = match_items(items.values(), self.tobaccos(), self.eans)
+        matched, _ = match_items(items.values(), self.tobaccos(), self.eans, self.larder_names, past=True)
         return found, {(i.product, i.brand): tid for tid, lines in matched.items() for i in lines}
 
     def lasts(self, tobaccos: list[Tobacco], now: datetime) -> dict[str, int]:
@@ -303,6 +304,41 @@ class ShelfStore:
         self.stock_seen = None  # another source: what is "new" in the stock starts from scratch
         self._save()
 
+    # ---- names in Larder: its history only knows the name a pack had, not the barcode ----
+    @staticmethod
+    def _clean_names(raw: Any) -> dict[str, str]:
+        items = raw.items() if isinstance(raw, dict) else ()
+        good = [(str(k)[:200], str(v)) for k, v in items if "|" in str(k) and v and isinstance(v, str)]
+        return dict(good[-MAX_LARDER_NAMES:])
+
+    def learn_names(self) -> None:
+        """Remember under which name a product was matched, so that its bookings are still found when it is gone."""
+        if not self.larder_active():
+            return
+        self.tobaccos()  # the lines of the present stock
+        found = {
+            name_key(line.product, line.brand): tid
+            for tid, lines in self._lines.items()
+            if tid not in self._placeholders
+            for line in lines
+        }
+        if all(self.larder_names.get(k) == v for k, v in found.items()):
+            return
+        self.larder_names = self._clean_names({**self.larder_names, **found})
+        self._changes += 1
+        self._save(notify=False)
+
+    def set_larder_name(self, product: str, brand: str, tobacco_id_: str) -> None:
+        """Say which tobacco a name in Larder is; an empty id takes it back. ``LookupError`` for an unknown tobacco."""
+        if tobacco_id_ and tobacco_id_ not in {t.id for t in self.tobaccos()}:
+            raise LookupError("Unknown tobacco")
+        key = name_key(product, brand)
+        self.larder_names.pop(key, None)
+        if tobacco_id_:
+            self.larder_names[key] = tobacco_id_
+        self._changes += 1
+        self._save()
+
     # ---- barcodes ----
     def learn_eans(self) -> None:
         """Remember the barcodes of clearly matched products, so a renamed one is still found."""
@@ -334,7 +370,7 @@ class ShelfStore:
             if device_id and any(c.device_id == device_id for line in lines for a in line.areas for c in a.containers):
                 return tid
         item = LarderItem(product, brand, ())
-        matched, _ = match_items([item], list(self._base_items().values()))
+        matched, _ = match_items([item], list(self._base_items().values()), None, self.larder_names, past=True)
         if matched:
             return next(iter(matched))
         placeholder = unmatched_tobacco(item).id

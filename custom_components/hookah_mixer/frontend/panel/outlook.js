@@ -1,6 +1,6 @@
 // Looking ahead: what a new tobacco would bring. Looking back: the year in review.
 import { esc } from "./common.js";
-import { bowlSvg } from "./drawing.js";
+import { NO_COLOR, bowlSvg } from "./drawing.js";
 import { yearPicture } from "./year-picture.js";
 
 export const OutlookPart = (Base) => class extends Base {
@@ -60,6 +60,25 @@ export const OutlookPart = (Base) => class extends Base {
     return `${head}<div class="card"><div class="item selrow" style="border:none">${this._tin(this._color(x.id))}<div class="main"><div class="t">${esc(this._label(x.id))}</div>${this._brandLine(x)}${this._chips(x.notes)}</div></div>${body}
         ${s.slMsg ? `<p id="slmsg"><b>${esc(s.slMsg)}</b></p>` : ""}<div class="row" style="margin-top:12px"><button class="btn sec" data-a="slAdd" data-id="${esc(x.id)}"><ha-icon icon="mdi:cart-plus"></ha-icon>${esc(t.slAdd)}</button>
         <button class="btn sec" data-a="wiPick"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.wiOther)}</button></div>${this._todoBox()}</div>${mixes}`;
+  }
+
+  // ---- names in Larder's history that belong to no tobacco: say which one it is ----
+  _nameRow(x, extra) {
+    const s = this._s, t = this._t, known = !!this._by[x.id], key = known || !x.product ? "" : `${x.brand}|${x.product}`, open = key && s.nmAsk === key;
+    const all = !open ? [] : [...s.data.tobaccos].sort((a, b) => (b.brand.toLowerCase() === x.brand.toLowerCase()) - (a.brand.toLowerCase() === x.brand.toLowerCase()) || this._label(a.id).localeCompare(this._label(b.id), this._lang));
+    return `<div class="statrow">${this._tin(known ? this._color(x.id) : NO_COLOR, "sm")}<span class="n">${esc(known ? this._label(x.id) : x.label || x.id)}${key ? `<br><button class="link" data-a="nmAsk" data-k="${esc(key)}" aria-expanded="${!!open}">${esc(t.nmAsk)}</button>` : ""}</span><span class="muted">${esc(extra)}</span></div>
+      ${open ? `<select class="nmpick" data-a="nmPick" data-p="${esc(x.product)}" data-b="${esc(x.brand)}" aria-label="${esc(t.nmAsk)}"><option value="">${esc(t.nmPick)}</option>${all.map((y) => `<option value="${esc(y.id)}">${esc(this._label(y.id))}</option>`).join("")}</select>` : ""}`;
+  }
+  _nameDone() {
+    const d = this._s.nmDone, t = this._t;
+    return d ? `<p class="okmsg" role="status"><span>${esc(t.nmDone.replace("{a}", `${d.brand} ${d.product}`.trim()).replace("{b}", this._label(d.id)))}</span> <button class="link" data-a="nmUndo">${esc(t.undo)}</button></p>` : "";
+  }
+  async _nameSet(product, brand, id) {
+    const s = this._s;
+    try { await this._ws("larder_name_set", { product, brand, tobacco_id: id }); } catch (err) { this._failed(err); return; }
+    s.nmAsk = ""; s.nmDone = id ? { product, brand, id } : null;
+    await this._load();
+    if (s.tab === "year") this._yearLoad(s.yr?.year); else if (s.tab === "stats") this._loadStats();
   }
 
   // ---- the year in review ----
@@ -132,7 +151,7 @@ export const OutlookPart = (Base) => class extends Base {
     const entries = r.diary.slice(0, s.yrAll ? 100 : 5).map((e) => { const m = (s.data.mixes || []).find((x) => x.key === e.key); return `<div class="item"><div class="main"><div class="t">${esc(m ? this._mixName(m) : "")}</div><div class="b">${esc([date(e.ts), e.result].filter(Boolean).join(" · "))}</div></div></div>`; }).join("");
     const cost = this._yrCost(r);
     return `${head}${few}<div class="yrgrid">${r.favorite ? this._yrMix(r.favorite, t.yrFav) : r.often.length ? this._yrMix(r.often[0], t.yrOften1) : ""}
-      ${r.tobaccos.length ? `<div class="card"><h2>${esc(t.yrMost)}</h2>${r.tobaccos.map((x) => line(name(x), g(x.grams), x.id)).join("")}
+      ${r.tobaccos.length ? `<div class="card"><h2>${esc(t.yrMost)}</h2>${this._nameDone()}${r.tobaccos.map((x) => this._nameRow(x, g(x.grams))).join("")}
         <p style="margin:12px 0 0">${esc(t.yrTotal.replace("{g}", g(r.total.grams)))}${cost ? ` · ${esc(t.costLine)} ${esc(cost)}` : ""}</p>${r.estimated ? `<p class="muted">${esc(t.yrGuess)}</p>` : ""}${r.total.partly ? `<p class="muted">${esc(t.realPartly)}</p>` : ""}</div>` : ""}
       <div class="card"><h2>${esc(t.yrFound)}</h2>${r.discoveries.length ? r.discoveries.map((x) => line(name(x), date(x.ts), x.id)).join("") : `<p class="muted">${esc(t.yrFoundNone)}</p>`}<p class="muted">${esc(r.first_year ? t.yrFirst.replace("{y}", r.year) : t.yrFoundHint)}</p></div>
       ${months}

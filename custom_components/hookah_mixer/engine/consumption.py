@@ -191,7 +191,12 @@ def summarize_history(
         "assumed": assumed,
         "months": _month_rows(months),
         "tobaccos": [
-            {"id": tid, "label": f"{brand} {product}".strip(), **s.json()}
+            {
+                "id": tid,
+                "label": f"{brand} {product}".strip(),
+                **({} if tid else {"product": product, "brand": brand}),
+                **s.json(),
+            }
             for (tid, product, brand), s in sorted(tobaccos.items(), key=lambda x: (-x[1].grams, x[0]))[:limit]
         ],
         "mixes": [

@@ -108,6 +108,7 @@ async def async_refresh(hass: HomeAssistant, store, *, force: bool = False) -> N
     await _async_history(hass, snapshot, before)
     store.larder = snapshot
     store.learn_eans()
+    store.learn_names()
     store.track_stock()
     store.notify()
     if before is not None and (before.ok, before.items) != (store.larder.ok, store.larder.items):

@@ -111,7 +111,8 @@ def build_year(
     )
     if real["total"]["grams"]:
         total, estimated = real["total"], False
-        most = [{"id": t["id"], "label": t["label"], "grams": t["grams"]} for t in real["tobaccos"]]
+        fields = ("id", "label", "grams", "product", "brand")
+        most = [{f: t[f] for f in fields if f in t} for t in real["tobaccos"]]
     else:
         grams, cost, partly = _estimate(counts, mixes, packs, usual_g, bowl_g)
         total, estimated = {"grams": round(sum(grams.values()), 1), "cost": cost, "partly": partly}, True

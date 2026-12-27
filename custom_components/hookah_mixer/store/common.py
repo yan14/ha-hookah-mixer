@@ -28,6 +28,7 @@ EVENT_KINDS = ("added", "removed", "used_up", "stock_in", "stock_out", "opened",
 MAX_BOOKINGS = 50
 BOOKING_DAYS = 30  # as long as Larder can take a booking back
 MAX_EANS = 5000
+MAX_LARDER_NAMES = 2000
 MAX_CODES = 10000  # barcodes of a list that was read in
 MAX_TEMPLATES = 20
 MAX_TEMPLATE_NAME = 40

@@ -293,6 +293,8 @@ class HookahMixerPanel extends Parts {
     else if (a === "op") this._opinionClick(el);
     else if (a === "habitForget") { if (window.confirm(this._t.hbForgetQ)) this._habitSet({ forget: true }); }
     else if (/^wi[A-Z]/.test(a) && !a.startsWith("wish")) this._wiAction(a, el);
+    else if (a === "nmAsk") { s.nmAsk = s.nmAsk === el.dataset.k ? "" : el.dataset.k; this._render(); }
+    else if (a === "nmUndo") this._nameSet(s.nmDone.product, s.nmDone.brand, "");
     else if (/^yr[A-Z]/.test(a)) this._yearAction(a, el);
     else if (/^ev[A-Z]/.test(a)) this._eveningAction(a, el);
     else if (/^tm[A-Z]/.test(a)) this._timerAction(a, el);
@@ -469,6 +471,7 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.dataset.a === "wishAdd") { if (t.value) this._wishSet(t.dataset.f, [...this._wishList(t.dataset.f), t.value]); }
     else if (t.dataset.a === "tmf") this._timerChange(t);
+    else if (t.dataset?.a === "nmPick") { if (t.value) this._nameSet(t.dataset.p, t.dataset.b, t.value); }
     else if (t.id === "evn" || t.id === "evg") this._eveningChange(t);
     else if (t.id === "size") { s.size = Number(t.value); }
     else if (t.id === "shnote") this._shareNote(t.checked);

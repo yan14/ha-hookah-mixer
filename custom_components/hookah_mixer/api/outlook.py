@@ -7,7 +7,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
@@ -81,3 +81,23 @@ async def ws_year(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
             bowl_g=usual_bowl(store),
         ),
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/larder_name_set",
+        vol.Required("product"): vol.All(str, vol.Length(min=1, max=200)),
+        vol.Optional("brand", default=""): vol.All(str, vol.Length(max=200)),
+        vol.Required("tobacco_id"): vol.All(str, vol.Length(max=200)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_larder_name_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Which tobacco a name in Larder's history is; an empty id takes it back."""
+    try:
+        _store(hass).set_larder_name(msg["product"], msg["brand"], msg["tobacco_id"])
+    except LookupError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
+        return
+    connection.send_result(msg["id"], {})

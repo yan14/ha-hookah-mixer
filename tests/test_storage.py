@@ -70,6 +70,8 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert store.timer["times"] == {"ehmd": {"0:hot": [10.0, 11.5]}}
     if version >= (1, 16):
         assert store.habit_data["on"] is False and [60.0, 40.0] in store.habit_data["forgotten"].values()
+    if version >= (1, 20, 1):
+        assert store.larder_names == {"nordlicht|srtnll": FIRST}
     if version >= (1, 13):
         assert store.opinions == {FIRST: {"taste": 4, "tolerate": 2, "heat": "much", "note": "Abends"}}
         assert [(b["ids"], b["pair"]) for b in store.blocked] == [
@@ -93,6 +95,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     before["timer"] = before["timer"] or HookahStore._clean_timer(None)
     before["opinions"], before["blocked"] = before["opinions"] or {}, before["blocked"] or []
     before["habits"] = before["habits"] or HookahStore._clean_habits(None)
+    before["larder_names"] = before["larder_names"] or {}
     assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before
     # the same data from a backup
     other = HookahStore(hass)

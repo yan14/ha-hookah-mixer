@@ -163,6 +163,9 @@ class SavedData:
             "events": cls._clean_events(data.get("events")),
             "extras": cls._clean_extras(data.get("extras")),
             "eans": cls._clean_eans(data.get("eans")),
+            "larder_names": cls._clean_names(data["larder_names"])
+            if "larder_names" in data
+            else None,  # nor before 1.20.1
             "codes": cls._clean_codes(data["codes"]) if "codes" in data else None,  # not in backups before 1.9
             "bag": cls._clean_bag(data["bag"]) if "bag" in data else None,  # backups before 1.4.3 have none
             "timer": cls._clean_timer(data["timer"]) if "timer" in data else None,  # not in backups before 1.11

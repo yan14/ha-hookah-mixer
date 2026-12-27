@@ -59,7 +59,7 @@ from .mixes import (
     ws_stats,
 )
 from .opinions import ws_block, ws_opinion_save, ws_unblock
-from .outlook import ws_what_if, ws_year
+from .outlook import ws_larder_name_set, ws_what_if, ws_year
 from .profiles import (
     ws_guest_delete,
     ws_guest_save,
@@ -112,6 +112,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_evening,
         ws_what_if,
         ws_year,
+        ws_larder_name_set,
         ws_import_preview,
         ws_import_apply,
         ws_tobaccos_export,

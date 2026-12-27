@@ -908,6 +908,23 @@ def year_in_review(d: Dashboard) -> None:
     assert file.value.suggested_filename.endswith(".png")
 
 
+def name_of_an_old_pack(d: Dashboard) -> None:
+    """A tobacco of Larder's history that nobody knows has a circle, too, and the user can say which one it is."""
+    d.more("year")
+    d.until("e._s.yr")
+    rows = "e.shadowRoot.querySelectorAll('.yrgrid .statrow .tin').length"
+    before = d.ask(rows)
+    row = "{ id: '', label: 'Nordlicht Alte Dose', product: 'Alte Dose', brand: 'Nordlicht', grams: 5 }"
+    d.ask(f"(e._s.yr.tobaccos.push({row}), e._render(), 1)")
+    assert d.ask(rows) == before + 1
+    d.click("nmAsk")
+    tid = d.ask("e._s.data.tobaccos.find((x) => x.name === 'Mango Tango').id")
+    d.el(".nmpick").select_option(tid)
+    d.until("e._s.nmDone?.id === a && e.shadowRoot.querySelector('[data-a=nmUndo]')", tid)
+    d.click("nmUndo")
+    d.until("!e._s.nmDone")
+
+
 def dashboard_card(d: Dashboard) -> None:
     """The card for dashboards follows a session: time left and buttons, for administrators only."""
     d.ask("""(async () => {
@@ -1014,6 +1031,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     evening,
     what_if,
     year_in_review,
+    name_of_an_old_pack,
     dashboard_card,
 )
 

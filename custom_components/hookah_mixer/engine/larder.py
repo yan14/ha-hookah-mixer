@@ -365,8 +365,51 @@ def _by_name(item: LarderItem, by_name: Mapping[str, list[Tobacco]]) -> Tobacco 
     return None
 
 
+def name_key(product: str, brand: str) -> str:
+    """How a product of Larder is remembered."""
+    return f"{norm(brand)}|{norm(product)}"
+
+
+_SOUNDS = (("ph", "f"), ("ck", "k"), ("sch", "sh"), ("qu", "kw"), ("q", "k"), ("c", "k"), ("x", "ks"), ("z", "s"))
+
+
+@lru_cache(maxsize=16384)
+def _sound(text: str) -> tuple[str, str]:
+    """The consonants of a name and its vowels, spelled the way they sound."""
+    for a, b in _SOUNDS:
+        text = text.replace(a, b)
+    text = re.sub(r"(.)\1+", r"\1", text.replace("y", "i"))
+    return re.sub(r"[aeiou]", "", text), re.sub(r"[^aeiou]", "", text)
+
+
+def _within(short: str, long: str) -> bool:
+    """The letters of one are in the other, in the same order."""
+    rest = iter(long)
+    return all(c in rest for c in short)
+
+
+def _by_sound(item: LarderItem, tobaccos: Iterable[Tobacco]) -> Tobacco | None:
+    """The one tobacco of the brand that sounds the same: "PLM Kola" is "Plum Cola". ``None`` when two do."""
+    brand, (bones, vowels) = norm(item.brand), _sound(norm(item.product))
+    if not brand or len(bones) < 4:
+        return None
+    found = []
+    for t in tobaccos:
+        if norm(t.brand) != brand:
+            continue
+        other, sung = _sound(norm(t.name))
+        if other == bones and (_within(vowels, sung) or _within(sung, vowels)):
+            found.append(t)
+    return found[0] if len(found) == 1 else None
+
+
 def match_items(
-    items: Iterable[LarderItem], tobaccos: Sequence[Tobacco], eans: Mapping[str, str] | None = None
+    items: Iterable[LarderItem],
+    tobaccos: Sequence[Tobacco],
+    eans: Mapping[str, str] | None = None,
+    names: Mapping[str, str] | None = None,
+    *,
+    past: bool = False,
 ) -> tuple[dict[str, list[LarderItem]], list[LarderItem]]:
     """Assign Larder lines to our tobaccos by brand and name; returns (matched by id, unmatched).
 
@@ -374,6 +417,8 @@ def match_items(
     a longer or shorter form of ours ("Ocean" / "Ocean Hookah") and small typos are accepted.
     ``eans`` (barcode -> tobacco id, learned from earlier matches) finds a product that was renamed. If the
     tobacco is there under its own name as well, nothing was renamed: the barcode was entered twice by mistake.
+    ``names`` (see ``name_key``) are names a tobacco had in Larder before. ``past``: the lines are from the history, so a
+    tobacco may well be there under two names.
     """
     by_full = {norm(t.brand + t.name): t for t in tobaccos}
     by_id = {t.id: t for t in tobaccos}
@@ -383,16 +428,28 @@ def match_items(
     matched: dict[str, list[LarderItem]] = {}
     unmatched: list[LarderItem] = []
     items = list(items)
-    named = [by_full.get(norm(i.brand + i.product)) or _by_name(i, by_name) for i in items]
+    # the id keeps the name a tobacco of our list had before it was tidied up ("stral-plm-kola" is "Plum Cola")
+    named = [
+        by_full.get(norm(i.brand + i.product)) or _by_name(i, by_name) or by_id.get(tobacco_id(i.brand, i.product))
+        for i in items
+    ]
     present = {t.id for t in named if t is not None}
     for item, found in zip(items, named, strict=True):
         full = norm(item.brand + item.product)
         if found is None and eans:
             ids = (eans.get(e) for e in sorted(item.eans))
             found = next((by_id[i] for i in ids if i in by_id and i not in present), None)
+        if found is None and names:
+            found = by_id.get(names.get(name_key(item.product, item.brand), ""))
+            if found is not None and not past and found.id in present:
+                found = None
         if found is None and full:
             key = _closest(full, by_full)
             found = by_full[key] if key else None
+        if found is None:
+            found = _by_sound(item, tobaccos)
+            if found is not None and not past and found.id in present:
+                found = None
         if found is None:
             unmatched.append(item)
         else:
