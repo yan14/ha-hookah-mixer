@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.24.0 - 2026-12-28
+
+Block B35 "What shall it be?" (#117).
+
+- **With one tap:** four cards on the start page of the mixer: "Proven", "New ground", "Use it up" and "For guests". A card that cannot work yet says what is missing.
+- **Ask me:** four short questions about leaf and strength, direction, cooling and flavours, each with the number of matching tobaccos on the shelf. All can be skipped and changed afterwards.
+- **Ratio of two leaves:** choose Virginia and dark blend, for example, and set the ratio with a slider. Mixmaker picks tobaccos and shares to come close and says where it ended up.
+- **Honest result:** which answers are met, which are not, and which tobaccos have no leaf or strength entered. Nothing is guessed.
+- **Mixes of five:** mix and match, the questions and the evening can use five tobaccos.
+- Strength and leaf only count when you are asked for them. The score of a mix is unchanged.
+
 ## 1.23.0 - 2026-12-28
 
 Block B34 "Shelf extras" (#115).
