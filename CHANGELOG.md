@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.26.0 - 2026-12-28
+
+Block B37 "In your own words" (#119). Optional, off by default, and hidden without an AI Task entity in Home Assistant.
+
+- **A whole sentence becomes the answers** of the four questions. They are shown before mixing and can be changed. What Mixmaker understands itself is not sent to the AI.
+- **Describe a mix or get an idea for its name,** both on request. Nothing is saved until you take it over.
+- **You see first what is sent.** Notes, tolerability, ratings, the diary and the rest of your shelf never are, and the names of guests are replaced.
+- **Mixmaker still does the mixing.** Only known values and flavours are taken over from the AI. If it does not answer, everything else works.
+- A backup never switches the AI on.
+
 ## 1.25.0 - 2026-12-28
 
 Block B36 "Swipe" (#118).
