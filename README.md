@@ -70,11 +70,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.25:** **👉 Swipe** – card by card through your shelf until the mix is there.
+>
 > **1.24:** **🎯 What shall it be?** – four cards for a mix with one tap, or four short questions about leaf, strength, cooling and flavours.
 >
 > **1.23:** **🫙 More on the shelf** – mix with one tobacco from its card, sort by what is left, packs and history at hand.
->
-> **1.22:** **✅ Smoked, done** – one button writes the diary and, with Larder, deducts the grams after asking.
 
 All versions: [changelog](CHANGELOG.md).
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.25.0 - 2026-12-28
+
+Block B36 "Swipe" (#118).
+
+- **Swipe through your shelf:** right means gladly, left means not today. Buttons and arrow keys do the same, and "Back" undoes the last step.
+- **Only what fits:** after every hit only tobaccos that go with the mix so far are shown, best fit first, with the reason.
+- **On to the mixer:** from two hits on you see shares and grams and can open the mix in the mixer.
+- "Not today" lasts until midnight, only counts while swiping and changes no rating. Wishes, dislikes, blocked mixes, tolerability, guests and places count as always.
+- Works with reduced motion and with a screen reader, which hears every new card.
+
 ## 1.24.1 - 2026-12-28
 
 - **Filter the shelf by place:** with the stock from Larder, choose a room or a compartment right at the top, only the travel bag for example. It only changes what you see; the places that count for the mixer stay under "Shelf source". The ring and the order by what is left then go by the amount in this place.

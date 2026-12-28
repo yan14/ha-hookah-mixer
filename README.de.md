@@ -70,11 +70,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.25:** **👉 Wischen** – Karte für Karte durchs Regal, bis der Mix steht.
+>
 > **1.24:** **🎯 Was darf's sein?** – vier Karten für einen Mix mit einem Tipp oder vier kurze Fragen zu Blatt, Stärke, Kühle und Aromen.
 >
 > **1.23:** **🫙 Mehr im Regal** – mit einem Tabak direkt von der Karte mischen, nach Rest sortieren, Packungen und Verlauf griffbereit.
->
-> **1.22:** **✅ Geraucht, fertig** – ein Knopf schreibt das Tagebuch und bucht mit Larder nach einer Frage die Gramm ab.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
