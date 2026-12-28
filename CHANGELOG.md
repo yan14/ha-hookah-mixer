@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.0 - 2026-12-28
+
+Block B34 "Shelf extras" (#115).
+
+- **Mix with this one:** the button on a shelf card starts the mixer with this tobacco and makes a mix right away, with your wishes for today.
+- **Sort by what is left:** "Least left" and "Most left" in the filters of the shelf, when the stock comes from Larder. A tobacco without a known amount comes last.
+- **Packs and history on the card:** packs, prices per shop and the last ten entries of the history open right there. The editor still shows them, too.
+
 ## 1.22.0 - 2026-12-27
 
 Block B33 "Short diary" (#114).

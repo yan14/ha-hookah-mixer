@@ -70,11 +70,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.23:** **🫙 Mehr im Regal** – mit einem Tabak direkt von der Karte mischen, nach Rest sortieren, Packungen und Verlauf griffbereit.
+>
 > **1.22:** **✅ Geraucht, fertig** – ein Knopf schreibt das Tagebuch und bucht mit Larder nach einer Frage die Gramm ab.
 >
 > **1.21:** **⚡ Schneller erfassen** – mehrere Tabake nacheinander anlegen und Gäste direkt im Mixer.
->
-> **1.20:** **📋 Mixe kompakt** – eine kurze Zeile je gespeichertem Mix, Einzelheiten mit einem Tipp.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
