@@ -361,13 +361,15 @@ class HookahMixerPanel extends Parts {
     else if (a === "homeCopy") { s.hoCopied = el.dataset.v; this._copy(el.dataset.v); }
     else if (a === "resetShares") { s.shares = s.mix ? [...s.mix.shares] : null; this._refresh(); }
     else if (a === "markAll" || a === "markNone") this._markAll(a === "markAll");
-    else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") s.tab = "shelf"; s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
+    else if (a === "edit" || a === "fixPack") { s.editBack = a === "fixPack" && s.tab !== "shelf" ? s.tab : ""; if (a === "fixPack") { s.tab = "shelf"; s.cardMore = ""; } s.editing = this._editState(this._by[id]); s.hist = null; s.editY = a === "edit" ? window.scrollY : null; this._render(); if (a === "edit") window.scrollTo(0, 0); if (a === "fixPack") this.shadowRoot.getElementById("packh")?.scrollIntoView({ block: "center" }); this._loadHist(id); }
     else if (a === "new") { s.editBack = ""; s.edMsg = ""; s.editing = this._newKind(el.dataset.v === "shelf"); if (s.editing.shelf) this._newFrom(s.f.add.q); this._render(); window.scrollTo(0, 0); }
     else if (a === "cancel") this._editCancel();
     else if (a === "addRound") { if (s.rounds.length < 8) { const h = this._head(s.rounds[0].headId); s.rounds.push({ headId: h ? h.id : null, count: s.rounds[0].count, g: s.rounds[0].g }); this._refresh(); } }
     else if (a === "delRound") { s.rounds.splice(Number(el.dataset.i), 1); this._syncTotal(); this._refresh(); }
     else if (a === "roundsToggle") { s.roundsOpen = !(s.roundsOpen || s.rounds.length > 1 || s.headsEdit); s.headsEdit = s.roundsOpen && s.headsEdit; this._render(); }
-    else if (a === "card") { s.cardOpen = s.cardOpen === id ? "" : id; this._render(); this.shadowRoot.querySelector(".tcard.open")?.scrollIntoView({ block: "nearest" }); }
+    else if (a === "mixWith") this._mixWith(id);
+    else if (a === "cardMore") { s.cardMore = s.cardMore === id ? "" : id; s.hist = null; this._render(); if (s.cardMore) this._loadHist(id); }
+    else if (a === "card") { s.cardMore = ""; s.cardOpen = s.cardOpen === id ? "" : id; this._render(); this.shadowRoot.querySelector(".tcard.open")?.scrollIntoView({ block: "nearest" }); }
     else if (a === "srcToggle") { s.srcOpen = !s.srcOpen; this._render(); }
     else if (a === "quick") this._quick(el.dataset.v);
     else if (a === "setView") this._setView(el.dataset.v);

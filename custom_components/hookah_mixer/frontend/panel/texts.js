@@ -2,6 +2,7 @@
 
 export const TEXT = {
   de: {
+    pkBy_least: "Kleinster Rest", pkBy_most: "Größter Rest", mixWith: "Damit mischen", mixWithHint: "Leert den Mixer und macht gleich einen Mix mit diesem Tabak.", cardPacks: "Packungen und Verlauf",
     smBtn: "Geraucht", smHint: "Bucht die Gramm nach einer Frage in Larder ab und schreibt das Tagebuch.", smHintOwn: "Schreibt den Mix mit dem heutigen Tag ins Tagebuch.", smDone: "Im Tagebuch eingetragen", smAgain: "Für diesen Mix steht gerade erst ein Eintrag im Tagebuch. Noch einen anlegen?", smOnly: "Nur ins Tagebuch", smHow: "Wie war es?", dMore: "Mehr Angaben",
     edNext: "Speichern und nächste", edReady: "Fertig", edSaved: "{x} ist gespeichert. Weiter mit der nächsten Sorte.", edSoFar: "Schon {n} angelegt.", edTwice: "Diese Sorte gibt es schon.", edDone1: "{x} ist angelegt.", edDoneN: "{n} Sorten angelegt: {x}", putDoneN: "{n} Tabake liegen jetzt im Regal: {x}",
     nmAsk: "Welcher Tabak ist das?", nmPick: "Tabak wählen …", nmDone: "„{a}“ zählt jetzt als {b}.",
@@ -212,6 +213,7 @@ export const TEXT = {
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
+    pkBy_least: "Least left", pkBy_most: "Most left", mixWith: "Mix with this one", mixWithHint: "Clears the mixer and makes a mix with this tobacco right away.", cardPacks: "Packs and history",
     smBtn: "Smoked", smHint: "Deducts the grams in Larder after a question and writes the diary.", smHintOwn: "Writes the mix into the diary with today's date.", smDone: "Noted in the diary", smAgain: "There is an entry for this mix from just now. Add another one?", smOnly: "Only into the diary", smHow: "How was it?", dMore: "More details",
     edNext: "Save and next", edReady: "Done", edSaved: "{x} is saved. On to the next kind.", edSoFar: "{n} added so far.", edTwice: "This kind exists already.", edDone1: "{x} is added.", edDoneN: "{n} kinds added: {x}", putDoneN: "{n} tobaccos are on the shelf now: {x}",
     nmAsk: "Which tobacco is this?", nmPick: "Pick a tobacco …", nmDone: "“{a}” now counts as {b}.",

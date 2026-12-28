@@ -12,6 +12,7 @@ export const StockPart = (Base) => class extends Base {
       s.impMsg = `${this._label(id)}: ${t.usedUpDone}`;
     } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
     await this._load();
+    if (s.cardMore === id) this._loadHist(id);
   }
 
   async _opened(id) {
@@ -23,6 +24,7 @@ export const StockPart = (Base) => class extends Base {
       s.impMsg = `${this._label(id)}: ${r.already_open ? t.opAlready : r.source === "larder" ? `${t.opDone}${r.area ? ` (${r.area})` : ""}` : t.opOwn}`;
     } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
     await this._load();
+    if (s.cardMore === id) this._loadHist(id);
   }
 
   // ---- deduct the grams of the mix in Larder: only on a confirmed click ----

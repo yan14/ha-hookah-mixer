@@ -121,12 +121,31 @@ export const ShelfPart = (Base) => class extends Base {
     const line = low ? `<small class="low">${esc(t.low)}</small>${days != null ? `<small>${esc(this._openText(days))}</small>` : ""}` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
     const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
         <div class="row" style="margin-top:10px;justify-content:center">
+        ${x.owned ? `<button class="btn" data-a="mixWith" data-id="${esc(x.id)}" title="${esc(t.mixWithHint)}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mixWith)}</button>` : ""}
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
-        ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}${this._jump(x.id, true)}</div></div>` : "";
+        ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>` : ""}${this._jump(x.id, true)}</div>${this._cardMore(x.id)}</div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
       <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
         <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}${this._opinionLine(x.id)}</button>
       ${fromLarder ? "" : `<label class="have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.haveIt)}</label>`}${acts}</div>`;
+  }
+
+  // packs, prices per shop and the history, without opening the editor
+  _cardMore(id) {
+    const s = this._s, t = this._t, on = s.cardMore === id, packs = !!(s.data.packs || {})[id]?.length;
+    const above = on ? this._packsHtml(id) + this._pricesHtml(id) : "";
+    return `<button class="fold" data-a="cardMore" data-id="${esc(id)}" aria-expanded="${on}"><span><b>${esc(packs ? t.cardPacks : t.histTitle)}</b></span><ha-icon icon="${on ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
+      ${on ? `<div class="cardmore ${above ? "" : "solo"}">${above}${this._histHtml(id) || `<p class="muted">…</p>`}</div>` : ""}`;
+  }
+
+  // the mixer starts with this tobacco and mixes at once
+  async _mixWith(id) {
+    const s = this._s;
+    Object.assign(s, { locks: null, vd: null, varKey: "", selected: [id], shares: null, usedTemplate: "", discAsk: "", swap: null, sharing: null, matchMsg: "", tab: "mix" });
+    this._render();
+    window.scrollTo(0, 0);
+    await this._refresh();
+    if (s.tab === "mix" && s.selected.length === 1 && s.selected[0] === id) await this._match(false, true);
   }
 
   _renderShelf() {

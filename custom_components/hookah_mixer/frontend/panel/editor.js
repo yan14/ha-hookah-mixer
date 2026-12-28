@@ -145,7 +145,7 @@ export const EditorPart = (Base) => class extends Base {
     const kind = `<div class="row" style="margin-top:14px"><label class="muted">${esc(t.base)} <select id="ebase"><option value="" ${ed.base ? "" : "selected"}>${esc(t.base_)}</option>${bases}</select></label>
         <label class="muted">${esc(t.strength)} <select id="estrength"><option value="" ${ed.strength ? "" : "selected"}>${esc(t.str_)}</option>${["light", "medium", "strong"].map((v) => `<option value="${v}" ${ed.strength === v ? "selected" : ""}>${esc(t["str_" + v])}</option>`).join("")}</select></label>
         <input type="text" id="eorigin" maxlength="40" placeholder="${esc(t.origin)}" aria-label="${esc(t.origin)}" value="${esc(ed.origin)}"></div>`;
-    const more = ed.id ? `${this._opinionBox(ed.id)}${this._packsHtml(ed.id)}${this._pricesHtml(ed.id)}${this._histHtml()}` : "";
+    const more = ed.id ? `${this._opinionBox(ed.id)}${this._packsHtml(ed.id)}${this._pricesHtml(ed.id)}${this._histHtml(ed.id)}` : "";
     const done = ed.done?.length ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${esc(t.edSaved.replace("{x}", ed.done.at(-1)))}${ed.done.length > 1 ? ` ${esc(t.edSoFar.replace("{n}", ed.done.length))}` : ""}</span></div>` : "";
     return `<div class="card editor">${done}${name}${this._s.edMsg && (!ed.name.trim() || [t.packBad, t.edTwice].includes(this._s.edMsg)) ? `<div class="warn" role="alert">${esc(this._s.edMsg)}</div>` : ""}${pack}${notes}${kind}${more}
       <div class="row savebar"><button class="btn" data-a="save"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.save)}</button>

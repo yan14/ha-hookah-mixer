@@ -43,14 +43,17 @@ export const StatisticsPart = (Base) => class extends Base {
 
   async _loadHist(id) {
     const s = this._s;
-    try { s.hist = (await this._ws("events", { tobacco_id: id, limit: 10 })).events; } catch { s.hist = []; }
-    if (s.editing && s.editing.id === id) this._render();
+    let list = [];
+    try { list = (await this._ws("events", { tobacco_id: id, limit: 10 })).events; } catch { /* then there is none to show */ }
+    if (s.editing ? s.editing.id !== id : s.cardMore !== id) return; // closed in the meantime
+    s.hist = { id, list };
+    this._render();
   }
 
-  _histHtml() {
+  _histHtml(id) {
     const s = this._s, t = this._t;
-    if (!s.editing || !s.editing.id || !Array.isArray(s.hist)) return "";
-    const rows = s.hist.map((e) => `<div class="hist">${esc(this._date(e.ts))} · ${esc(t["hist_" + e.kind] || e.kind)}</div>`).join("");
+    if (s.hist?.id !== id) return "";
+    const rows = s.hist.list.map((e) => `<div class="hist">${esc(this._date(e.ts))} · ${esc(t["hist_" + e.kind] || e.kind)}</div>`).join("");
     return `<h2 style="margin-top:14px">${esc(t.histTitle)}</h2>${rows || `<p class="muted">${esc(t.histNone)}</p>`}`;
   }
 

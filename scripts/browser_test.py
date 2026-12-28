@@ -481,6 +481,33 @@ def open_ones(d: Dashboard) -> None:
     assert d.el(".tcard.open").bounding_box()["width"] < 560
 
 
+def shelf_extras(d: Dashboard) -> None:
+    """Sort by what is left; packs and history on the card; a mix with one tobacco from its card."""
+    d.tab("shelf")
+    d.click("quick", "[data-v=own]")
+    if not d.el("[data-c=shelf][data-k=sort]").count():
+        d.click("pick", "[data-c=shelf][data-k=open]")
+    for order, last in (("least", 1e9), ("most", -1)):
+        d.el("[data-c=shelf][data-k=sort]").select_option(order)
+        d.page.wait_for_timeout(300)
+        left = d.ask(
+            "[...e.shadowRoot.querySelectorAll('.tcard .face')].map((x) => e._by[x.dataset.id].stock_g ?? a)", last
+        )
+        assert len(set(left)) > 1 and left == sorted(left, reverse=order == "most"), left
+    d.el("[data-c=shelf][data-k=sort]").select_option("name")
+    d.click("pick", "[data-c=shelf][data-k=open]")
+    d.click("card")
+    d.click("cardMore")
+    d.until("e.shadowRoot.querySelector('.cardmore .pack') && e._s.hist?.id === e._s.cardOpen")
+    assert d.el(".cardmore h2").count() >= 2 and d.ask("!e._s.editing")
+    d.click("cardMore")
+    assert d.el(".cardmore").count() == 0
+    one = d.ask("e._s.cardOpen")
+    d.click("mixWith")
+    d.until("e._s.tab === 'mix' && e._s.selected.length > 1 && e._s.mix && e._s.selected.includes(a)", one)
+    d.until("e._s.data.mixes.some((m) => m.key === e._curKey())")  # like every mix it is remembered
+
+
 def barcodes(d: Dashboard) -> None:
     """A pack with an odd name is recognised by its barcode, confirmed once; a list is previewed before it counts."""
     d.tab("shelf")
@@ -1106,6 +1133,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     guest_in_the_mixer,
     stock,
     smoked_button,
+    shelf_extras,
     backup,
     share_and_read,
     share_the_note,

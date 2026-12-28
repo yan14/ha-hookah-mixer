@@ -162,6 +162,7 @@ input[type=checkbox]:focus-visible { outline:3px solid var(--mx-accent); outline
 .tcard small em, .cost em { font-style:normal; color:var(--mx-low); }
 .cost { margin:12px 0 4px; font-size:15px; } .cost b { font-weight:600; font-size:17px; } .cost .muted { font-size:13px; margin-top:2px; } .tcard .cost { margin:6px 0; }
 .cost .link { padding:4px 0; margin:-4px 0; color:inherit; font:inherit; text-align:left; }
+.cardmore { text-align:left; } .cardmore h2 { font-size:16px; } .cardmore.solo { margin-top:10px; } .cardmore.solo h2 { display:none; } .tcard .fold { margin-top:12px; }
 .tcard .have { display:flex; justify-content:center; align-items:center; gap:6px; padding:0 8px 14px; font-size:14px; } .tcard .more { padding:0 14px 16px; text-align:center; } .tcard .more .b, .tcard .more .chips { justify-content:center; display:flex; gap:6px; }
 .mini { flex:none; width:60px; height:60px; }
 .views { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin-top:12px; }
