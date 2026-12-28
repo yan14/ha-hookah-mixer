@@ -586,6 +586,52 @@ def four_questions(d: Dashboard) -> None:
     assert d.el("#askres").count() == 0 and d.ask("!e._askAny()")
 
 
+def swipe_a_mix(d: Dashboard) -> None:
+    """Finger, buttons and keys: left is not today, right goes into the mix, back undoes, then on to the mixer."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._s.today.passed = [], e._saveToday(), e._refresh(), 1)")
+    d.click("swOpen")
+    top, idle = "e._s.sw.cards[0].id", "e._s.sw?.cards?.length && !e._s.sw.busy && !e._swFly"
+    d.until(idle)
+    total, first = d.ask("e._s.sw.cards.length"), d.ask(top)
+    d.page.wait_for_timeout(200)
+    assert d.ask("e._by[e._s.sw.cards[0].id].name") in d.el("#swlive").inner_text()  # for a screen reader
+
+    def drag(way: int, up: bool = True) -> None:
+        box = d.el("#swcard").bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + 150
+        d.page.mouse.move(x, y)
+        d.page.mouse.down()
+        d.page.mouse.move(x + way / 2, y, steps=4)
+        d.page.mouse.move(x + way, y, steps=4)
+        if up:
+            d.page.mouse.up()
+
+    drag(20)  # not far enough: nothing happens
+    d.page.wait_for_timeout(300)
+    assert d.ask(top) == first
+    drag(-150)
+    d.until(f"{idle} && {top} !== a", first)
+    assert d.ask("e._s.today.passed") == [first] and d.ask("e._s.sw.cards.length") == total - 1
+    d.click("swUndo")
+    d.until(f"{idle} && {top} === a", first)
+    assert d.ask("e._s.today.passed.length") == 0
+    drag(150)
+    d.until(f"{idle} && e._s.sw.hits.length === 1")
+    scores = d.ask("e._s.sw.cards.map((c) => c.score)")
+    assert scores and None not in scores and d.el("#swmix .askmix").count() == 0
+    d.el("#swcard").focus()
+    d.page.keyboard.press("ArrowRight")
+    d.until("e._s.sw.hits.length === 2 && !e._s.sw.busy && e._s.sw.mix")
+    d.page.keyboard.press("ArrowLeft")
+    d.until("e._s.today.passed.length === 1 && !e._swFly")
+    assert d.el("#swmix .askmix").count() == 1
+    hits = d.ask("e._s.sw.hits")
+    d.click("swTake")
+    d.until("e._s.tab === 'mix' && e._s.mix && e._mixEntry(e._s.selected)")
+    assert d.ask("e._s.selected") == hits
+
+
 def mix_of_five(d: Dashboard) -> None:
     """Mix and match with five tobaccos."""
     d.tab("mix")
@@ -1225,6 +1271,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     shelf_by_place,
     ask_with_one_tap,
     four_questions,
+    swipe_a_mix,
     mix_of_five,
     backup,
     share_and_read,

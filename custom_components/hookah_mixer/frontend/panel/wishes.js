@@ -7,8 +7,8 @@ export const FRUIT = ["citrus", "berry", "stone_fruit", "tropical", "orchard", "
 export const WishesPart = (Base) => class extends Base {
   // ---- wishes: what must not be in the mix, and who is there ----
   _loadToday() {
-    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), wanted: (x.wanted || []).map(String), guests: (x.guests || []).map(String), mood: x.mood?.words?.length ? x.mood : null }; } catch { /* starts empty */ }
-    return { without: [], wanted: [], guests: [], mood: null };
+    try { const x = JSON.parse(localStorage.getItem("hookah_mixer_today") || "{}"); if (x.day === new Date().toDateString()) return { without: (x.without || []).map(String), wanted: (x.wanted || []).map(String), guests: (x.guests || []).map(String), passed: (x.passed || []).map(String), mood: x.mood?.words?.length ? x.mood : null }; } catch { /* starts empty */ }
+    return { without: [], wanted: [], guests: [], mood: null, passed: [] };
   }
   _saveToday() { try { localStorage.setItem("hookah_mixer_today", JSON.stringify({ day: new Date().toDateString(), ...this._s.today })); } catch { /* storage is optional */ } }
   _here() { return (this._s.data?.guests || []).filter((g) => this._s.today.guests.includes(g.id)); }

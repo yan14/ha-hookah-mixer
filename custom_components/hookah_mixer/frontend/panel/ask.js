@@ -24,10 +24,11 @@ export const AskPart = (Base) => class extends Base {
     const t = this._t;
     if (!this._askOwned().length) return "";
     return `<div class="card" id="askcard"><h2>${esc(t.akTap)}</h2>${this._askCards()}
-      <button class="btn big askgo" data-a="askOpen"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button></div>`;
+      ${this._askWays()}</div>`;
   }
+  _askWays() { const t = this._t; return `<div class="row askgo"><button class="btn big" data-a="askOpen"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button><button class="btn big sec" data-a="swOpen"><ha-icon icon="mdi:gesture-swipe-horizontal"></ha-icon>${esc(t.swTitle)}</button></div>`; }
   // next to a mix: only the way there
-  _askLink() { return this._askOwned().length ? `<div class="card"><button class="fold" style="margin:0" data-a="askOpen"><span><b>${esc(this._t.akTitle)}</b><small>${esc(this._t.akLink)}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>` : ""; }
+  _askLink() { return this._askOwned().length ? `<div class="card"><button class="fold" style="margin:0" data-a="askOpen"><span><b>${esc(this._t.akTitle)}</b><small>${esc(this._t.akLink)}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button><button class="fold" data-a="swOpen"><span><b>${esc(this._t.swTitle)}</b><small>${esc(this._t.swLink)}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>` : ""; }
 
   // ---- asking the integration ----
   _askBody(q) {
@@ -56,9 +57,13 @@ export const AskPart = (Base) => class extends Base {
     this.shadowRoot.getElementById("askres")?.scrollIntoView({ block: "nearest" });
   }
   async _askTake() {
-    const s = this._s, r = this._asking().res;
-    if (!r) return;
-    Object.assign(s, { locks: null, vd: null, varKey: "", selected: [...r.mix.ids], shares: [...r.mix.shares], tab: "mix", matchMsg: "", usedTemplate: "", discAsk: "", sharing: null, swap: null, base: null, why: { key: this._mixKey(r.mix.ids), list: r.use_up } });
+    const r = this._asking().res;
+    if (r) await this._takeMix(r.mix.ids, r.mix.shares, r.use_up);
+  }
+  // a mix from here goes to the mixer
+  async _takeMix(ids, shares, why = []) {
+    const s = this._s;
+    Object.assign(s, { locks: null, vd: null, varKey: "", selected: [...ids], shares: [...shares], tab: "mix", matchMsg: "", usedTemplate: "", discAsk: "", sharing: null, swap: null, base: null, why: { key: this._mixKey(ids), list: why } });
     window.scrollTo(0, 0);
     await this._refresh();
     // like every mix the mixer makes it is remembered as a suggestion
@@ -169,14 +174,25 @@ export const AskPart = (Base) => class extends Base {
       return n ? `<div class="glad"><ha-icon icon="mdi:emoticon-happy-outline"></ha-icon>${esc(t.wLiked.replace("{x}", g.name).replace("{n}", n))}</div>` : `<div class="warn">${esc(t.guestMiss.replace("{x}", g.name).replace("{n}", g.likes.map((w) => this._wishName(w)).join(", ")))}</div>`;
     }).join("");
   }
+  // the bowl with shares and grams
+  _mixTable(ids, shares) {
+    const colors = this._colors(ids), total = this._amount();
+    return `<div class="askmix"><span class="askbowl" aria-hidden="true">${bowlSvg(colors, shares, null, 120)}</span><div>${ids.map((id, i) => `<div class="cl"><i style="background:${colors[i]}"></i><span>${esc(this._label(id))}<small>${esc(this._by[id].notes.map((n) => this._noteName(n)).join(", "))}</small></span><b>${esc(this._num(shares[i], 0))} %<small>${esc(this._num((total * shares[i]) / 100))} ${esc(this._t.g)}</small></b></div>`).join("")}</div></div>`;
+  }
+  // what counts besides the answers or the swipes
+  _alsoLine(wished = true) {
+    const s = this._s, t = this._t, w = s.today;
+    const also = [...this._here().map((g) => g.name), ...[...w.without, ...(s.data.avoid || [])].map((x) => t.wishNot.replace("{x}", this._wishName(x))), ...(wished ? [...w.wanted.map((x) => this._wishName(x)), ...(w.mood?.words || []).map((x) => this._moodName(x))] : []), ...this._places()];
+    return also.length ? `<p class="muted askalso">${esc(t.akAlso.replace("{x}", also.join(", ")))}</p>` : "";
+  }
   _askResult(q) {
     const s = this._s, t = this._t, r = q.res;
     if (!r || r.mix.ids.some((id) => !this._by[id])) return "";
-    const { ids, shares, score } = r.mix, colors = this._colors(ids), total = this._amount();
+    const { ids, shares, score } = r.mix;
     const about = ["proven", "new"].includes(q.card) && r.about.length ? `<p class="askwhy">${esc(t[`akWhy_${q.card}`].replace("{x}", r.about.map((id) => this._label(id)).join(", ")))}</p>` : "";
     const soon = r.use_up.map((x) => `<div>${esc(this._label(x.id))}: ${esc(this._useUpWhy(x.reasons))}</div>`).join("");
     return `<div class="card" id="askres"><div class="row sp"><h2>${esc(q.card ? t[`ak_${q.card}`] : t.akRes)}</h2><span class="score ${this._scoreCls(score)}">${esc(this._num(score))}</span></div>
-      <div class="askmix"><span class="askbowl" aria-hidden="true">${bowlSvg(colors, shares, null, 120)}</span><div>${ids.map((id, i) => `<div class="cl"><i style="background:${colors[i]}"></i><span>${esc(this._label(id))}<small>${esc(this._by[id].notes.map((n) => this._noteName(n)).join(", "))}</small></span><b>${esc(this._num(shares[i], 0))} %<small>${esc(this._num((total * shares[i]) / 100))} ${esc(t.g)}</small></b></div>`).join("")}</div></div>
+      ${this._mixTable(ids, shares)}
       ${r.weak ? `<div class="warn">${esc(t.akWeak)}</div>` : ""}${ids.length < s.size ? `<p class="muted">${esc(t.akFewer.replace("{n}", ids.length))}</p>` : ""}${about}${soon ? `<div class="why">${soon}</div>` : ""}
       ${r.checks.length ? `<ul class="askchecks">${r.checks.map((c) => this._askCheck(c)).join("")}</ul>` : ""}${this._askGuests(ids)}
       <div class="row" style="margin-top:16px"><button class="btn" data-a="askTake"><ha-icon icon="mdi:tune-variant"></ha-icon>${esc(t.akOpen)}</button>
@@ -188,7 +204,6 @@ export const AskPart = (Base) => class extends Base {
     const s = this._s, t = this._t, q = this._asking(), busy = s.askBusy ? "disabled" : "";
     const back = `<button class="btn sec back" data-a="askBack"><ha-icon icon="mdi:chevron-left"></ha-icon>${esc(t.tabMix)}</button>`;
     const size = `<label class="muted">${esc(t.matchSize)} <select id="size">${this._sizes()}</select></label>`;
-    const also = [...this._here().map((g) => g.name), ...[...s.today.without, ...(s.data.avoid || [])].map((w) => t.wishNot.replace("{x}", this._wishName(w))), ...this._places()];
     const miss = q.miss && q.miss !== "who" ? `<div class="warn" role="status">${esc(t[`akNo_${q.miss}`] || t.akNo_nothing_fits)}</div>` : "";
     const who = (s.data.guests || []).length ? `<div class="chips">${s.data.guests.map((g) => { const on = s.today.guests.includes(g.id); return `<button class="chip pick ${on ? "on" : ""}" data-a="guestHere" data-id="${esc(g.id)}" aria-pressed="${on}">${esc(g.name)}</button>`; }).join("")}</div>` : "";
     let main;
@@ -202,6 +217,6 @@ export const AskPart = (Base) => class extends Base {
     }
     return `${back}<div class="ptitle"><h1>${esc(t.akTitle)}</h1><p class="sub">${esc(t.akIntro)}</p></div>
       ${q.card && !q.res && !q.miss ? `<p class="muted">…</p>` : ""}${main}${miss}${this._askResult(q)}
-      ${also.length ? `<p class="muted askalso">${esc(t.akAlso.replace("{x}", also.join(", ")))}</p>` : ""}${q.card ? `<div class="card" style="margin-top:14px"><h2>${esc(t.akElse)}</h2>${this._askCards()}<button class="btn sec askgo" data-a="askReset"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button></div>` : ""}`;
+      ${this._alsoLine(false)}${q.card ? `<div class="card" style="margin-top:14px"><h2>${esc(t.akElse)}</h2>${this._askCards()}<button class="btn sec askgo" data-a="askReset"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button></div>` : ""}`;
   }
 };

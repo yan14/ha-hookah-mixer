@@ -85,6 +85,7 @@ from .shelf import (
     ws_tobaccos_export,
 )
 from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
+from .swipe import ws_swipe
 from .timer import (
     ws_timer,
     ws_timer_diary,
@@ -112,6 +113,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_and_match,
         ws_grams,
         ws_ask,
+        ws_swipe,
         ws_evening,
         ws_what_if,
         ws_year,

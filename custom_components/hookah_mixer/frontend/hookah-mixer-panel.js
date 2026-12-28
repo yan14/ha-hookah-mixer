@@ -30,10 +30,11 @@ import { ShoppingPart } from "./panel/shopping.js";
 import { StatisticsPart } from "./panel/statistics.js";
 import { StockPart } from "./panel/stock.js";
 import { TemplatesPart } from "./panel/templates.js";
+import { SwipePart } from "./panel/swipe.js";
 import { TimerPart } from "./panel/timer.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, SwipePart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -59,10 +60,13 @@ class HookahMixerPanel extends Parts {
     this.shadowRoot.addEventListener("select", (e) => { this._marked = e.target; });
     this.shadowRoot.addEventListener("focusin", (e) => { this._marked = this._tabbed ? e.target : null; });
     for (const kind of ["keydown", "mousedown", "input"]) this.shadowRoot.addEventListener(kind, (e) => { this._tabbed = e.key === "Tab"; if (!this._tabbed) this._marked = null; });
+    for (const [kind, f] of [["pointerdown", "_swDown"], ["pointermove", "_swMove"], ["pointerup", "_swUp"]]) this.shadowRoot.addEventListener(kind, (e) => this[f](e));
+    this.shadowRoot.addEventListener("pointercancel", (e) => this._swUp(e, true));
     this.shadowRoot.addEventListener("mouseup", () => { this._downUntil = 0; });
     this.shadowRoot.addEventListener("keydown", (e) => {
       const el = e.target;
       if (e.key === "Enter" && el.id === "mood") { this._moodGo(); return; }
+      if (this._swKey(e)) return;
       if ((e.key !== "Enter" && e.key !== " ") || !el.matches?.("[data-a][role=button]")) return;
       e.preventDefault();
       el.click();
@@ -124,7 +128,7 @@ class HookahMixerPanel extends Parts {
 
   _busyEditing() {
     const s = this._s, el = this.shadowRoot.activeElement;
-    return !!(s.drag || s.editing || s.imp || s.headDraft || s.taking || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
+    return !!(s.drag || this._swDrag || this._swFly || s.editing || s.imp || s.headDraft || s.taking || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
   }
 
   _stockChanged() {
@@ -291,6 +295,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "timer") { s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
+    else if (/^sw[A-Z]/.test(a)) this._swAction(a, el);
     else if (/^bl[A-Z]/.test(a)) this._blockClick(a, el);
     else if (a === "op") this._opinionClick(el);
     else if (a === "habitForget") { if (window.confirm(this._t.hbForgetQ)) this._habitSet({ forget: true }); }
@@ -645,8 +650,8 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
-    const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && s.tab === "ask") ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
+    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && (s.tab === "ask" || s.tab === "swipe")) ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const moreOn = s.tab === "more" || MORE_TABS.includes(s.tab);
     const moreTab = `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
     const menu = this._narrow
