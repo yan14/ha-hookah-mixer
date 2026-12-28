@@ -215,8 +215,8 @@ export const AskPart = (Base) => class extends Base {
         <div class="row" style="margin-top:16px">${at && !last ? `<button class="btn" data-a="askStep" data-v="${q.step + 1}">${esc(answered ? t.akNext : t.akSkip)}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : ""}
           <button class="btn ${at && !last ? "sec" : ""}" data-a="askGo" ${busy}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(q.res ? t.akAgain : last || !at || this._askAny(q) ? t.matchBtn : t.akNow)}</button>${size}</div></div>`;
     }
-    return `${back}<div class="ptitle"><h1>${esc(t.akTitle)}</h1><p class="sub">${esc(t.akIntro)}</p></div>
-      ${q.card && !q.res && !q.miss ? `<p class="muted">…</p>` : ""}${main}${miss}${this._askResult(q)}
+    return `${back}<div class="ptitle"><h1>${esc(t.akTitle)}</h1><p class="sub">${esc(this._aiOn() && !q.card ? t.aiSub : t.akIntro)}</p></div>
+      ${q.card && !q.res && !q.miss ? `<p class="muted">…</p>` : ""}${q.card ? "" : this._aiAskCard()}${main}${miss}${this._askResult(q)}
       ${this._alsoLine(false)}${q.card ? `<div class="card" style="margin-top:14px"><h2>${esc(t.akElse)}</h2>${this._askCards()}<button class="btn sec askgo" data-a="askReset"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button></div>` : ""}`;
   }
 };

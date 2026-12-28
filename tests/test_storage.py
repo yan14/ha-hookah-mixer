@@ -72,6 +72,8 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert store.habit_data["on"] is False and [60.0, 40.0] in store.habit_data["forgotten"].values()
     if version >= (1, 20, 1):
         assert store.larder_names == {"nordlicht|srtnll": FIRST}
+    if version >= (1, 26):
+        assert store.ai_entity == "ai_task.demo"
     if version >= (1, 13):
         assert store.opinions == {FIRST: {"taste": 4, "tolerate": 2, "heat": "much", "note": "Abends"}}
         assert [(b["ids"], b["pair"]) for b in store.blocked] == [
@@ -100,6 +102,8 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     # the same data from a backup
     other = HookahStore(hass)
     other.restore(backup.read({"format": backup.FORMAT, "version": 1, "data": data}))
+    assert other.ai_entity == ""  # a backup never switches the AI on
+    other.set_ai(store.ai_entity)
     _check(other, _version(file))
 
 

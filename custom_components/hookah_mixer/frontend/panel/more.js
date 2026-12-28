@@ -83,7 +83,7 @@ export const MorePart = (Base) => class extends Base {
     const num = (id, label, top, v, hint) => `<label class="setrow"><span>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><span class="row" style="flex-wrap:nowrap"><input type="number" id="${id}" min="1" max="${top}" step="1" style="width:76px" value="${esc(v)}"> ${esc(t.g)}</span></label>`;
     const row = (id, label) => `<button class="mrow" data-a="moreItem" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>`;
     return `${this._back()}<div class="card"><h2>${esc(t.setTitle)}</h2><p class="muted">${esc(t.setIntro)}</p>${num("lowg", t.lowSet, 1000, L.low_g, "")}${num("packg", t.packSet, 5000, L.pack_g, t.packHint)}</div>
-      <div class="card mgroup"><h3>${esc(t.setMore)}</h3>${row("view", t.moreView)}${row("guests", t.moreGuests)}${row("profiles", t.moreProfiles)}</div>`;
+      <div class="card mgroup"><h3>${esc(t.setMore)}</h3>${row("view", t.moreView)}${row("guests", t.moreGuests)}${row("profiles", t.moreProfiles)}</div>${this._aiCard()}`;
   }
   _renderView() {
     const s = this._s, t = this._t, colors = ["#F7A325", "#F3D32B", "#35C4A3"];

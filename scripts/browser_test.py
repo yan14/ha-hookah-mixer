@@ -642,6 +642,60 @@ def mix_of_five(d: Dashboard) -> None:
     assert d.ask("e._s.size") == 5
 
 
+def own_words(d: Dashboard) -> None:
+    """Hidden without an AI Task entity; with a made-up one: switch on, a sentence, a description, a name."""
+    assert d.ask("e._s.data.ai.entities.length") == 0
+    d.more("settings")
+    assert d.el("#aicard").count() == 0
+    d.ask(
+        """(() => {
+          const real = e._ws.bind(e), ai = { entities: [{ id: "ai_task.demo", name: "Hausmodell" }], on: "" };
+          e._ws = async (type, extra) => {
+            if (type === "state") return { ...(await real(type, extra)), ai: { ...ai } };
+            if (type === "set_ai") { ai.on = extra.entity_id; return { ...ai }; }
+            if (type === "say") return extra.text === "?" ? { answers: null, error: "failed" } : { ai: true, guests: [], answers: { leaf: { virginia: 60, dark: 40 }, strength: "", ice: "none", directions: ["fruity"], wanted: [], unwanted: ["mint"] } };
+            if (type === "ai_mix") return { text: extra.kind === "name" ? "Roter <Mond>" : "Fruchtig und rund." };
+            return real(type, extra);
+          };
+          e._s.data.ai = { ...ai }; e._render(); return 1; })()"""
+    )
+    assert d.el("#aicard li").count() == 4  # what is sent and what never is stands above the switch
+    d.click("aiOn")
+    d.until("e._s.data.ai.on")
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.click("askOpen")
+    d.el("#aitext").fill("?")
+    d.click("aiSay")
+    d.until("e._s.aiSay.msg && !e._s.aiSay.good")
+    d.el("#aitext").fill("Ich hätte Lust auf was Fruchtiges mit dunklem Tabak")
+    d.click("aiSay")
+    d.until("e._s.aiSay.good")
+    assert d.ask("[e._s.ask.leaf, e._s.ask.split, e._s.ask.ice, e._s.ask.dirs, e._s.ask.no]") == [
+        ["virginia", "dark"],
+        60,
+        "none",
+        ["fruity"],
+        ["mint"],
+    ]
+    assert d.el("#askres").count() == 0  # shown first, mixed only when asked to
+    d.click("askGo")
+    d.until("e._s.ask.res && !e._s.askBusy")
+    d.click("askTake")
+    d.until("e._s.tab === 'mix' && e._s.mix && e._mixEntry(e._s.selected)")
+    d.click("aiMix", "[data-v=text]")
+    d.until("e._s.aiMix.text")
+    d.click("aiMix", "[data-v=name]")
+    d.until("e._s.aiMix.kind === 'name' && e._s.aiMix.text")
+    d.click("aiTake")
+    d.until("e._s.aiMix.done && e._mixEntry(e._s.selected).name === 'Roter <Mond>'")
+    d.more("settings")
+    d.click("aiOff")
+    d.until("!e._s.data.ai.on")
+    d.tab("mix")
+    assert d.el(".aimix").count() == 0
+
+
 def barcodes(d: Dashboard) -> None:
     """A pack with an odd name is recognised by its barcode, confirmed once; a list is previewed before it counts."""
     d.tab("shelf")
@@ -1273,6 +1327,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     four_questions,
     swipe_a_mix,
     mix_of_five,
+    own_words,
     backup,
     share_and_read,
     share_the_note,

@@ -335,7 +335,7 @@ export const MixerPart = (Base) => class extends Base {
         ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._habitNotes()}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
         ${this._takeBar()}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
-        ${this._noteBar(s.selected)}${this._mixActions(s.selected, this._curKey())}
+        ${this._noteBar(s.selected)}${this._aiMixBox()}${this._mixActions(s.selected, this._curKey())}
         <button class="fold" data-a="whyToggle" aria-expanded="${!!s.whyOpen}"><span><b>${esc(t.whyTitle)}</b></span><ha-icon icon="${s.whyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.whyOpen ? pairs : ""}
       </div>`;
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }

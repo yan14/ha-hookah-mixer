@@ -45,6 +45,17 @@ from .model import Mix, MixScore, PairResult, Reason, Tobacco
 from .mood import MOODS, Word, mood_avoid, mood_promises, mood_weights, read_mood, suits, too_strong
 from .opinion import HEATS, Blocked, never_drawn, opinion_points, opinion_weights
 from .pairing import mix_score, pair_score
+from .plain import (
+    DIRECTIONS,
+    MAX_SAY,
+    Said,
+    answers_task,
+    clean_answers,
+    clean_line,
+    from_words,
+    hide_names,
+    mix_task,
+)
 from .shopping import missing_in_mixes, most_useful
 from .speech import list_of, say_mix
 from .structure import BALANCE_LIMIT, assign_roles, balance, hold_shares, role_shares
@@ -66,6 +77,15 @@ from .whatif import WhatIf, what_if
 from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches, unkept
 
 __all__ = [
+    "DIRECTIONS",
+    "MAX_SAY",
+    "Said",
+    "answers_task",
+    "clean_answers",
+    "clean_line",
+    "from_words",
+    "hide_names",
+    "mix_task",
     "ICE",
     "Check",
     "Goal",

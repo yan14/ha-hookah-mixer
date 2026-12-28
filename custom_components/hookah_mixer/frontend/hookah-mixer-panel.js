@@ -7,6 +7,7 @@ import { FAMILY_COLOR, FAMILY_HUE, NOTE_COLOR, NO_COLOR, luminance, mixHex } fro
 import { dropShare, rebalanceShares, sessionGrams } from "./panel/numbers.js";
 import { CSS } from "./panel/style.js";
 import { TEXT } from "./panel/texts.js";
+import { WordsPart } from "./panel/words.js";
 import { AskPart } from "./panel/ask.js";
 import { BarcodesPart } from "./panel/barcodes.js";
 import { DiaryPart } from "./panel/diary.js";
@@ -34,7 +35,7 @@ import { SwipePart } from "./panel/swipe.js";
 import { TimerPart } from "./panel/timer.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, SwipePart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -295,6 +296,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "timer") { s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
+    else if (/^ai[A-Z]/.test(a)) this._aiAction(a, el);
     else if (/^sw[A-Z]/.test(a)) this._swAction(a, el);
     else if (/^bl[A-Z]/.test(a)) this._blockClick(a, el);
     else if (a === "op") this._opinionClick(el);
@@ -472,6 +474,7 @@ class HookahMixerPanel extends Parts {
     else if (id === "eeans") s.editing.eans = e.target.value;
     else if (id === "bcq") { s.bcQ = e.target.value; this._render("bcq"); }
     else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); this._mixMoodSoon(); }
+    else if (id === "aitext") (s.aiSay ||= {}).text = e.target.value;
     else if (id === "askleaf") this._askSlide(e.target);
     else if (id === "mood") s.moodText = e.target.value;
     else if (id === "shin") s.shText = e.target.value;

@@ -22,6 +22,11 @@ class ProfileStore:
         self.todo_list = entity_id
         self._save(notify=False, shelf=False)
 
+    def set_ai(self, entity_id: str) -> None:
+        """The AI Task entity that may be asked; empty for none."""
+        self.ai_entity = entity_id
+        self._save(notify=False, shelf=False)
+
     def set_mixer_view(self, view: str) -> None:
         """How the panel draws a mix: with smoke or as a bowl."""
         self.mixer_view = view

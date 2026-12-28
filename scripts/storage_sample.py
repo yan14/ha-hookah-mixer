@@ -70,6 +70,7 @@ def main(root: str, target: str) -> None:
     do("block", [ids[0], ids[2]], True)
     do("set_habits", False, True)
     do("set_larder_name", "Srt nll", "Nordlicht", ids[0])
+    do("set_ai", "ai_task.demo")
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

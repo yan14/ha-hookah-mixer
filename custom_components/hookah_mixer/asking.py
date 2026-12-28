@@ -9,7 +9,6 @@ from typing import Any
 
 from .engine import (
     DEFAULT_MIN_SCORE,
-    MOODS,
     Check,
     Goal,
     Mix,
@@ -31,8 +30,6 @@ from .mixing import WEAK_SCORE, Wishes, make_mix, use_up_reasons, wishes_for
 from .store import HookahStore
 
 CARDS = ("proven", "new", "use_up", "guests")
-# strength and ice have questions of their own
-DIRECTIONS = tuple(m for m in MOODS if m not in ("fresh", "light", "strong"))
 COOLING = "fam:fresh_cool"
 DRAWS = 16  # how many mixes are compared at most
 ENOUGH = 3  # so many are enough when one of them meets everything

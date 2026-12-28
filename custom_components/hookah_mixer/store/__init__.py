@@ -53,6 +53,7 @@ class HookahStore(
         self.low_g = DEFAULT_LOW_G
         self.pack_g = DEFAULT_PACK_G
         self.mixer_view = MIXER_VIEWS[0]  # how the panel draws a mix
+        self.ai_entity = ""  # AI Task entity the user switched on; empty: no AI
         self.todo_list = ""  # to-do list for the shopping, when Larder cannot do it
         self.bag: dict[str, Any] = {"bowls": {}, "bowl_g": None}  # travel bag: bowls per mix key
         self.daily: dict[str, Any] = {}  # mix of the day: date, ids, shares
@@ -159,6 +160,7 @@ class HookahStore(
         self.low_g = data["settings"]["low_g"]
         self.pack_g = data["settings"]["pack_g"]
         self.todo_list = data["settings"]["todo_list"]
+        self.ai_entity = data["settings"]["ai_entity"]
         self.mixer_view = data["settings"]["mixer_view"]
 
     def user_data(self) -> dict[str, Any]:
@@ -187,6 +189,7 @@ class HookahStore(
                 "low_g": self.low_g,
                 "pack_g": self.pack_g,
                 "todo_list": self.todo_list,
+                "ai_entity": self.ai_entity,
                 "mixer_view": self.mixer_view,
                 "avoid": self.avoid,
             },
@@ -194,7 +197,9 @@ class HookahStore(
 
     def restore(self, data: dict[str, Any]) -> None:
         """Replace everything the user entered by the (cleaned) data of a backup."""
+        ai = self.ai_entity  # a backup never switches the AI on or off
         self._set_user_data(data)
+        self.ai_entity = ai
         self._prune_mixes()
         self.recent, self.daily = [], {}
         self._save()

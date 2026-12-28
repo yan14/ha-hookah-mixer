@@ -32,6 +32,7 @@ MODULES = (
     "evening",
     "larder_source",
     "mixing",
+    "plain_words",
     "session_helper",
     "session_notify",
     "session_timer",

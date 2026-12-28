@@ -177,6 +177,7 @@ class SavedData:
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "pack_g": float(pack) if _number(pack) and 1 <= pack <= 5000 else DEFAULT_PACK_G,
+                "ai_entity": ai if (ai := str(settings.get("ai_entity") or "")).startswith("ai_task.") else "",
                 "todo_list": todo if todo.startswith("todo.") else "",
                 "mixer_view": view if view in MIXER_VIEWS else MIXER_VIEWS[0],
                 "avoid": list(clean_wishes(settings.get("avoid"))),

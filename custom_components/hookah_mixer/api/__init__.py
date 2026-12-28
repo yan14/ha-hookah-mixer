@@ -11,11 +11,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
-from ..asking import DIRECTIONS, cards_state
+from ..asking import cards_state
 from ..const import DOMAIN, SIGNAL_STOCK
-from ..engine import BASES, CLASSIC_NOTES, FAMILIES, MOODS, NOTES, STRENGTHS, family_of, label_of
+from ..engine import BASES, CLASSIC_NOTES, DIRECTIONS, FAMILIES, MOODS, NOTES, STRENGTHS, family_of, label_of
 from ..larder_source import async_refresh
 from ..mixing import usual_bowl
+from ..plain_words import ai_state
 from .ask import ws_ask
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
 from .barcodes import (
@@ -98,6 +99,7 @@ from .timer import (
     ws_timer_targets,
     ws_timer_test,
 )
+from .words import ws_ai_mix, ws_say, ws_set_ai
 
 
 @callback
@@ -113,6 +115,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_and_match,
         ws_grams,
         ws_ask,
+        ws_set_ai,
+        ws_say,
+        ws_ai_mix,
         ws_swipe,
         ws_evening,
         ws_what_if,
@@ -226,6 +231,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "strengths": list(STRENGTHS),
             "bowl_g": usual_bowl(store),
             "todo_list": store.todo_list,
+            "ai": ai_state(hass, store),
             "mixer_view": store.mixer_view,
             "avoid": store.avoid,
             "guests": store.guests,
