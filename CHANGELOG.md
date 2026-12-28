@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.1 - 2026-12-28
+
+- **Filter the shelf by place:** with the stock from Larder, choose a room or a compartment right at the top, only the travel bag for example. It only changes what you see; the places that count for the mixer stay under "Shelf source". The ring and the order by what is left then go by the amount in this place.
+- The open card on the shelf says where a tobacco lies.
+
 ## 1.24.0 - 2026-12-28
 
 Block B35 "What shall it be?" (#117).
