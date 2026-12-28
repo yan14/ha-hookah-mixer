@@ -142,7 +142,7 @@ export const EveningPart = (Base) => class extends Base {
     return `${this._back()}<div class="ptitle"><h1>${esc(t.moreEvening)}</h1><p class="sub">${esc(t.evIntro)}</p></div>
       <div class="card"><label class="setrow"><span>${esc(t.evCount)}</span><input type="number" id="evn" min="2" max="8" step="1" inputmode="numeric" value="${esc(ev.n)}"></label>
         <label class="setrow"><span>${esc(t.bagBowlG)}</span><input type="number" id="evg" min="1" max="500" step="0.5" value="${esc(ev.g)}"></label>
-        <label class="setrow"><span>${esc(t.matchSize)}</span><select id="size">${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label class="setrow"><span>${esc(t.matchSize)}</span><select id="size">${this._sizes()}</select></label>
         <h3>${esc(t.evCourse)}</h3><div class="row">${["up", "down", "any"].map(course).join("")}</div>
         <h3>${esc(t.evWishes)}</h3>${this._wishBox()}${this._moodHeard(s.today.mood)}
         <label class="muted" style="display:block;margin-top:10px" title="${esc(t.useUpHint)}"><input type="checkbox" id="useup" ${s.useUp ? "checked" : ""}> ${esc(t.useUp)}</label>

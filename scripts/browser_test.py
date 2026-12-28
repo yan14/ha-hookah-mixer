@@ -508,6 +508,75 @@ def shelf_extras(d: Dashboard) -> None:
     d.until("e._s.data.mixes.some((m) => m.key === e._curKey())")  # like every mix it is remembered
 
 
+def ask_with_one_tap(d: Dashboard) -> None:
+    """The cards on the start page: a mix, another one, and on to the mixer; a card that cannot work says why."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.until("e.shadowRoot.querySelectorAll('.askcard').length === 4")
+    assert d.el(".askcard:disabled").count() == d.ask(
+        "Object.values(e._s.data.cards).filter((c) => c.missing && c.missing !== 'no_guests').length"
+    )
+    d.click("askCard", "[data-v=proven]")
+    d.until("e._s.ask.res && !e._s.askBusy")
+    assert d.el("#askres .cl").count() == d.ask("e._s.ask.res.mix.ids.length") > 1
+    d.click("askGo")
+    d.until("!e._s.askBusy")
+    key = d.ask("e._mixKey(e._s.ask.res.mix.ids)")
+    d.click("askTake")
+    d.until("e._s.tab === 'mix' && e._s.mix && e._mixEntry(e._s.selected)")
+    assert d.ask("e._curKey()") == key
+
+
+def four_questions(d: Dashboard) -> None:
+    """Two kinds of leaf with the slider, strength, no cooling, a flavour that must not be in it; then change an answer."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.click("askOpen")
+    d.click("askLeaf", "[data-v=virginia]")
+    d.click("askLeaf", "[data-v=dark]")
+    d.el("#askleaf").evaluate(
+        "(x) => { x.value = 60; x.dispatchEvent(new Event('input', { bubbles: true, composed: true })); }"
+    )
+    assert "60 %" in d.el("#asksplit").inner_text() and d.ask("e._s.ask.split") == 60
+    d.click("askStep", ":not([aria-current])[data-v='1'].btn")
+    d.click("askDir", "[data-v=fruity]")
+    d.click("askStep", "[data-v='2'].btn")
+    d.click("askIce", "[data-v=none]")
+    d.click("askStep", "[data-v='3'].btn")
+    note = d.ask(
+        "e._s.data.tobaccos.find((x) => x.owned && x.notes.length && !e._wishHits(x.notes, ['fam:fresh_cool']).length).notes[0]"
+    )
+    if not d.el(f"[data-a=askNote][data-v='{note}']").count():
+        d.click("askAll")
+    d.click("askNote", f"[data-v='{note}']")
+    d.click("askNote", f"[data-v='{note}']")
+    d.click("askGo")
+    d.until("e._s.ask.res && !e._s.askBusy")
+    checks = d.ask("e._s.ask.res.checks.map((c) => [c.kind, c.ok])")
+    assert [k for k, _ in checks] == ["leaf", "ice", "direction", "without"], checks
+    assert ["ice", True] in checks and ["without", True] in checks
+    assert d.ask(
+        "e._s.ask.res.mix.ids.every((id) => !e._wishHits(e._by[id].notes, ['fam:fresh_cool', a]).length)", note
+    )
+    assert d.el(".askchecks li").count() == 4
+    d.click("askStep", "[data-v='2']")
+    d.click("askIce", "[data-v=cold]")
+    d.click("askGo")
+    d.until("!e._s.askBusy && e._s.ask.res.checks.some((c) => c.goal === 'cold')")
+    d.click("askReset")
+    assert d.el("#askres").count() == 0 and d.ask("!e._askAny()")
+
+
+def mix_of_five(d: Dashboard) -> None:
+    """Mix and match with five tobaccos."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.el("#size").select_option("5")
+    d.click("match")
+    d.until("e._s.mix && e._s.selected.length > 2")
+    assert d.ask("e._s.size") == 5
+
+
 def barcodes(d: Dashboard) -> None:
     """A pack with an odd name is recognised by its barcode, confirmed once; a list is previewed before it counts."""
     d.tab("shelf")
@@ -1134,6 +1203,9 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     stock,
     smoked_button,
     shelf_extras,
+    ask_with_one_tap,
+    four_questions,
+    mix_of_five,
     backup,
     share_and_read,
     share_the_note,

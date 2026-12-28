@@ -250,12 +250,18 @@ export const MixerPart = (Base) => class extends Base {
     this._refresh();
   }
 
+  // how many tobaccos a mix gets
+  _sizes() { return [2, 3, 4, 5].map((n) => `<option value="${n}" ${n === this._s.size ? "selected" : ""}>${n}</option>`).join(""); }
+
+  _useUpWhy(reasons) {
+    const t = this._t;
+    return reasons.map((r) => (r.kind === "expires" && r.value === 0 ? t.uu_today : t[`uu_${r.kind}`].replace("{n}", r.value))).join(", ");
+  }
   // why the use-up mix chose these tobaccos
   _whyUse(ids) {
     const s = this._s, t = this._t, w = s.why;
     if (!w || w.key !== this._mixKey(ids) || !w.list.length) return "";
-    const text = (r) => (r.kind === "expires" && r.value === 0 ? t.uu_today : t[`uu_${r.kind}`].replace("{n}", r.value));
-    return `<div class="why" id="useupwhy"><b>${esc(t.useUpTitle)}</b>${w.list.map((x) => `<div>${esc(this._label(x.id))}: ${esc(x.reasons.map(text).join(", "))}</div>`).join("")}</div>`;
+    return `<div class="why" id="useupwhy"><b>${esc(t.useUpTitle)}</b>${w.list.map((x) => `<div>${esc(this._label(x.id))}: ${esc(this._useUpWhy(x.reasons))}</div>`).join("")}</div>`;
   }
 
   _renderMix() {
@@ -291,7 +297,7 @@ export const MixerPart = (Base) => class extends Base {
       <div class="row" style="margin-top:14px">
         ${mixed ? "" : `<button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>${shelfCount ? "" : `<button class="btn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.firstOne)}</button>`}`}
         <label class="muted">${esc(t.matchSize)}
-          <select id="size" ${s.template ? "disabled" : ""}>${[2, 3, 4].map((n) => `<option value="${n}" ${n === s.size ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+          <select id="size" ${s.template ? "disabled" : ""}>${this._sizes()}</select></label>
         ${!s.selected.length && shelfCount ? `<button class="link" data-a="moreItem" data-v="evening">${esc(t.evLink)}</button>` : ""}
       </div>${s.selected.length < 2 ? this._matchNote() : ""}${this._options(places)}
       ${mixed && shelfCount ? `<div class="row" style="margin-top:12px"><button class="btn" data-a="match" data-v="top"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button></div>` : ""}
@@ -335,8 +341,8 @@ export const MixerPart = (Base) => class extends Base {
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${this._moodCard()}${selCard}${fitsCard}`;
-    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._moodCard(true)}${fitsCard}</div></div>`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${this._askStart()}${this._moodCard()}${selCard}${fitsCard}`;
+    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._askLink()}${this._moodCard(true)}${fitsCard}</div></div>`;
   }
 
   // ---- wishes, template and places: folded on the phone, with a line that says what counts right now ----

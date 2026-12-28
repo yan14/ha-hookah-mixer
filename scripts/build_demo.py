@@ -26,6 +26,7 @@ DEMO = ROOT / "docs" / "demo"
 PAGES = ("index.html", "mix.html", "demo.css", "demo.js", "demo-worker.js", "common.js", "mix.js", "mix-code.js")
 PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 MODULES = (
+    "asking",
     "backup",
     "const",
     "evening",

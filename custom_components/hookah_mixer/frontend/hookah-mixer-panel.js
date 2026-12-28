@@ -7,6 +7,7 @@ import { FAMILY_COLOR, FAMILY_HUE, NOTE_COLOR, NO_COLOR, luminance, mixHex } fro
 import { dropShare, rebalanceShares, sessionGrams } from "./panel/numbers.js";
 import { CSS } from "./panel/style.js";
 import { TEXT } from "./panel/texts.js";
+import { AskPart } from "./panel/ask.js";
 import { BarcodesPart } from "./panel/barcodes.js";
 import { DiaryPart } from "./panel/diary.js";
 import { EditorPart } from "./panel/editor.js";
@@ -32,7 +33,7 @@ import { TemplatesPart } from "./panel/templates.js";
 import { TimerPart } from "./panel/timer.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -289,6 +290,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "timer") { s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
+    else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
     else if (/^bl[A-Z]/.test(a)) this._blockClick(a, el);
     else if (a === "op") this._opinionClick(el);
     else if (a === "habitForget") { if (window.confirm(this._t.hbForgetQ)) this._habitSet({ forget: true }); }
@@ -465,6 +467,7 @@ class HookahMixerPanel extends Parts {
     else if (id === "eeans") s.editing.eans = e.target.value;
     else if (id === "bcq") { s.bcQ = e.target.value; this._render("bcq"); }
     else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); this._mixMoodSoon(); }
+    else if (id === "askleaf") this._askSlide(e.target);
     else if (id === "mood") s.moodText = e.target.value;
     else if (id === "shin") s.shText = e.target.value;
     else if (e.target.dataset.a === "dfield") this._setPath((s.dd[e.target.dataset.k] ||= this._diaryDraft()), e.target.dataset.f, e.target.value);
@@ -642,8 +645,8 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "timer" ? this._renderTimer() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
-    const tab = (id, label) => `<button class="tab ${s.tab === id ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
+    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && s.tab === "ask") ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const moreOn = s.tab === "more" || MORE_TABS.includes(s.tab);
     const moreTab = `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
     const menu = this._narrow

@@ -1,5 +1,6 @@
 """Mixing core: pure Python, no Home Assistant imports."""
 
+from .ask import ICE, Check, Goal, check_goal, distance, fit_shares, leanings
 from .bag import pack_bag
 from .barcodes import norm_ean, pack_grams, split_eans, valid_ean
 from .catalog import (
@@ -41,7 +42,7 @@ from .larder import (
 from .matchmaker import DEFAULT_MIN_SCORE, mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
-from .mood import Word, mood_avoid, mood_promises, mood_weights, read_mood, suits, too_strong
+from .mood import MOODS, Word, mood_avoid, mood_promises, mood_weights, read_mood, suits, too_strong
 from .opinion import HEATS, Blocked, never_drawn, opinion_points, opinion_weights
 from .pairing import mix_score, pair_score
 from .shopping import missing_in_mixes, most_useful
@@ -65,6 +66,14 @@ from .whatif import WhatIf, what_if
 from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches, unkept
 
 __all__ = [
+    "ICE",
+    "Check",
+    "Goal",
+    "check_goal",
+    "distance",
+    "fit_shares",
+    "leanings",
+    "MOODS",
     "BALANCE_LIMIT",
     "list_of",
     "say_mix",

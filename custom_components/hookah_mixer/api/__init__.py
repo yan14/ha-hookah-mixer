@@ -11,10 +11,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 
+from ..asking import DIRECTIONS, cards_state
 from ..const import DOMAIN, SIGNAL_STOCK
-from ..engine import BASES, CLASSIC_NOTES, FAMILIES, NOTES, STRENGTHS, family_of, label_of
+from ..engine import BASES, CLASSIC_NOTES, FAMILIES, MOODS, NOTES, STRENGTHS, family_of, label_of
 from ..larder_source import async_refresh
 from ..mixing import usual_bowl
+from .ask import ws_ask
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
 from .barcodes import (
     ws_barcode_confirm,
@@ -109,6 +111,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_suggest,
         ws_mix_and_match,
         ws_grams,
+        ws_ask,
         ws_evening,
         ws_what_if,
         ws_year,
@@ -227,6 +230,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "opinions": store.opinions,
             "blocked": store.blocked,
             "classics": [{"id": cid, "notes": list(notes)} for cid, notes in CLASSIC_NOTES.items()],
+            "cards": cards_state(store),
+            "directions": [{"id": d, "want": list(MOODS[d].want)} for d in DIRECTIONS],
             "timer": store.clock.as_json(),
         },
     )
