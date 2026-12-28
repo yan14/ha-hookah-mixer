@@ -18,7 +18,7 @@ export const PickerPart = (Base) => class extends Base {
   }
 
   _loadFilters() {
-    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", sortOpen: "opened", open: false, status: "", strength: "", origin: "", taste: "", tolerate: "", heat: "", limit: 60 });
+    const def = () => ({ allBrands: false, brand: "", q: "", cat: "", base: "", note: "", sort: "name", sortOpen: "opened", open: false, status: "", strength: "", origin: "", place: "", taste: "", tolerate: "", heat: "", limit: 60 });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem("hookah_mixer_filters2") || "{}"); } catch { saved = {}; }
     const mk = (k) => ({ ...def(), ...(saved[k] || {}), q: "", limit: 60 });
@@ -27,7 +27,7 @@ export const PickerPart = (Base) => class extends Base {
 
   _saveFilters() {
     try {
-      const keep = (f) => ({ allBrands: f.allBrands, brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, strength: f.strength, origin: f.origin, taste: f.taste, tolerate: f.tolerate, heat: f.heat });
+      const keep = (f) => ({ allBrands: f.allBrands, brand: f.brand, cat: f.cat, base: f.base, note: f.note, sort: f.sort, open: f.open, strength: f.strength, origin: f.origin, place: f.place, taste: f.taste, tolerate: f.tolerate, heat: f.heat });
       localStorage.setItem("hookah_mixer_filters2", JSON.stringify({ mix: keep(this._s.f.mix), shelf: keep(this._s.f.shelf), kinds: keep(this._s.f.kinds) }));
     } catch { /* storage is optional */ }
   }
@@ -50,6 +50,7 @@ export const PickerPart = (Base) => class extends Base {
       if (f.note && !x.notes.includes(f.note)) return false;
       if (f.strength && x.strength !== f.strength) return false;
       if (f.origin && x.origin !== f.origin) return false;
+      if (ctx === "shelf" && this._placeNow() && !this._at(x.id)) return false;
       if (f.cat && !this._cats(x).has(f.cat)) return false;
       if (!this._opinionFits(x.id, f)) return false;
       if (words.length) { const h = this._hay(x); if (!words.every((w) => h.includes(w))) return false; }
@@ -122,14 +123,14 @@ export const PickerPart = (Base) => class extends Base {
     const controls = `<div class="row">
         <input type="text" class="full" style="flex:1;min-width:160px" id="pq-${ctx}" placeholder="${esc(t.pkSearch)}" value="${esc(f.q)}">
         <button class="btn sec" data-a="pick" data-c="${ctx}" data-k="open"><ha-icon icon="mdi:filter-variant"></ha-icon>${esc(t.pkFilters)}${active ? ` (${active})` : ""}</button>
-        ${active || f.q ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.pkReset)}</button>` : ""}
+        ${active || f.q || (noTiles && this._placeNow()) ? `<button class="btn sec" data-a="pick" data-c="${ctx}" data-k="reset"><ha-icon icon="mdi:filter-remove-outline"></ha-icon>${esc(t.pkReset)}</button>` : ""}
       </div>${panel}${tiles}<p class="muted" style="margin:4px 0">${esc(items.length === 1 ? t.res1 : `${items.length} ${t.pkResults}`)}</p>`;
     const shown = items.slice(0, f.limit);
     const more = items.length > shown.length ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="more">${esc(t.pkMore)}</button></div>` : "";
     return { controls, items: shown, more, empty: items.length === 0 };
   }
 
-  _clearFilters(ctx) { Object.assign(this._s.f[ctx], { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", taste: "", tolerate: "", heat: "", limit: 60 }); }
+  _clearFilters(ctx) { Object.assign(this._s.f[ctx], { brand: "", q: "", cat: "", base: "", note: "", strength: "", origin: "", place: "", taste: "", tolerate: "", heat: "", limit: 60 }); }
 
   _pickAction(el) {
     const ctx = el.dataset.c, k = el.dataset.k, f = this._s.f[ctx];

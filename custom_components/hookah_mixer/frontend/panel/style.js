@@ -172,6 +172,8 @@ input[type=checkbox]:focus-visible { outline:3px solid var(--mx-accent); outline
 .tcard small em, .cost em { font-style:normal; color:var(--mx-low); }
 .cost { margin:12px 0 4px; font-size:15px; } .cost b { font-weight:600; font-size:17px; } .cost .muted { font-size:13px; margin-top:2px; } .tcard .cost { margin:6px 0; }
 .cost .link { padding:4px 0; margin:-4px 0; color:inherit; font:inherit; text-align:left; }
+.placepick { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding-left:10px; border-radius:16px; background:var(--mx-soft); color:var(--mx-fg); } .placepick.on { box-shadow:inset 0 0 0 1.5px var(--mx-accent); } .placepick ha-icon { flex:none; --mdc-icon-size:18px; color:var(--mx-accent); } .placepick select { min-width:0; min-height:32px; padding-top:4px; padding-bottom:4px; background-color:transparent; font-size:14px; }
+.placeline { font-size:13px; margin:2px 0; } .placeline ha-icon { --mdc-icon-size:16px; margin-right:4px; vertical-align:-3px; }
 .cardmore { text-align:left; } .cardmore h2 { font-size:16px; } .cardmore.solo { margin-top:10px; } .cardmore.solo h2 { display:none; } .tcard .fold { margin-top:12px; }
 .tcard .have { display:flex; justify-content:center; align-items:center; gap:6px; padding:0 8px 14px; font-size:14px; } .tcard .more { padding:0 14px 16px; text-align:center; } .tcard .more .b, .tcard .more .chips { justify-content:center; display:flex; gap:6px; }
 .mini { flex:none; width:60px; height:60px; }

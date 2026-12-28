@@ -132,6 +132,33 @@ class ShelfStore:
         known = self.known_places()
         return {a for a in self.areas if a in known}
 
+    def places_of(self) -> dict[str, dict[str, dict[str, Any]]]:
+        """Per tobacco the places it lies in, whole areas and compartments, and how much is there.
+
+        Only the places that count (see ``selected_places``). ``grams`` is ``None`` when the amount is not known;
+        ``estimate``: an older Larder only knows that it lies in the area, not how much in the compartment.
+        """
+        if not self.larder_active():
+            return {}
+        self.tobaccos()
+        selected = self.selected_places()
+        out: dict[str, dict[str, dict[str, Any]]] = {}
+        for tid, lines in self._lines.items():
+            for line in lines:
+                for area in line.areas:
+                    for part in dict.fromkeys(("", *area.compartments, *(c.compartment for c in area.containers))):
+                        key = place_key(area.area_id, part)
+                        if selected and not {area.area_id, key} & selected:
+                            continue
+                        packs, grams, estimate = line.amount_ex((key,))
+                        if not packs and not grams:
+                            continue
+                        at = out.setdefault(tid, {}).setdefault(key, {"grams": None, "estimate": False})
+                        if grams is not None:
+                            at["grams"] = round((at["grams"] or 0.0) + grams, 1)
+                        at["estimate"] = at["estimate"] or estimate
+        return out
+
     def packs(self) -> dict[str, list[dict[str, Any]]]:
         """The packs per tobacco as Larder lists them (7.13), for the dashboard."""
         if not self.larder_active():

@@ -212,6 +212,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "codes": {"count": len(store.codes), "with_notes": sum(1 for c in store.codes.values() if c["notes"])},
             "unknown_packs": store.unknown_packs(),
             "packs": store.packs(),
+            "places": store.places_of(),
             "pack_data": store.pack_data(),
             "bookings": store.bookings_json(),
             "diary_hints": store.diary_hints(),

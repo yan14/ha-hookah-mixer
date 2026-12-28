@@ -508,6 +508,25 @@ def shelf_extras(d: Dashboard) -> None:
     d.until("e._s.data.mixes.some((m) => m.key === e._curKey())")  # like every mix it is remembered
 
 
+def shelf_by_place(d: Dashboard) -> None:
+    """Only what lies in one place, with the amount there; the card says where a tobacco is."""
+    d.tab("shelf")
+    d.click("quick", "[data-v=own]")
+    ids = "[...e.shadowRoot.querySelectorAll('.tcard .face')].map((x) => x.dataset.id).sort()"
+    everything = d.ask(ids)
+    place = d.ask("Object.values(e._s.data.places).flatMap((p) => Object.keys(p)).find((k) => k.includes('|'))")
+    d.el("[data-c=shelf][data-k=place]").select_option(place)
+    d.until(f"{ids}.length < a", len(everything))
+    there = d.ask(
+        "Object.keys(e._s.data.places).filter((id) => e._s.data.places[id][a] && e._by[id].owned).sort()", place
+    )
+    assert d.ask(ids) == there and there
+    d.click("card")
+    assert place.split("|")[1] in d.el(".placeline").inner_text()
+    d.click("pick", "[data-c=shelf][data-k=reset]")
+    d.until(f"{ids}.length === a", len(everything))
+
+
 def ask_with_one_tap(d: Dashboard) -> None:
     """The cards on the start page: a mix, another one, and on to the mixer; a card that cannot work says why."""
     d.tab("mix")
@@ -1203,6 +1222,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     stock,
     smoked_button,
     shelf_extras,
+    shelf_by_place,
     ask_with_one_tap,
     four_questions,
     mix_of_five,

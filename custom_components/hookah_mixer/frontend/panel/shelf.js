@@ -96,6 +96,33 @@ export const ShelfPart = (Base) => class extends Base {
   }
 
   // which tobaccos the shelf shows: all I have, the open ones or what is almost empty
+  // ---- where a tobacco lies: areas and compartments of Larder ----
+  _placeNow() { return Object.keys(this._s.data.places || {}).length ? this._s.f.shelf.place : ""; }
+  _at(id, key = this._placeNow()) { return (this._s.data.places || {})[id]?.[key]; }
+  _placeName(key) {
+    const [area, ...part] = key.split("|"), name = this._s.data.larder.areas.find((a) => a.area_id === area)?.name || area;
+    return part.length ? `${name}, ${part.join("|")}` : name;
+  }
+  // every place with how many of the tobaccos lie there; the chosen one stays in the list, also when it is empty now
+  _placeOptions(all) {
+    const now = this._placeNow(), count = new Map(now ? [[now, 0]] : []);
+    for (const x of all) for (const key of Object.keys((this._s.data.places || {})[x.id] || {})) count.set(key, (count.get(key) || 0) + 1);
+    return [...count].sort((a, b) => this._placeName(a[0]).localeCompare(this._placeName(b[0]), this._lang, { numeric: true })).map(([key, n]) => [key, `${this._placeName(key)} (${n})`]);
+  }
+  // always in view: the choice of the place, as soon as there is more than one
+  _placePick(own) {
+    const t = this._t, now = this._placeNow(), list = this._placeOptions(own);
+    if (list.length < 2 && !now) return "";
+    return `<label class="placepick ${now ? "on" : ""}"><ha-icon icon="mdi:map-marker-outline"></ha-icon><select data-a="pf" data-c="shelf" data-k="place" aria-label="${esc(t.pkPlace)}"><option value="">${esc(t.pkAllPlaces)}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${v === now ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  }
+  // only what lies there: the ring and the order by what is left go by the amount in this place
+  _thereOnly(x) { const at = this._placeNow() && this._at(x.id); return at ? { ...x, stock_g: at.grams, stock_estimate: at.estimate } : x; }
+  // the exact places; the area alone only when no compartment is known in it
+  _placeLine(id) {
+    const keys = Object.keys((this._s.data.places || {})[id] || {}), exact = keys.filter((k) => k.includes("|") || !keys.some((x) => x.startsWith(`${k}|`)));
+    return exact.length ? `<div class="muted placeline"><ha-icon icon="mdi:map-marker-outline"></ha-icon>${esc(exact.map((k) => this._placeName(k)).join("; "))}</div>` : "";
+  }
+
   _quickNow() { return this._s.f.shelf.status || "own"; }
   _quick(v) {
     const f = this._s.f.shelf;
@@ -119,7 +146,7 @@ export const ShelfPart = (Base) => class extends Base {
     const price = !prices ? "" : `<small>${pay ? esc(this._money(pay)) : `<em>${esc(t.noPrice)}</em>`}${this._packSize(x.id).guess ? ` · <em>${esc(t.noSize)}</em>` : ""}</small>`;
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
     const line = low ? `<small class="low">${esc(t.low)}</small>${days != null ? `<small>${esc(this._openText(days))}</small>` : ""}` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
-    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
+    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._placeLine(x.id) + this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
         <div class="row" style="margin-top:10px;justify-content:center">
         ${x.owned ? `<button class="btn" data-a="mixWith" data-id="${esc(x.id)}" title="${esc(t.mixWithHint)}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mixWith)}</button>` : ""}
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
@@ -155,7 +182,7 @@ export const ShelfPart = (Base) => class extends Base {
     const L = s.data.larder, fromLarder = L.status === "ok", quick = this._quickNow(), own = s.data.tobaccos.filter((x) => x.owned);
     if (s.adding) return this._renderAdd();
     const pool = quick === "open" ? own.filter((x) => this._hasOpen(x.id)) : quick === "low" ? own.filter((x) => this._isLow(x)) : quick === "lacks" ? own.filter((x) => this._lacksPack(x.id)) : own;
-    const pk = this._picker("shelf", pool), low = own.filter((x) => this._isLow(x)).length;
+    const pk = this._picker("shelf", pool.map((x) => this._thereOnly(x))), low = own.filter((x) => this._isLow(x)).length;
     const sub = own.length ? [own.length === 1 ? t.tob1 : t.shelfCount.replace("{n}", own.length), low ? t.shelfLow.replace("{n}", low) : ""].filter(Boolean).join(", ") : t.shelfNone;
     const quicks = ["own", "open", ...(fromLarder ? ["low"] : []), ...(quick === "lacks" || own.some((x) => this._lacksPack(x.id)) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
     const srcOpen = s.srcOpen || L.status === "unavailable";
@@ -167,7 +194,7 @@ export const ShelfPart = (Base) => class extends Base {
       ${srcOpen ? `<div style="margin-top:12px">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
       ${this._unknownCard()}
-      ${own.length ? `<div class="row quicks">${quicks}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
+      ${own.length ? `<div class="row quicks">${quicks}${this._placePick(own)}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${this._placeNow() ? `<p class="muted" style="margin:4px 0">${esc(t.pkOnlyThere.replace("{x}", this._placeName(this._placeNow())))}</p>` : ""}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
         : `<p class="muted" style="margin:16px 6px">${esc(t.shelfHint)}</p>`}`;
   }
 };
