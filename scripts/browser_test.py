@@ -1309,6 +1309,75 @@ def backup(d: Dashboard) -> None:
     d.until("e._s.data.bag.bowls[a] === 3", key)
 
 
+def demo_tour(d: Dashboard) -> None:
+    """The short tour of the demo: every step points at a real button, by doing it or with "Next" only."""
+    page = d.page
+    box, mark, forward = page.locator(".tour"), page.locator(".tourmark"), page.locator(".tour .btns .btn").nth(1)
+
+    def do(title: int, act: Callable[[], None]) -> None:
+        """Do what the step asks for at the marked place, see the answer and go on."""
+        assert str(title) in box.locator("span").inner_text()
+        before = box.locator("p").inner_text()
+        act()
+        page.wait_for_function("(a) => document.querySelector('.tour p').textContent !== a", arg=before)
+        page.wait_for_function("() => document.querySelector('.tourmark').hidden")
+
+    def marked(selector: str) -> None:
+        """The mark lies on this button, and nothing covers the button."""
+        page.wait_for_function(
+            """(a) => { const e = document.querySelector('hookah-mixer-panel'), m = document.querySelector('.tourmark');
+                const el = [...e.shadowRoot.querySelectorAll(a)].find((x) => x.getClientRects().length);
+                if (!el || m.hidden) return false;
+                const b = el.getBoundingClientRect(), r = m.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+                return Math.abs(r.top + 5 - b.top) < 3 && Math.abs(r.left + 5 - b.left) < 3
+                  && document.elementFromPoint(x, y) === e && el.contains(e.shadowRoot.elementFromPoint(x, y)); }""",
+            arg=selector,
+        )
+
+    assert box.count() == 0  # it never starts by itself
+    page.click("#tour")
+    marked("[data-a=match]")
+    do(1, lambda: d.click("match"))
+    forward.click()
+    marked("[data-a=slide]")
+    do(2, lambda: d.el("#sl-0").fill("70"))
+    forward.click()
+    marked("[data-a=lock]:not(.on)")
+    do(3, lambda: d.click("lock", ":not(.on)"))
+    forward.click()
+    if d.el(".rate .kept").count() == 0:  # now and then a saved mix is drawn again
+        marked(".rate [data-a=keepMix]")
+        d.el(".rate [data-a=keepMix]").click()
+    page.wait_for_function("() => document.querySelector('.tourmark').hidden")
+    forward.click()
+    marked("[data-a=tab][data-v=shelf]")
+    do(5, lambda: d.tab("shelf"))
+    forward.click()
+    marked("[data-a=more]")
+    d.click("more")
+    marked("[data-a=moreItem][data-v=timer]")
+    d.click("moreItem", "[data-v=timer]")
+    marked("[data-a=tmStart]")
+    do(6, lambda: d.click("tmStart"))
+    page.locator(".tour .btns .btn").first.click()  # back
+    assert "5" in box.locator("span").inner_text()
+    page.keyboard.press("Escape")
+    assert box.count() == 0 and mark.count() == 0
+    assert page.evaluate("document.activeElement.id") == "tour"
+    # with the link it starts after the question for the age; "Next" alone is enough, and the way back is shown
+    page.goto(f"{d.url}?tour=1")
+    page.wait_for_selector(".tour", timeout=90_000)
+    page.locator(".tour .btns .btn:not([hidden])").click()
+    marked("[data-a=slide]")
+    d.tab("mixes")
+    marked("[data-a=tab][data-v=mix]")
+    d.tab("mix")
+    marked("[data-a=slide]")
+    for _ in range(5):
+        forward.click()
+    assert box.count() == 0
+
+
 STEPS: tuple[Callable[[Dashboard], None], ...] = (
     every_page,
     rate_save_discard,
@@ -1350,6 +1419,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     year_in_review,
     name_of_an_old_pack,
     dashboard_card,
+    demo_tour,
 )
 
 

@@ -32,5 +32,17 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline
 .line b { flex:1; font-weight:600; overflow-wrap:anywhere; }
 .line span { white-space:nowrap; font-weight:600; }
 .line em { font-style:normal; color:var(--mute); font-weight:400; }
+.tour { position:fixed; z-index:40; right:20px; bottom:84px; width:min(400px, calc(100vw - 24px)); padding:14px 18px 16px; border-radius:22px; background:var(--card); color:var(--fg); border:2px solid var(--accent); box-shadow:0 10px 34px rgb(20 8 34 / .35); }
+.tour h2 { font-size:20px; margin:2px 0 4px; outline:none; }
+.tour p { margin:0 0 12px; font-size:16px; }
+.tourhead { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--mute); }
+.tour .btns { align-items:center; }
+.tour .btn { min-height:44px; padding:8px 20px; font-size:16px; border:2px solid transparent; }
+.tour .btn.sec { background:var(--soft); }
+.plain { background:none; border:0; min-height:44px; padding:6px 2px; font:inherit; font-size:15px; color:var(--fg); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.tourmark { position:fixed; z-index:39; pointer-events:none; border:3px solid var(--accent); border-radius:18px; box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); animation:tourmark 1.6s ease-in-out infinite; }
+@keyframes tourmark { 50% { box-shadow:0 0 0 10px color-mix(in srgb, var(--accent) 12%, transparent); } }
+@media (max-width:900px) { .tour { left:12px; right:12px; bottom:calc(66px + env(safe-area-inset-bottom)); width:auto; } }
+.tour.up { top:calc(12px + env(safe-area-inset-top)); bottom:auto; }
 @media (max-width:600px) { .strip span { flex-basis:100%; } }
-@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }

@@ -23,7 +23,17 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "custom_components" / "hookah_mixer"
 DEMO = ROOT / "docs" / "demo"
-PAGES = ("index.html", "mix.html", "demo.css", "demo.js", "demo-worker.js", "common.js", "mix.js", "mix-code.js")
+PAGES = (
+    "index.html",
+    "mix.html",
+    "demo.css",
+    "demo.js",
+    "demo-worker.js",
+    "tour.js",
+    "common.js",
+    "mix.js",
+    "mix-code.js",
+)
 PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 MODULES = (
     "asking",

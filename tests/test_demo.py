@@ -132,3 +132,19 @@ def test_page_refuses_what_the_integration_refuses() -> None:
         f"console.log(JSON.stringify({json.dumps(codes)}.map((c) => {{ try {{ decodeMix(c); return 1; }} catch (e) {{ return 0; }} }})));"
     )
     assert got == [0] * len(codes)
+
+
+def test_tour_speaks_both_languages_and_names_real_buttons() -> None:
+    tour = (DEMO / "tour.js").read_text(encoding="utf-8")
+    texts = (INTEGRATION / "frontend" / "panel" / "texts.js").read_text(encoding="utf-8")
+    german, english = tour.split("  en: {")[0], tour.split("  en: {")[1].split("const MATCH")[0]
+    names = re.findall(r"\{([a-zA-Z]{2,})\}", german)
+    assert names == re.findall(r"\{([a-zA-Z]{2,})\}", english) and len(names) >= 7
+    for name in names:
+        assert len(re.findall(rf"[ {{,]{name}: \"", texts)) == 2, name
+    assert len(re.findall(r"^      \[", german, re.M)) == len(re.findall(r"^      \[", english, re.M)) == 6
+    # only in the demo, and nothing is kept
+    assert "Storage" not in tour and "fetch" not in tour and "http" not in tour
+    assert not [f for f in INTEGRATION.rglob("*.js") if "tourmark" in f.read_text(encoding="utf-8")]
+    for page in ("README.md", "README.de.md"):
+        assert "&tour=1" in (ROOT / page).read_text(encoding="utf-8")
