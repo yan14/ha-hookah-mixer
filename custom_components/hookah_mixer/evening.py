@@ -6,7 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 import random
 
-from .engine import DEFAULT_MIN_SCORE, Mix, Tobacco, matches, split_grams, unkept
+from .engine import DEFAULT_MIN_SCORE, Mix, Tobacco, fewest_unkept, matches, split_grams, unkept
+from .mixer_data import MixerData, mixer_data
 from .mixing import WEAK_SCORE, Wishes, make_mix, wishes_for
 from .store import HookahStore
 
@@ -81,7 +82,7 @@ class Stock:
 
 
 def _draw(
-    store: HookahStore,
+    data: MixerData,
     stock: Stock,
     shelf: list[Tobacco],
     target: float | None,
@@ -95,6 +96,7 @@ def _draw(
     seen = {frozenset(ids) for ids in taken}
     # what nobody on the shelf can give is no reason to go on searching
     promises = [p for p in wishes.promises if any(matches(t, p) for t in shelf)]
+    least = fewest_unkept(shelf, promises, size)  # more wishes than places: some have to wait for another bowl
     if len(shelf) > MAX_POOL and not use_up:
         # those somebody wished for come first, half of the places at most
         asked = {t.id for t in shelf if any(matches(t, p) for p in wishes.promises)}
@@ -108,15 +110,14 @@ def _draw(
         for _ in range(MAX_TRIES):
             pool = [t for t in stock.pool(shelf) if t.id not in out]
             mix, _used = make_mix(
-                store,
+                data,
                 size=size,
                 use_up=use_up,
                 wishes=wishes,
                 min_score=min_score,
                 pool=pool,
                 nudge=nudge,
-                recent=[*reversed(taken), *store.recent],
-                remember=False,
+                recent=[*reversed(taken), *data.recent],
             )
             if mix is None:
                 break
@@ -126,7 +127,7 @@ def _draw(
             elif frozenset(ids) not in seen:
                 found.append(mix)
                 # a mix with something for everybody ends the search, unless the strength is to be compared
-                good = sum(1 for m in found if not unkept(m.tobaccos, promises))
+                good = sum(1 for m in found if len(unkept(m.tobaccos, promises)) <= least)
                 if good >= (MAX_CHOICES if target is not None else 1):
                     break
         if found:
@@ -143,7 +144,7 @@ def _draw(
 
 
 def plan_evening(
-    store: HookahStore,
+    source: HookahStore | MixerData,
     count: int,
     total_g: float,
     *,
@@ -159,10 +160,12 @@ def plan_evening(
 
     ``at`` asks for one bowl only, the one at this place. ``keep`` are then the others: first those that still need
     tobacco from the shelf, second those that were deducted already. ``old`` is the mix that is to be replaced.
-    Nothing is saved, and the mixer does not avoid these mixes later.
+    Nothing is saved, and the mixer does not avoid these mixes later. This is a lot of work: call it in the executor,
+    with ``mixer_data`` read on the event loop before.
     """
-    wishes = wishes or wishes_for(store)
-    tobaccos = store.tobaccos()
+    data = mixer_data(source)
+    wishes = wishes or wishes_for(data)
+    tobaccos = list(data.tobaccos)
     shelf = wishes.drawable(tobaccos)
     stock = Stock(tobaccos, total_g)
     waiting, gone = (*keep, (), ())[:2]
@@ -174,7 +177,7 @@ def plan_evening(
     goals = targets(count, course)
     bowls: list[Bowl] = []
     for goal in goals if at is None else [goals[at]]:
-        mix = _draw(store, stock, shelf, goal, taken, wishes, size, use_up)
+        mix = _draw(data, stock, shelf, goal, taken, wishes, size, use_up)
         if mix is None:
             break
         ids = tuple(t.id for t in mix.tobaccos)

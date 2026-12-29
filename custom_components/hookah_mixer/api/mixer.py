@@ -13,6 +13,9 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import DOMAIN
 from ..engine import (
     BALANCE_LIMIT,
+    Mix,
+    Substitute,
+    Suggestion,
     balance,
     read_mood,
     split_grams,
@@ -22,6 +25,7 @@ from ..engine import (
     suits,
 )
 from ..larder_source import async_refresh
+from ..mixer_data import mixer_data
 from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
 from .common import (
@@ -56,17 +60,22 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
-    pool = wishes.pool(store.tobaccos())
-    ranked = suggest(
-        chosen,
-        pool,
-        limit=msg["limit"],
-        stock_only=msg["only_shelf"],
-        ratings=store.ratings(),
-        bonus=wishes.bonus(pool),
-        blocked=store.blocked_rules(),
-    )
+    data = mixer_data(store)
+    wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
+
+    def search() -> list[Suggestion]:
+        pool = wishes.pool(list(data.tobaccos))
+        return suggest(
+            chosen,
+            pool,
+            limit=msg["limit"],
+            stock_only=msg["only_shelf"],
+            ratings=data.ratings,
+            bonus=wishes.bonus(pool),
+            blocked=data.blocked,
+        )
+
+    ranked = await hass.async_add_executor_job(search)
     connection.send_result(
         msg["id"],
         {
@@ -111,10 +120,11 @@ async def ws_mix_and_match(
     """
     store = _store(hass)
     await async_refresh(hass, store)
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
+    data = mixer_data(store)
+    wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     draw = partial(
         make_mix,
-        store,
+        data,
         start_id=msg.get("start"),
         keep=msg["keep"],
         lead=msg["lead"],
@@ -124,22 +134,28 @@ async def ws_mix_and_match(
         wishes=wishes,
         held=msg["held"],
     )
-    try:
+
+    def search() -> tuple[Mix | None, str | None, bool]:
         mix, used = draw()
-        weak = mix is None
-        if weak:  # better a so-so mix that says so than none at all
-            mix, used = draw(min_score=WEAK_SCORE)
+        if mix is not None:
+            return mix, used, False
+        return *draw(min_score=WEAK_SCORE), True  # better a so-so mix that says so than none at all
+
+    try:
+        mix, used, weak = await hass.async_add_executor_job(search)
     except LookupError as err:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, str(err))
         return
+    if mix is not None:
+        store.add_recent([t.id for t in mix.tobaccos])
     result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
     if weak:
         result["weak"] = mix is not None
-        result["left"] = sum(1 for t in wishes.drawable(store.tobaccos()) if t.notes)
+        result["left"] = sum(1 for t in wishes.drawable(list(data.tobaccos)) if t.notes)
     if msg.get("template") is not None:
         result["template"] = used
     if msg["use_up"] and mix is not None:
-        reasons = use_up_reasons(store, list(mix.tobaccos))
+        reasons = use_up_reasons(data, list(mix.tobaccos))
         result["use_up"] = [
             {"id": t.id, "reasons": [{"kind": u.kind, "value": u.value} for u in reasons[t.id]]}
             for t in mix.tobaccos
@@ -275,15 +291,22 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     missing = next(t for t in chosen if t.id == msg["missing"])
     others = [t for t in chosen if t.id != missing.id]
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
-    pool = wishes.pool(store.tobaccos())
-    nudge = {"ratings": store.ratings(), "bonus": wishes.bonus(pool), "blocked": store.blocked_rules()}
-    found = substitutes(missing, others, pool, **nudge)
-    more: dict[str, Any] = {}
-    if msg["others"]:
+    data = mixer_data(store)
+    wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
+
+    def search() -> tuple[list[Substitute], list[Suggestion]]:
+        pool = wishes.pool(list(data.tobaccos))
+        nudge = {"ratings": data.ratings, "bonus": wishes.bonus(pool), "blocked": data.blocked}
+        found = substitutes(missing, others, pool, **nudge)
+        if not msg["others"]:
+            return found, []
         seen = {missing.id, *(s.tobacco.id for s in found)}
         rest = [t for t in pool if t.id not in seen and t.notes]
-        fitting = suggest(others, rest, limit=5, **nudge)
+        return found, suggest(others, rest, limit=5, **nudge)
+
+    found, fitting = await hass.async_add_executor_job(search)
+    more: dict[str, Any] = {}
+    if msg["others"]:
         more["others"] = [{"id": s.tobacco.id, "score": s.score, "reasons": _reasons_json(s.reasons)} for s in fitting]
     connection.send_result(
         msg["id"],

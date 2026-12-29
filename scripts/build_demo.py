@@ -41,6 +41,7 @@ MODULES = (
     "const",
     "evening",
     "larder_source",
+    "mixer_data",
     "mixing",
     "plain_words",
     "session_helper",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 import random
 from typing import Any
 
@@ -13,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from ..const import DOMAIN
 from ..engine import suggest
 from ..larder_source import async_refresh
+from ..mixer_data import mixer_data
 from ..mixing import wishes_for
 from .common import _WISHES, MAX_SELECTION, _mix_json, _pick, _reasons_json, _store
 
@@ -40,16 +42,16 @@ async def ws_swipe(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if hits is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    wishes = wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
-    pool = [t for t in wishes.drawable(store.tobaccos()) if t.notes]
+    data = mixer_data(store)
+    wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
+    pool = [t for t in wishes.drawable(list(data.tobaccos)) if t.notes]
     bonus = wishes.bonus(pool)
     cards: list[dict[str, Any]]
     if len(hits) >= MAX_SELECTION:
         cards = []
     elif hits:
-        ranked = suggest(
-            hits, pool, limit=len(pool), ratings=store.ratings(), bonus=bonus, blocked=store.blocked_rules()
-        )
+        search = partial(suggest, hits, pool, limit=len(pool), ratings=data.ratings, bonus=bonus, blocked=data.blocked)
+        ranked = await hass.async_add_executor_job(search)
         cards = [{"id": s.tobacco.id, "score": s.score, "reasons": _reasons_json(s.reasons)} for s in ranked]
     else:
         order = sorted(pool, key=lambda t: bonus.get(t.id, 0.0) + LUCK * random.random(), reverse=True)

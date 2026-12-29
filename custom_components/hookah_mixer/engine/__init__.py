@@ -74,7 +74,18 @@ from .templates import (
 )
 from .useup import UseUp, boosts, urgency
 from .whatif import WhatIf, what_if
-from .wishes import LIKE_POINTS, PUSH, WANTED_POINTS, allowed, clean_wishes, like_boosts, liked_by, matches, unkept
+from .wishes import (
+    LIKE_POINTS,
+    PUSH,
+    WANTED_POINTS,
+    allowed,
+    clean_wishes,
+    fewest_unkept,
+    like_boosts,
+    liked_by,
+    matches,
+    unkept,
+)
 
 __all__ = [
     "DIRECTIONS",
@@ -124,6 +135,7 @@ __all__ = [
     "LIKE_POINTS",
     "PUSH",
     "WANTED_POINTS",
+    "fewest_unkept",
     "unkept",
     "UseUp",
     "allowed",

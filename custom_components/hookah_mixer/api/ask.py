@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -13,6 +14,7 @@ from ..asking import CARDS, Answers, ask_mix
 from ..const import DOMAIN
 from ..engine import BASES, DIRECTIONS, ICE, STRENGTHS, Goal, clean_wishes
 from ..larder_source import async_refresh
+from ..mixer_data import mixer_data
 from .common import _WISH_LIST, MAX_SELECTION, _mix_result, _store
 
 MAX_LEAVES = 2
@@ -56,12 +58,21 @@ async def ws_ask(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         clean_wishes(msg["wanted"]),
         clean_wishes(msg["unwanted"]),
     )
-    asked, missing = ask_mix(
-        store, answers, card=msg["card"], size=msg["size"], without=msg["without"], guests=msg["guests"]
+    # thousands of combinations are scored: in the executor, with a copy of the shelf
+    search = partial(
+        ask_mix,
+        mixer_data(store),
+        answers,
+        card=msg["card"],
+        size=msg["size"],
+        without=msg["without"],
+        guests=msg["guests"],
     )
+    asked, missing = await hass.async_add_executor_job(search)
     if asked is None:
         connection.send_result(msg["id"], {"mix": None, "missing": missing})
         return
+    store.add_recent([t.id for t in asked.mix.tobaccos])
     connection.send_result(
         msg["id"],
         {

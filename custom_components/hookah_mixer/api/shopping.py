@@ -13,7 +13,8 @@ from homeassistant.helpers import config_validation as cv
 from ..const import DOMAIN
 from ..engine import missing_in_mixes, most_useful, never_drawn, pack_bag
 from ..larder_source import LarderActionError, async_refresh, async_shopping_list, async_todo_add
-from ..mixing import label, start_shares, usual_bowl
+from ..mixer_data import usual_bowl
+from ..mixing import label, start_shares
 from ..store.common import entry_key
 from .common import _pick, _store
 

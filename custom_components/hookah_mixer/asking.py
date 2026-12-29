@@ -18,6 +18,7 @@ from .engine import (
     boosts,
     check_goal,
     distance,
+    fewest_unkept,
     fit_shares,
     leanings,
     matches,
@@ -26,6 +27,7 @@ from .engine import (
     taste_profile,
     unkept,
 )
+from .mixer_data import MixerData, mixer_data
 from .mixing import WEAK_SCORE, Wishes, make_mix, use_up_reasons, wishes_for
 from .store import HookahStore
 
@@ -58,23 +60,13 @@ class Asked:
     weak: bool = False
 
 
-def smoked_ids(store: HookahStore) -> set[str]:
-    """Every tobacco that was smoked as far as anybody noted it."""
-    counts = store.smoked_counts()
-    out = {tid for key, m in store.mixes.items() if counts.get(key) or m["diary"] for tid in m["ids"]}
-    if store.larder_can("history"):
-        bookings, tobacco_of = store.bookings_of()
-        out |= {tid for b in bookings if (tid := tobacco_of.get((b.product, b.brand)))}
-    return out
-
-
-def _proven(store: HookahStore, shelf: Sequence[Tobacco]) -> tuple[dict[str, float], bool]:
+def _proven(data: MixerData, shelf: Sequence[Tobacco]) -> tuple[dict[str, float], bool]:
     """How much the user likes the tobaccos on the shelf, and whether there are any good ratings at all."""
-    ratings = [(ids, stars) for ids, stars in store.ratings() if stars >= GOOD]
-    tasty = {tid: e["taste"] for tid, e in store.opinions.items() if (e.get("taste") or 0) >= GOOD}
-    bad = {tid for tid, e in store.opinions.items() if e.get("taste") in (1, 2)}
-    notes = {t.id: t.notes for t in store.tobaccos()}
-    liked = [t.note for t in taste_profile(store.ratings(), notes)[0]]
+    ratings = [(ids, stars) for ids, stars in data.ratings if stars >= GOOD]
+    tasty = {tid: e["taste"] for tid, e in data.opinions.items() if (e.get("taste") or 0) >= GOOD}
+    bad = {tid for tid, e in data.opinions.items() if e.get("taste") in (1, 2)}
+    notes = {t.id: t.notes for t in data.tobaccos}
+    liked = [t.note for t in taste_profile(data.ratings, notes)[0]]
     known = {tid for ids, _ in ratings for tid in ids}
     out = {}
     for t in shelf:
@@ -87,31 +79,32 @@ def _proven(store: HookahStore, shelf: Sequence[Tobacco]) -> tuple[dict[str, flo
     return out, bool(ratings or tasty)
 
 
-def card_starts(store: HookahStore, card: str, shelf: Sequence[Tobacco]) -> tuple[dict[str, float], str]:
+def card_starts(source: HookahStore | MixerData, card: str, shelf: Sequence[Tobacco]) -> tuple[dict[str, float], str]:
     """The tobaccos a card starts with and their weights; without any the reason why it cannot work yet."""
+    data = mixer_data(source)
     known = [t for t in shelf if t.notes]
     if len(known) < 2:
         return {}, "few"
     if card == "proven":
-        liked, rated = _proven(store, known)
+        liked, rated = _proven(data, known)
         return liked, "" if liked else "nothing_liked" if rated else "no_ratings"
     if card == "new":
-        smoked = smoked_ids(store)
-        fresh = {t.id: 1.0 for t in known if t.id not in smoked}
+        fresh = {t.id: 1.0 for t in known if t.id not in data.smoked}
         return fresh, "" if fresh else "all_smoked"
     if card == "use_up":
-        soon = boosts(use_up_reasons(store, known))
+        soon = boosts(use_up_reasons(data, known))
         return soon, "" if soon else "nothing_old"
     return {}, ""
 
 
 def cards_state(store: HookahStore) -> dict[str, dict[str, Any]]:
     """For the start page: which card works and with how many tobaccos, or what is missing."""
-    shelf = wishes_for(store).drawable(store.tobaccos())
+    data = mixer_data(store)
+    shelf = wishes_for(data).drawable(list(data.tobaccos))
     out = {}
     for card in CARDS:
-        starts, missing = card_starts(store, card, shelf)
-        if card == "guests" and not store.guests:
+        starts, missing = card_starts(data, card, shelf)
+        if card == "guests" and not data.guests:
             missing = "no_guests"
         out[card] = {"n": len(starts), "missing": missing}
     return out
@@ -142,7 +135,7 @@ def _checks(answers: Answers, wishes: Wishes, mix: Mix) -> list[Check]:
 
 
 def ask_mix(
-    store: HookahStore,
+    source: HookahStore | MixerData,
     answers: Answers | None = None,
     *,
     card: str = "",
@@ -154,23 +147,26 @@ def ask_mix(
 
     What must never be in it, the dislikes of the guests who are there, blocked mixes and what is not tolerated count
     as always. ``without`` is what is not wanted today.
+
+    This is a lot of work: call it in the executor, with ``mixer_data`` read on the event loop before. Nothing is
+    saved here; the caller remembers the mix (``store.add_recent``) on the event loop afterwards.
     """
+    data = mixer_data(source)
     answers = answers or Answers()
     goal = answers.goal
     words = tuple(Word(d, d) for d in answers.directions)
-    wishes = wishes_for(store, [*without, *answers.without], guests, answers.wanted)
+    wishes = wishes_for(data, [*without, *answers.without], guests, answers.wanted)
     wishes = replace(wishes, mood=words, avoid=wishes.avoid | mood_avoid(words))
     if goal.ice == "none":
         wishes = replace(wishes, avoid=wishes.avoid | {COOLING})
     elif goal.ice:
         wishes = replace(wishes, wanted=(*wishes.wanted, COOLING))
-    tobaccos = store.tobaccos()
-    shelf = wishes.drawable(tobaccos)
+    shelf = wishes.drawable(list(data.tobaccos))
     if goal.strength == "light":  # known to be strong: not in something light
         shelf = [t for t in shelf if t.strength_level != "strong"]
     starts: dict[str, float] = {}
     if card:
-        starts, missing = card_starts(store, card, shelf)
+        starts, missing = card_starts(data, card, shelf)
         if missing:
             return None, missing
     if sum(1 for t in shelf if t.notes) < 2:
@@ -181,8 +177,9 @@ def ask_mix(
             nudge[tid] = nudge.get(tid, 1.0) * (1.0 + value if card == "proven" else 1.5)
     kinds = [[t.id for t in shelf if t.base == k and t.notes] for k, part in goal.leaf.items() if part]
     rarest = min(kinds, key=len) if kinds and not card else []
-    lately = {frozenset(ids) for ids in store.recent}
+    lately = {frozenset(ids) for ids in data.recent}
     promises = [p for p in wishes.promises if any(matches(t, p) for t in shelf)]
+    least = fewest_unkept(shelf, promises, size)  # more wishes than places: no reason to go on searching
 
     def worth(mix: Mix) -> float:
         """Smaller is better: the wishes, then leaf, strength and ice, then how well it fits."""
@@ -194,7 +191,7 @@ def ask_mix(
     def meets(mix: Mix) -> bool:
         return (
             len(mix.tobaccos) == size
-            and not unkept(mix.tobaccos, promises)
+            and len(unkept(mix.tobaccos, promises)) <= least
             and all(suits(d, mix.tobaccos, mix.shares) for d in words)
             and distance(goal, mix.tobaccos, mix.shares) < 0.3
         )
@@ -208,7 +205,7 @@ def ask_mix(
             if rarest and turn % 2:  # by chance it might not be drawn at all
                 first = random.choice(rarest)
             mix, _used = make_mix(
-                store,
+                data,
                 start_id=first,
                 size=size,
                 use_up=card == "use_up",
@@ -216,7 +213,6 @@ def ask_mix(
                 min_score=min_score,
                 pool=pool,
                 nudge=nudge,
-                remember=False,
             )
             if mix is None:
                 empty += 1
@@ -229,8 +225,7 @@ def ask_mix(
                 break
         if found:
             mix = min(found, key=worth)
-            store.add_recent([t.id for t in mix.tobaccos])
-            reasons = use_up_reasons(store, list(mix.tobaccos)) if card == "use_up" else None
+            reasons = use_up_reasons(data, list(mix.tobaccos)) if card == "use_up" else None
             about = tuple(t.id for t in mix.tobaccos if t.id in starts)
             checks = tuple(_checks(answers, wishes, mix))
             return Asked(mix, checks, about, reasons, min_score == WEAK_SCORE), ""

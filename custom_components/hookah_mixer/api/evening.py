@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -12,6 +13,7 @@ from homeassistant.core import HomeAssistant
 from ..const import DOMAIN
 from ..evening import COURSES, MAX_BOWLS, MIN_BOWLS, plan_evening
 from ..larder_source import async_refresh
+from ..mixer_data import mixer_data
 from ..mixing import wishes_for
 from .common import _WISHES, MAX_SELECTION, _pick, _store
 
@@ -56,16 +58,20 @@ async def ws_evening(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         others = [b for i, b in enumerate(plan) if i != at]
         keep = [[(b["ids"], b["shares"]) for b in others if b["deducted"] is gone] for gone in (False, True)]
         more = {"at": at, "keep": keep, "old": plan[at]["ids"]}
-    bowls = plan_evening(
-        store,
+    # thousands of combinations are scored: in the executor, with a copy of the shelf
+    data = mixer_data(store)
+    search = partial(
+        plan_evening,
+        data,
         len(plan) if at is not None and len(plan) > 1 else msg["bowls"],
         msg["total_g"],
         course=msg["course"],
         size=msg["size"],
         use_up=msg["use_up"],
-        wishes=wishes_for(store, msg["without"], msg["guests"], msg["wanted"], msg["mood"]),
+        wishes=wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"]),
         **more,
     )
+    bowls = await hass.async_add_executor_job(search)
     connection.send_result(
         msg["id"],
         {"bowls": [{"ids": list(b.ids), "shares": list(b.shares), "score": b.score, "level": b.level} for b in bowls]},

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any
 
 import voluptuous as vol
@@ -15,6 +16,7 @@ from .const import DOMAIN
 from .engine import TEMPLATES, Tobacco, clean_wishes, list_of, say_mix
 from .engine.larder import norm
 from .larder_source import async_refresh
+from .mixer_data import mixer_data
 from .mixing import describe, label, make_mix, mix_of_the_day, start_shares, use_up_reasons, usual_total, wishes_for
 from .session_notify import language
 from .store import HookahStore
@@ -168,25 +170,29 @@ def async_setup_actions(hass: HomeAssistant) -> None:
         for text in (*without, *wanted):
             if not clean_wishes([text]):
                 raise _error("unknown_flavour", flavour=text)
-        mix, used = make_mix(
-            store,
+        data = mixer_data(store)
+        search = partial(
+            make_mix,
+            data,
             start_id=start,
             size=call.data["size"],
             template=template,
             use_up=call.data["use_up"],
-            wishes=wishes_for(store, without, wanted=wanted),
+            wishes=wishes_for(data, without, wanted=wanted),
         )
+        mix, used = await hass.async_add_executor_job(search)
         used = next((t["name"] for t in store.templates if t["id"] == used), used)
         lang = _language(hass, call)
         if mix is None:
             return {"mix": None, "language": lang}
         ids, shares = [t.id for t in mix.tobaccos], list(mix.shares)
+        store.add_recent(ids)
         grams = call.data.get("grams") or usual_total(store)
         if call.data["save"]:
             store.save_mix(ids, shares=shares, total_g=grams, made=True)
         result: dict[str, Any] = {**(describe(store, ids, shares, grams) or {}), "score": mix.score}
         if call.data["use_up"]:
-            reasons = use_up_reasons(store, list(mix.tobaccos))
+            reasons = use_up_reasons(data, list(mix.tobaccos))
             result["use_up"] = [
                 {"name": label(t), "reason": reasons[t.id][0].kind, "value": reasons[t.id][0].value}
                 for t in mix.tobaccos

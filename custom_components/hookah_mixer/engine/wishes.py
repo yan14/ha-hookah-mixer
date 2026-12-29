@@ -19,6 +19,7 @@ GROUPS = {"fruit": FRUIT}  # wishes that mean several families
 GROUP_WORDS = {"fruit": "fruit", "fruity": "fruit", "frucht": "fruit", "fruchtig": "fruit"}
 MINTS = ("spearmint", "peppermint", "menthol")
 MAX_WISHES = 40
+MAX_COVERS = 300  # sets of kept promises that are compared at most
 LIKE_WEIGHT = 1.2  # a tobacco every guest likes is drawn 2.2 times as often
 LIKE_POINTS = 0.8  # points a liked tobacco moves up in the suggestions; the shown score is unchanged
 WANTED_POINTS = 1.2  # the same for what is wished for today
@@ -70,6 +71,24 @@ def liked_by(tobacco: Tobacco, likes: Sequence[Iterable[str]]) -> float:
 def like_boosts(tobaccos: Iterable[Tobacco], likes: Sequence[Iterable[str]]) -> Mapping[str, float]:
     """A weight per tobacco for the draw; only those that somebody likes."""
     return {t.id: 1.0 + LIKE_WEIGHT * part for t in tobaccos if (part := liked_by(t, likes)) > 0}
+
+
+def fewest_unkept(
+    shelf: Iterable[Tobacco], promises: Sequence[Iterable[str]], places: int, fixed: Iterable[Tobacco] = ()
+) -> int:
+    """How many promises stay open at best when so many tobaccos may join the ``fixed`` ones.
+
+    Only what they taste of counts, not whether they go together: it is a limit no mix can beat.
+    """
+    every = range(len(promises))
+    open_ = {i for i in every if not any(matches(t, promises[i]) for t in fixed)}
+    kept = {frozenset(i for i in open_ if matches(t, promises[i])) for t in shelf} - {frozenset()}
+    best = {frozenset[int]()}
+    for _ in range(max(0, places)):
+        best |= {a | b for a in best for b in kept}
+        if len(best) > MAX_COVERS:  # many wishes: a simpler limit will do
+            return max(0, len(open_) - sum(sorted(map(len, kept), reverse=True)[:places]))
+    return len(open_) - max(map(len, best))
 
 
 def unkept(tobaccos: Iterable[Tobacco], promises: Sequence[Iterable[str]]) -> list[Iterable[str]]:

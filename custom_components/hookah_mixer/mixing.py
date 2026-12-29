@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date
 import random
 from typing import Any
 
@@ -18,6 +17,7 @@ from .engine import (
     TEMPLATES,
     WANTED_POINTS,
     Mix,
+    Template,
     Tobacco,
     UseUp,
     Word,
@@ -26,6 +26,7 @@ from .engine import (
     boosts,
     build_mix,
     clean_wishes,
+    fewest_unkept,
     hold_shares,
     like_boosts,
     liked_by,
@@ -44,9 +45,9 @@ from .engine import (
     unkept,
     urgency,
 )
+from .mixer_data import DEFAULT_TOTAL_G, MixerData, days_to, mixer_data
 from .store import HookahStore
 
-DEFAULT_TOTAL_G = 20.0
 MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
 WEAK_SCORE = 5.0  # what is still offered, clearly marked, when nothing good fits the wishes
 MAX_DRAWS = 8  # how many mixes are drawn until everybody's wish is in one; the best one counts
@@ -98,7 +99,7 @@ class Wishes:
 
 
 def wishes_for(
-    store: HookahStore,
+    source: HookahStore | MixerData,
     without: Sequence[str] = (),
     guests: Sequence[str] = (),
     wanted: Sequence[str] = (),
@@ -109,19 +110,19 @@ def wishes_for(
     ``mood`` is free text (see ``engine.mood``).
     """
     words = tuple(read_mood(mood)[0])
-    here = [g for g in store.guests if g["id"] in set(guests)]
-    avoid = {*store.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"]), *mood_avoid(words)}
+    here = [g for g in source.guests if g["id"] in set(guests)]
+    avoid = {*source.avoid, *clean_wishes(list(without)), *(w for g in here for w in g["dislikes"]), *mood_avoid(words)}
     return Wishes(
         frozenset(avoid),
         tuple(tuple(g["likes"]) for g in here if g["likes"]),
         clean_wishes(list(wanted)),
-        store.opinions,
+        source.opinions,
         words,
     )
 
 
 def make_mix(
-    store: HookahStore,
+    source: HookahStore | MixerData,
     *,
     start_id: str | None = None,
     keep: Sequence[str] = (),
@@ -135,7 +136,6 @@ def make_mix(
     pool: list[Tobacco] | None = None,
     nudge: Mapping[str, float] | None = None,
     recent: Sequence[Sequence[str]] | None = None,
-    remember: bool = True,
 ) -> tuple[Mix | None, str | None]:
     """A fresh mix around a tobacco (or a random one from the shelf) and the template that was used.
 
@@ -148,16 +148,19 @@ def make_mix(
     choose the base themselves). ``held`` are the shares that tobaccos in ``keep`` have now and stay with.
 
     ``pool`` draws from these tobaccos instead of the whole shelf, ``nudge`` makes some of them more or less likely.
-    ``recent`` are the mixes to stay away from, by default the ones made lately; without ``remember`` the new mix is
-    not one of them later.
+    ``recent`` are the mixes to stay away from, by default the ones made lately.
+
+    This is a lot of work: call it in the executor, with ``mixer_data`` read on the event loop before. Nothing is
+    saved here; whoever shows the mix calls ``store.add_recent`` on the event loop afterwards.
 
     ``LookupError`` for an unknown tobacco or template; ``None`` as the mix when nothing fits.
     """
-    tobaccos = store.tobaccos()
-    wishes = wishes or wishes_for(store)
+    data = mixer_data(source)
+    tobaccos = list(data.tobaccos)
+    wishes = wishes or wishes_for(data)
     shelf = wishes.drawable(tobaccos) if pool is None else pool
-    lately = store.recent if recent is None else recent
-    own = store.own_templates()
+    lately = data.recent if recent is None else recent
+    own: Sequence[Template] = data.templates
     if template in {t.id for t in CLASSICS}:
         own = CLASSICS
     if template is not None and template != "auto" and template not in {t.id for t in (*TEMPLATES, *own)}:
@@ -167,9 +170,9 @@ def make_mix(
     if any(tid not in by_id for tid in ids):
         raise LookupError("Unknown tobacco")
     fixed = [by_id[tid] for tid in ids]
-    boost = opinion_weights(store.opinions)
+    boost = opinion_weights(data.opinions)
     if use_up:
-        for tid, weight in boosts(use_up_reasons(store, shelf)).items():
+        for tid, weight in boosts(use_up_reasons(data, shelf)).items():
             boost[tid] = boost.get(tid, 1.0) * weight
     for tid, weight in mood_weights(shelf, wishes.mood).items():
         boost[tid] = boost.get(tid, 1.0) * weight
@@ -179,7 +182,7 @@ def make_mix(
     for tid, weight in (nudge or {}).items():
         boost[tid] = boost.get(tid, 1.0) * weight
     rng = random.Random()
-    ratings, blocked = store.ratings(), store.blocked_rules()
+    ratings, blocked = data.ratings, data.blocked
 
     def draw(weights: dict[str, float], recent: Sequence[Sequence[str]]) -> tuple[Mix | None, str | None]:
         if template is not None:
@@ -218,9 +221,11 @@ def make_mix(
     # a promise nobody on the shelf can keep is no reason to draw again
     promises = [p for p in wishes.promises if any(matches(t, p) for t in (*fixed, *shelf))]
     push = {t.id: boost.get(t.id, 1.0) * PUSH ** len(hit) for t in shelf if (hit := _kept(t, promises))}
+    # more wishes than places: once as many are kept as can be, drawing on changes nothing (templates have other sizes)
+    least = fewest_unkept(shelf, promises, size - len(fixed), fixed) if template is None and promises else 0
     for i in range(MAX_DRAWS - 1):
         open_ = unkept(mix.tobaccos, promises) if mix is not None else []
-        if mix is None or not open_:
+        if mix is None or len(open_) <= least:
             break
         # a kept promise counts more than something new: in the end recent mixes may come again
         other, template_used = draw({**boost, **push}, lately if i < MAX_DRAWS // 2 else ())
@@ -230,12 +235,10 @@ def make_mix(
         drawn = [t for t in mix.tobaccos if t.id not in ids]
         mix = replace(build_mix([*drawn, *fixed]), warnings=mix.warnings)
     if mix is not None:
-        mix = replace(mix, shares=apply_habits(mix.tobaccos, mix.shares, store.habits())[0])
+        mix = replace(mix, shares=apply_habits(mix.tobaccos, mix.shares, data.habits)[0])
     if mix is not None and held:
         stay = {tid: share for tid, share in held.items() if tid in ids}
         mix = replace(mix, shares=hold_shares(mix.tobaccos, mix.shares, stay))
-    if mix is not None and remember:
-        store.add_recent([t.id for t in mix.tobaccos])
     return mix, used
 
 
@@ -254,29 +257,13 @@ def _draw(shelf: list[Tobacco], boost: dict[str, float], rng: random.Random) -> 
     return out
 
 
-def _days(day: str, today: date) -> int | None:
-    """Days from ``today`` to an ISO date."""
-    try:
-        return (date.fromisoformat(day) - today).days
-    except ValueError:
-        return None
-
-
-def use_up_reasons(store: HookahStore, shelf: list[Tobacco]) -> dict[str, list[UseUp]]:
-    """Per tobacco on the shelf why it should go first; only those with a reason. Call after ``tobaccos``."""
-    today = dt_util.now().date()
-    data, packs, bowl = store.pack_data(), store.packs(), usual_bowl(store)
+def use_up_reasons(source: HookahStore | MixerData, shelf: Sequence[Tobacco]) -> dict[str, list[UseUp]]:
+    """Per tobacco on the shelf why it should go first; only those with a reason."""
+    data = mixer_data(source)
     out: dict[str, list[UseUp]] = {}
     for t in shelf:
-        opened = _days(str((data.get(t.id) or {}).get("opened") or ""), today)
-        dates = [d for p in packs.get(t.id, ()) if (d := _days(p["best_before"], today)) is not None]
-        found = urgency(
-            t,
-            open_days=-opened if opened is not None and opened <= 0 else None,
-            date_days=min(dates, default=None),
-            bowl_g=bowl,
-        )
-        if found:
+        opened, date_days = data.ages.get(t.id, (None, None))
+        if found := urgency(t, open_days=opened, date_days=date_days, bowl_g=data.bowl_g):
             out[t.id] = found
     return out
 
@@ -286,16 +273,10 @@ def open_days(store: HookahStore) -> dict[str, int]:
     today, data = dt_util.now().date(), store.pack_data()
     found = {}
     for t in store.tobaccos():
-        days = _days(str((data.get(t.id) or {}).get("opened") or ""), today) if t.available else None
+        days = days_to(str((data.get(t.id) or {}).get("opened") or ""), today) if t.available else None
         if days is not None and days <= 0:
             found[t.id] = -days
     return dict(sorted(found.items(), key=lambda e: -e[1]))
-
-
-def usual_bowl(store: HookahStore) -> float:
-    """The grams of one bowl (or pod): the default head profile, else 20 g."""
-    head = next((h for h in store.heads if h["default"]), None)
-    return float(head["grams"]) if head else DEFAULT_TOTAL_G
 
 
 def usual_total(store: HookahStore) -> float:

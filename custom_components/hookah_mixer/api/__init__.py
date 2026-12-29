@@ -15,7 +15,7 @@ from ..asking import cards_state
 from ..const import DOMAIN, SIGNAL_STOCK
 from ..engine import BASES, CLASSIC_NOTES, DIRECTIONS, FAMILIES, MOODS, NOTES, STRENGTHS, family_of, label_of
 from ..larder_source import async_refresh
-from ..mixing import usual_bowl
+from ..mixer_data import usual_bowl
 from ..plain_words import ai_state
 from .ask import ws_ask
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore

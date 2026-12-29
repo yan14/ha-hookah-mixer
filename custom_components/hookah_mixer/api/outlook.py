@@ -13,7 +13,8 @@ from homeassistant.util import dt as dt_util
 from ..const import DOMAIN
 from ..engine import what_if
 from ..larder_source import async_refresh
-from ..mixing import start_shares, usual_bowl, wishes_for
+from ..mixer_data import usual_bowl
+from ..mixing import start_shares, wishes_for
 from ..year import build_year
 from .common import _pick, _store
 

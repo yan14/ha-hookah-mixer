@@ -79,7 +79,7 @@ async def test_the_answers_are_met(hass, ready) -> None:  # noqa: F811
         assert all(by_id[t.id].strength_level != "strong" for t in light.mix.tobaccos)
         cold, _why = ask_mix(store, Answers(Goal(ice="cold"), wanted=("mango",), without=("peach",)))
         assert {c.kind: c.ok for c in cold.checks} == {"ice": True, "wanted": True, "without": True}
-    assert store.recent and not store.mixes  # the next one differs, nothing else is remembered
+    assert not store.recent and not store.mixes  # the command remembers the mix it shows, the search nothing
 
 
 async def test_a_rare_leaf_is_found(hass, ready) -> None:  # noqa: F811
