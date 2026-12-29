@@ -115,6 +115,9 @@ class MixStore:
         for name, times in sessions_of(self.bookings_of()[0]).items():
             if key := keys.get(name):
                 out[key] = max(out[key], times)
+        for key, waiting in self.waiting_in_boxes().items():  # Larder counts them, but nobody has smoked them yet
+            if key in out and out[key] > self.mixes[key]["count"]:
+                out[key] = max(self.mixes[key]["count"], out[key] - waiting)
         return out
 
     def diary_hints(self, limit: int = 8) -> dict[str, list[str]]:
@@ -182,7 +185,7 @@ class MixStore:
             new = {**last, "booked": new["booked"]}  # noted first, by the timer for example: the same session
             diary = diary[:-1]
         elif not empty and last and self._entry_empty(last) and last["ts"] > yesterday:
-            new = {**new, "ts": last["ts"], "booked": last["booked"]}
+            new = {**new, "ts": last["ts"], "booked": last["booked"], "box": last["box"]}
             diary = diary[:-1]
         elif new["booked"] or not self._just_booked(key, diary):
             self._smoked(entry)
@@ -218,7 +221,8 @@ class MixStore:
         if entry is None or old is None:
             return None
         moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
-        raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": old["booked"]}
+        raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result}
+        raw |= {"booked": old["booked"], "box": old["box"]}
         new = self._clean_diary([raw])[0]
         if self._entry_empty(new) and new["booked"] is None and not self._entry_empty(old):
             return None
@@ -242,12 +246,14 @@ class MixStore:
             return False
         written = {e["booked"]["id"] for e in diary if e["booked"]}
         before = (dt_util.utcnow() - timedelta(days=1)).isoformat()
-        others = [b for b in self.bookings if b["key"] == key][:-1]  # the last one is the deduction of now
+        others = [b for b in self.bookings if b["key"] == key and not b["boxed"]][
+            :-1
+        ]  # the last one is the deduction of now
         return not any(b["ts"] > before and b["id"] not in written for b in others)
 
     def _just_booked(self, key: str, diary: list[dict[str, Any]]) -> bool:
         """Deducted within a day and not written down yet: the entry is about that session, which counted already."""
-        last = next((b for b in reversed(self.bookings) if b["key"] == key), None)
+        last = next((b for b in reversed(self.bookings) if b["key"] == key and not b["boxed"]), None)
         yesterday = (dt_util.utcnow() - timedelta(days=1)).isoformat()
         if last is None or last["ts"] < yesterday:
             return False
@@ -260,9 +266,20 @@ class MixStore:
             return None
         gone = [e for e in entry.get("diary", []) if e["ts"] == ts]
         entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
-        self._smoked(entry, -sum(1 for e in gone if not e["booked"]))
+        self._smoked(entry, -sum(1 for e in gone if not e["booked"] or e["box"]))
         self._save(shelf=False)
         return entry
+
+    def cost_of(self, items: list[dict[str, Any]]) -> float | None:
+        """What the grams of a deduction (``id``, ``grams``) cost; ``None`` when a price is not known."""
+        data, costs = self.pack_data(), []
+        for item in items:
+            price, size = ((data.get(item["id"]) or {}).get(k) for k in ("price", "pack_g"))
+            size = size or self.pack_g
+            if item["grams"] > 0:
+                costs.append(item["grams"] / size * price if price and size else None)
+        known = [c for c in costs if c is not None]
+        return sum(known) if len(known) == len(costs) else None
 
     def delete_mix(self, key: str) -> bool:
         """Remove a mix from the history."""

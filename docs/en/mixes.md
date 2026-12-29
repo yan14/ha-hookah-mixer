@@ -13,6 +13,23 @@
 - **Your taste and stand-ins:** "More → Statistics" shows which flavours you like and like less, taken from your ratings. If a tobacco of a saved mix is not on your shelf, the mixer suggests similar ones that still fit and swaps them in with one click.
 - **Nothing gets lost by accident:** every mix from mix and match stays under "Suggested lately", and the mix in the mixer is still there when you leave Mixmaker for a while. "Discard mix" removes it and keeps only the base tobacco; if the mix has a name, stars, a note or a diary, Mixmaker asks first.
 
+## Containers for pods
+
+For finished pods or tobacco that is mixed already: "More → Containers" shows what is in which one, and since when. It works without Larder and without an NFC tag.
+
+- **Fill:** "Into a container" is below the mix in the mixer, at the planned evening and in the travel bag. Choose a container or hold the phone to its tag. If there is something in it already, Mixmaker asks first.
+- **Nothing is deducted twice:** if the grams are deducted in Larder already, that deduction goes into the container with the mix. Otherwise "Deduct now" is there. The mix only counts as a session when it is smoked.
+- **Smoke:** "Smoked" empties the container and writes the diary, with the day of smoking and the name of the container. "Empty it" takes the mix out without an entry. Both can be undone for a day.
+- **Backup:** containers and what is in them are part of the backup.
+
+### NFC tags
+
+1. Write the tag once in the Home Assistant app under *Settings → Tags*. A blank tag does nothing by itself.
+2. Add a container in Mixmaker and hold the phone to the tag while the form is open. Then save.
+3. From now on every scan shows what is inside: at once in Mixmaker, otherwise as a message of the app on the phone that scanned. A tap on it opens the container. "Message after a scan" turns that off.
+
+Mixmaker names a linked tag that has no name in Home Assistant, so you recognise it there. Tags that belong to Larder stay with Larder.
+
 ## Shopping, travel, statistics
 
 - **What to buy:** "More → What to buy" lists the tobacco that alone is missing for your well rated mixes, and tobaccos that go very well with many on your shelf and bring something new.

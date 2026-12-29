@@ -96,7 +96,7 @@ export const DiaryPart = (Base) => class extends Base {
     const toggle = `<button class="btn sec" data-a="diaryToggle" data-k="${esc(m.key)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.diaryTitle)}${list.length ? ` (${list.length})` : ""}</button>`;
     if (!open) return `<div class="row" style="margin:6px 0 0">${toggle}</div>`;
     const rows = [...list].reverse().map((e) => {
-      const lines = [...this._diaryLines(e), this._bookedText(e.booked)].filter(Boolean);
+      const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : ""].filter(Boolean);
       if (!lines.length) lines.push(t.smBtn);
       return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span><br>${lines.map(esc).join("<br>")}</span>
         <button class="btn sec" data-a="diaryEdit" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dEdit)}" aria-label="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>

@@ -189,6 +189,7 @@ class ShelfStore:
                         "filled_at": c.filled_at,
                         "use_by": c.use_by,
                         "image": c.image,
+                        "tin": c.is_tin,
                     }
                     for area, c in found
                 ]
@@ -213,11 +214,15 @@ class ShelfStore:
                 found["opened"] = days[0]
             elif self.larder_can("grams") and not any(p["opened"] for p in packs):
                 found["opened"] = ""  # Larder knows that all packs are closed: an old own date does not count
-            priced = next((p for p in packs if p["price"]), None)
+            priced = next((p for p in packs if p["price"] and not p["tin"]), None)
             history = [p for p in infos[tid].price_history if p.price] if tid in infos else []
+            own = out.get(tid, {}).get("price")
+            if priced is None and not history and not own:
+                # the price of a tin is that of the part in it, and nobody says how much that was: only without any other
+                priced = next((p for p in packs if p["price"]), None)
             if priced:
                 found["price"] = priced["price"]
-            elif history and not out.get(tid, {}).get("price"):
+            elif history and not own:
                 found["price"] = history[-1].price  # the packs have none, but it was bought before
             sized = priced if priced and priced["pack_g"] else next((p for p in packs if p["pack_g"]), None)
             if sized:
@@ -300,13 +305,29 @@ class ShelfStore:
                 out[t.id] = days
         return out
 
+    def remember_tin(self, product: str, tobacco_id_: str) -> None:
+        """Larder forgets the brand when it fills a tin: this name without a brand is this tobacco."""
+        key = name_key(product, "")
+        if self.larder_names.get(key) != tobacco_id_:
+            self.larder_names[key] = tobacco_id_
+            self._save()
+
+    def lines_of(self, tobacco_id_: str) -> list[LarderItem]:
+        """Everything Larder has of a tobacco, wherever it is."""
+        self.tobaccos()
+        return list(self._lines.get(tobacco_id_, ()))
+
     def larder_line(self, tobacco_id_: str) -> LarderItem | None:
         """The Larder product (name and brand as Larder knows it) to take a pack from, if any is in stock."""
         selected = self.selected_places()
-        for line in self._lines.get(tobacco_id_, ()):
-            if line.amount(selected)[0] > 0:
-                return line
-        return None
+        found = [line for line in self._lines.get(tobacco_id_, ()) if line.amount(selected)[0] > 0]
+        return min(found, key=lambda line: self._line_order(line, selected), default=None)
+
+    @staticmethod
+    def _line_order(line: LarderItem, selected: set[str]) -> tuple[bool, bool]:
+        """The opened pack first, a tin that was filled from it last: Larder lists tins on their own, without a brand."""
+        first = next((c for _, c in line.containers(selected)), None)
+        return (first is None or not first.opened, first is not None and first.is_tin)
 
     def is_placeholder(self, tobacco_id_: str) -> bool:
         """True for a Larder product we have no notes for yet (not saved anywhere)."""
@@ -424,6 +445,7 @@ class ShelfStore:
             return  # everything gone at once: Larder is starting or reloading, not a real change
         labels = {t.id: f"{t.brand} {t.name}".strip() for t in tobaccos}
         came, went = sorted(current - self.stock_seen), sorted(self.stock_seen - current)
+        came, went = ([i for i in x if not self._moved_lately(i)] for x in (came, went))
         self.stock_seen = current
         # "put away" already says it
         self.log_event("stock_in", [i for i in came if not self.logged_lately(("put_away",), i, 60)], labels)

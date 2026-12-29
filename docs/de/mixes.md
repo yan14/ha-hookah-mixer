@@ -13,6 +13,23 @@
 - **Dein Geschmack und Ersatz:** „Mehr → Statistik“ zeigt, welche Aromen du magst und weniger magst, aus deinen Bewertungen. Fehlt der Tabak eines gespeicherten Mixes im Regal, schlägt der Mixer ähnliche vor, die trotzdem passen, und tauscht sie mit einem Klick ein.
 - **Nichts geht aus Versehen verloren:** Jeder Mix aus Mix and Match bleibt unter „Zuletzt vorgeschlagen“ erhalten, und der Mix im Mixer ist auch noch da, wenn du Mixmaker zwischendurch verlässt. „Mix verwerfen“ entfernt ihn und lässt nur den Grundtabak stehen; hat der Mix einen Namen, Sterne, eine Notiz oder ein Tagebuch, fragt Mixmaker vorher.
 
+## Behälter für Pods
+
+Für fertige Pods oder schon gemischten Tabak: „Mehr → Behälter“ zeigt, was wo drin ist und seit wann. Das geht ohne Larder und ohne NFC-Tag.
+
+- **Füllen:** „In Behälter“ steht unter dem Mix im Mixer, beim geplanten Abend und in der Reisetasche. Wähle einen Behälter oder halte das Handy an seinen Tag. Ist schon etwas darin, fragt Mixmaker vorher.
+- **Nichts wird doppelt abgebucht:** Hast du die Gramm in Larder schon abgebucht, wandert diese Abbuchung mit in den Behälter. Sonst steht dort „Jetzt abbuchen“. Als Sitzung zählt der Mix erst, wenn er geraucht ist.
+- **Rauchen:** „Geraucht“ leert den Behälter und schreibt das Tagebuch, mit dem Tag des Rauchens und dem Namen des Behälters. „Leeren“ nimmt den Inhalt ohne Eintrag heraus. Beides kannst du einen Tag lang rückgängig machen.
+- **Backup:** Behälter und Inhalt sind im Backup enthalten.
+
+### NFC-Tags
+
+1. Beschreibe den Tag einmal in der Home-Assistant-App unter *Einstellungen → Tags*. Ein leerer Tag allein löst nichts aus.
+2. Lege in Mixmaker einen Behälter an und halte das Handy an den Tag, solange das Formular offen ist. Dann speichern.
+3. Ab jetzt zeigt jeder Scan, was darin ist: in Mixmaker sofort, sonst als Nachricht der App auf dem Handy, das gescannt hat. Ein Tipp darauf öffnet den Behälter. Unter „Nachricht nach dem Scannen“ schaltest du das ab.
+
+Mixmaker gibt einem verknüpften Tag ohne Namen in Home Assistant einen Namen, damit man ihn dort erkennt. Tags, die zu Larder gehören, bleiben bei Larder.
+
 ## Einkauf, Reise, Statistik
 
 - **Einkaufshinweis:** „Mehr → Einkaufshinweis“ zeigt den Tabak, der als einziger für deine gut bewerteten Mixe fehlt, und Tabake, die mit vielen aus deinem Regal sehr gut harmonieren und etwas Neues mitbringen.

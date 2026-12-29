@@ -7,3 +7,4 @@ SHARE_URL = "https://yan14.github.io/ha-hookah-mixer/mix.html"  # shows a shared
 EVENT_SESSION = f"{DOMAIN}_session"  # for automations: what the timers of a session do
 SIGNAL_TIMER = f"{DOMAIN}_timer"  # the session with timers moved on
 SIGNAL_STOCK = f"{DOMAIN}_stock"  # the stock in Larder changed
+SIGNAL_TAG = f"{DOMAIN}_tag"  # an NFC tag was scanned: which one, and which container it belongs to

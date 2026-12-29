@@ -71,6 +71,10 @@ def main(root: str, target: str) -> None:
     do("set_habits", False, True)
     do("set_larder_name", "Srt nll", "Nordlicht", ids[0])
     do("set_ai", "ai_task.demo")
+    if box := do("save_box", None, "Pod 1", "Schublade", "tag-1"):
+        do("fill_box", box["id"], ids[:2], [60, 40], 20, key=key)
+        do("save_box", None, "Pod 2", "", "")
+        do("set_box_notify", False)
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

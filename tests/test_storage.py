@@ -74,6 +74,14 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert store.larder_names == {"nordlicht|srtnll": FIRST}
     if version >= (1, 26):
         assert store.ai_entity == "ai_task.demo"
+    if version >= (1, 27):
+        assert [(b["name"], b["place"], b["tag"]) for b in store.boxes] == [
+            ("Pod 1", "Schublade", "tag-1"),
+            ("Pod 2", "", ""),
+        ]
+        content = store.boxes[0]["content"]
+        assert (content["key"], content["name"], content["shares"], content["grams"]) == (KEY, "Abend", [60, 40], 20)
+        assert store.boxes[1]["content"] is None and store.box_notify is False
     if version >= (1, 13):
         assert store.opinions == {FIRST: {"taste": 4, "tolerate": 2, "heat": "much", "note": "Abends"}}
         assert [(b["ids"], b["pair"]) for b in store.blocked] == [
@@ -97,6 +105,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     before["timer"] = before["timer"] or HookahStore._clean_timer(None)
     before["opinions"], before["blocked"] = before["opinions"] or {}, before["blocked"] or []
     before["habits"] = before["habits"] or HookahStore._clean_habits(None)
+    before["boxes"] = before["boxes"] or []
     before["larder_names"] = before["larder_names"] or {}
     assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before
     # the same data from a backup

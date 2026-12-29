@@ -14,6 +14,7 @@ from ..engine.larder import LarderItem
 from ..engine.session import clean_session
 from ..larder_source import LarderSnapshot
 from .barcodes import BarcodeStore
+from .boxes import BoxStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .habits import HabitStore
@@ -29,7 +30,16 @@ if TYPE_CHECKING:
 
 
 class HookahStore(
-    SavedData, BarcodeStore, ShelfStore, EventStore, MixStore, ProfileStore, OpinionStore, HabitStore, TimerStore
+    SavedData,
+    BoxStore,
+    BarcodeStore,
+    ShelfStore,
+    EventStore,
+    MixStore,
+    ProfileStore,
+    OpinionStore,
+    HabitStore,
+    TimerStore,
 ):
     """The built-in dataset plus everything the user changed, saved in ``.storage``."""
 
@@ -62,6 +72,12 @@ class HookahStore(
         self.codes: dict[str, dict[str, Any]] = {}  # barcode -> brand, name, pack_g, notes from a list
         self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
+        self.boxes: list[dict[str, Any]] = []  # containers for finished pods, see ``boxes``
+        self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
+        self.tags_on = False  # the NFC tags of Home Assistant are listened to
+        self.scan: dict[str, Any] | None = None  # the last tag of a container: box, at, seen
+        self.moved_ids: set[str] = set()  # moved between pack and tin in Larder: neither smoked nor new
+        self.moved_at: dict[str, float] = {}  # tobacco id -> when that was
         self.habit_data: dict[str, Any] = self._clean_habits(None)  # see ``habits``
         self.timer: dict[str, Any] = self._clean_timer(None)  # plans of a session, where to say what is due
         self.session: dict[str, Any] | None = None  # the one that is running (see ``engine.session``)
@@ -153,6 +169,8 @@ class HookahStore(
             self.blocked = data["blocked"]
         if data["habits"] is not None:  # new in 1.16
             self.habit_data = data["habits"]
+        if data["boxes"] is not None:  # new in 1.27
+            self.boxes = data["boxes"]
         if data["larder_names"] is not None:  # new in 1.20.1
             self.larder_names = data["larder_names"]
         self.use_larder = data["settings"]["use_larder"]
@@ -160,6 +178,7 @@ class HookahStore(
         self.low_g = data["settings"]["low_g"]
         self.pack_g = data["settings"]["pack_g"]
         self.todo_list = data["settings"]["todo_list"]
+        self.box_notify = data["settings"]["box_notify"]
         self.ai_entity = data["settings"]["ai_entity"]
         self.mixer_view = data["settings"]["mixer_view"]
 
@@ -183,12 +202,14 @@ class HookahStore(
             "opinions": self.opinions,
             "habits": self.habit_data,
             "blocked": self.blocked,
+            "boxes": self.boxes,
             "settings": {
                 "use_larder": self.use_larder,
                 "areas": self.areas,
                 "low_g": self.low_g,
                 "pack_g": self.pack_g,
                 "todo_list": self.todo_list,
+                "box_notify": self.box_notify,
                 "ai_entity": self.ai_entity,
                 "mixer_view": self.mixer_view,
                 "avoid": self.avoid,

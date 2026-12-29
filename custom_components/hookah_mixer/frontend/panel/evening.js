@@ -113,7 +113,7 @@ export const EveningPart = (Base) => class extends Base {
       ${this._wishNotes(b.ids)}
       <div class="tools evacts"><button data-a="evOpen" ${at} aria-label="${esc(`${name}: ${t.evOpen}`)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${esc(t.tabMix)}</button>
         ${done ? "" : `<button data-a="evOther" ${at} ${s.evBusy ? "disabled" : ""} aria-label="${esc(`${name}: ${t.evOther}`)}"><ha-icon icon="mdi:refresh"></ha-icon>${esc(t.evOther)}</button>`}
-        ${b.bag ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.evBagged)}</span>` : ev.bowls.length > 1 || !done ? `<button data-a="evBag" ${at} ${s.evBusy ? "disabled" : ""} aria-label="${esc(`${name}: ${t.evBag}`)}"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(t.moreBag)}</button>` : ""}</div></li>`;
+        ${b.bag ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.evBagged)}</span>` : ev.bowls.length > 1 || !done ? `<button data-a="evBag" ${at} ${s.evBusy ? "disabled" : ""} aria-label="${esc(`${name}: ${t.evBag}`)}"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(t.moreBag)}</button>` : ""}<button data-a="bxEv" ${at} aria-label="${esc(`${name}: ${t.bxMixBtn}`)}"><ha-icon icon="mdi:archive-arrow-down-outline"></ha-icon>${esc(t.bxMixBtn)}</button></div></li>`;
   }
 
   // what the whole evening takes from the shelf

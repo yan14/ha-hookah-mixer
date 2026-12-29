@@ -37,13 +37,15 @@ WORDS = {
         "evening": "Sommerabend", "cinema": "Winterkino", "breakfast": "Frühstück", "roses": "Rosenbeet",
         "note": "Nächstes Mal etwas weniger Minze", "shelf": "Regal", "cellar": "Keller", "shop": "Musterladen",
         "shop2": "Kiosk am Eck", "list": "Einkaufsliste", "bowl": "Mein Kopf", "good": "Rund und kühl, sehr lange Runde",
-        "short": "Nicht genug da", "variant": "Sommerabend, Variante 2",
+        "short": "Nicht genug da", "tin": "Reisedose", "bag": "Reisetasche", "pod": "Pod-Dose", "drawer": "Schublade",
+        "other": "In der Dose ist etwas anderes", "variant": "Sommerabend, Variante 2",
     },
     "en": {
         "evening": "Summer evening", "cinema": "Winter cinema", "breakfast": "Breakfast", "roses": "Bed of roses",
         "note": "A little less mint next time", "shelf": "Shelf", "cellar": "Cellar", "shop": "Sample Store",
         "shop2": "Corner Kiosk", "list": "Shopping list", "bowl": "My bowl", "good": "Smooth and cool, a long session",
-        "short": "Not enough left", "variant": "Summer evening, variation 2",
+        "short": "Not enough left", "tin": "Travel tin", "bag": "Travel bag", "pod": "Pod tin", "drawer": "Drawer",
+        "other": "There is something else in the tin", "variant": "Summer evening, variation 2",
     },
 }  # fmt: skip
 MIXES = [
@@ -95,6 +97,19 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 "diary": [{"ts": ts, "result": words["good"]}] if key == "evening" else [],
             }
         )
+    pod = mixes[1]
+    booked = {"id": "", "grams": 20, "cost": None}
+    content = {
+        **{k: pod[k] for k in ("ids", "shares", "name")},
+        "key": "|".join(sorted(pod["ids"])),
+        "grams": 20,
+        "ts": (now - timedelta(days=2, hours=1)).isoformat(),
+        "booked": booked,
+    }
+    boxes = [
+        {"id": "pod1", "name": f"{words['pod']} 1", "place": words["drawer"], "content": content},
+        {"id": "pod2", "name": f"{words['pod']} 2", "place": words["drawer"]},
+    ]
     first = mixes[0]
     mixes.append(
         {
@@ -116,6 +131,7 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         ],
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
+        "boxes": boxes,
         "codes": CODES,
         "opinions": {
             ids["Mango Tango"]: {"taste": 5, "tolerate": 5, "heat": "little"},

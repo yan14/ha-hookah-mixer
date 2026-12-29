@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
 
 FEATURES = ["get_stock", "get_history", "undo", "mark_opened", "take_grams", "take_note", "take_strict", "get_barcodes"]
+FEATURES += ["transfer", "empty_containers"]
 AREA = "cellar"
 
 
@@ -21,6 +22,7 @@ class DemoLarder:
         self.words, self.now = WORDS[lang], now
         self.packs: list[dict[str, Any]] = []
         self.booked: dict[str, tuple[dict[str, Any], float, dict[str, Any]]] = {}
+        self.bookings = 0
         self.todo: list[str] = []
         for i, (brand, name, *_, stock) in enumerate(KINDS):
             if stock is None:
@@ -63,8 +65,25 @@ class DemoLarder:
                 },
             }
         )
+        self.packs.append(  # an empty tin for the travel bag
+            {
+                "brand": None,
+                "product": "",
+                "price": None,
+                "tin": True,
+                "data": {
+                    "device_id": "tin",
+                    "compartment": self.words["bag"],
+                    "packs": 1,
+                    "left_grams": 0.0,
+                    "opened": False,
+                    "opened_on": None,
+                    "weights_source": {"net": "amount"},
+                },
+            }
+        )
         self.history = self._past()
-        for service in ("get_stock", "get_history", "take", "undo", "mark_opened", "get_barcodes"):
+        for service in ("get_stock", "get_history", "take", "undo", "mark_opened", "get_barcodes", "transfer"):
             hass.services.register("larder", service, getattr(self, service))
         hass.services.register("todo", "get_items", self.todo_items)
         hass.services.register("todo", "add_item", self.todo_add)
@@ -92,7 +111,7 @@ class DemoLarder:
                 out.append(self._entry(days, by_name[name], round(0.2 * share, 1), f"Mix: {self.words[key]}"))
         return out
 
-    def get_stock(self, _data: dict[str, Any]) -> dict[str, Any]:
+    def get_stock(self, wanted: dict[str, Any]) -> dict[str, Any]:
         products = []
         for i, pack in enumerate(self.packs):
             data = pack["data"]
@@ -118,7 +137,19 @@ class DemoLarder:
                 {"store": self.words["shop2"], "price": old, "day": (day - timedelta(days=140)).isoformat()},
             ]
             line["price_history"] = [{**p} for p in reversed(line["store_prices"])]
-        return {"api_version": 1, "features": FEATURES, "count": len(products), "products": products}
+        tins = [p["data"] for p in self.packs if p.get("tin") and p["data"]["left_grams"] <= 0]
+        empty = [
+            {
+                "device_id": d["device_id"],
+                "name": self.words["tin"],
+                "area_id": AREA,
+                "area": self.words["cellar"],
+                "compartment": d["compartment"],
+            }
+            for d in tins
+        ]
+        more = {"empty": empty} if wanted.get("empty") else {}
+        return {"api_version": 1, "features": FEATURES, "count": len(products), "products": products, **more}
 
     def get_history(self, _data: dict[str, Any]) -> dict[str, Any]:
         return {"api_version": 1, "features": FEATURES, "entries": self.history}
@@ -129,6 +160,10 @@ class DemoLarder:
             for ean, c in CODES.items()
         ]
         return {"api_version": 1, "features": FEATURES, "count": len(rows), "barcodes": rows}
+
+    def _undo_id(self) -> str:
+        self.bookings += 1
+        return f"undo{self.bookings}"
 
     def _pack(self, data: dict[str, Any]) -> dict[str, Any]:
         wanted = data.get("device_id")
@@ -148,13 +183,30 @@ class DemoLarder:
         pack["data"]["left_grams"] = round(left - got, 1)
         entry = self._entry(0, pack, got, data.get("note"))
         self.history = [entry, *self.history]
-        undo_id = f"undo{len(self.booked) + 1}"
+        undo_id = self._undo_id()
         self.booked[undo_id] = (pack, got, entry)
         short = {"short": round(want - got, 1)} if want > got else {}
         return {"product": pack["product"], "grams": got, "undo_id": undo_id, **short}
 
+    def transfer(self, data: dict[str, Any]) -> dict[str, Any]:
+        source, target = self._pack({"device_id": data["source"]}), self._pack({"device_id": data["target"]})
+        left, held, grams = source["data"]["left_grams"], target["data"]["left_grams"], float(data["amount"])
+        if grams > left:
+            raise HomeAssistantError(f"{self.words['short']}: {left:g} g / {grams:g} g")
+        if held and target["product"] != source["product"]:
+            raise HomeAssistantError(self.words["other"])
+        source["data"]["left_grams"] = round(left - grams, 1)
+        target["data"]["left_grams"] = round(held + grams, 1)
+        target["product"] = source["product"]
+        undo_id = self._undo_id()
+        self.booked[undo_id] = (source, grams, {"to": target})
+        amount = target["data"]["left_grams"]
+        return {"amount": grams, "target": {"amount": amount, "new": not held}, "undo_id": undo_id}
+
     def undo(self, data: dict[str, Any]) -> dict[str, Any]:
         pack, got, entry = self.booked.pop(data["undo_id"])
+        if tin := entry.get("to"):
+            tin["data"]["left_grams"] = round(tin["data"]["left_grams"] - got, 1)
         pack["data"]["left_grams"] = round(pack["data"]["left_grams"] + got, 1)
         self.history = [e for e in self.history if e is not entry]
         return {"undone": True}

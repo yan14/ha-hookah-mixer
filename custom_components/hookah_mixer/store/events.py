@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import time
 from typing import Any
 
 from homeassistant.util import dt as dt_util
@@ -10,14 +11,18 @@ from homeassistant.util import dt as dt_util
 from ..engine import place_key
 from .common import EVENT_KINDS
 
+MOVED_SECONDS = 120  # the stock is read again some seconds after Larder said it
+
 
 class EventStore:
     """History and deductions."""
 
-    def add_booking(self, key: str, items: list[dict[str, Any]], fresh: bool = False) -> dict[str, Any] | None:
+    def add_booking(
+        self, key: str, items: list[dict[str, Any]], fresh: bool = False, boxed: bool = False
+    ) -> dict[str, Any] | None:
         """Remember what a deduction booked; only what Larder can take back is worth it.
 
-        ``fresh``: only the deduction made it a mix of "My mixes".
+        ``fresh``: only the deduction made it a mix of "My mixes". ``boxed``: it is for a container.
         """
         items = [i for i in items if i.get("undo_id")]
         if not items:
@@ -29,6 +34,7 @@ class EventStore:
             "key": key,
             "items": items,
             "fresh": fresh,
+            "boxed": boxed,
         }
         self.bookings = self._clean_bookings([*self.bookings, booking])
         self._save(shelf=False)
@@ -45,9 +51,12 @@ class EventStore:
                 written = any(
                     e["booked"] and e["booked"]["id"] == b["id"] and not self._entry_empty(e) for e in mix["diary"]
                 )
-                if not written:
+                if not written and not b["boxed"]:
                     self._smoked(mix, -1)
             if len(items) < len(b["items"]):
+                for box in self.boxes:  # it is in there still, but no longer deducted
+                    if self._booked_id(box) == b["id"]:
+                        box["content"]["booked"] = None
                 for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):
                     if e["booked"] and e["booked"]["id"] == b["id"]:
                         e["booked"]["undone"] = "part" if items else "all"
@@ -88,6 +97,10 @@ class EventStore:
     def larder_event(self, data: dict[str, Any]) -> None:
         """Note a change that was made in Larder itself (event ``larder_stock_changed``, 7.16)."""
         reason, undo_id = data.get("reason"), data.get("undo_id")
+        moved = str(undo_id or "") in self.moved_ids
+        if reason == "moved" or moved:
+            self._note_moved(data)
+            return
         if reason == "undo":
             self.drop_undone({str(undo_id)} if undo_id else set())
         if self.booking or not self.larder_active():
@@ -106,6 +119,23 @@ class EventStore:
         )
         if kind and tid and not self.logged_lately((kind,), tid, 10):
             self.log_event(kind, [tid])
+
+    def _note_moved(self, data: dict[str, Any]) -> None:
+        """From a pack into a tin of Larder, or back: nothing was smoked and nothing is new."""
+        tid = self.tobacco_of(
+            str(data.get("device_id") or ""), str(data.get("product") or ""), str(data.get("brand") or "")
+        )
+        self.note_moved(tid, str(data.get("undo_id") or ""))
+
+    def note_moved(self, tobacco_id_: str | None, undo_id: str) -> None:
+        """Remember it for a moment, until the stock was read again; the id as long as it may be taken back."""
+        if undo_id:
+            self.moved_ids.add(undo_id)
+        if tobacco_id_:
+            self.moved_at[tobacco_id_] = time.monotonic()
+
+    def _moved_lately(self, tobacco_id_: str) -> bool:
+        return time.monotonic() - self.moved_at.get(tobacco_id_, -MOVED_SECONDS) < MOVED_SECONDS
 
     def log_event(self, kind: str, ids: list[str], labels: dict[str, str] | None = None) -> None:
         """Note what happened to tobaccos (from now on only; what happens in Larder alone is unknown)."""

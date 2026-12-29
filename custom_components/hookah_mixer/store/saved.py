@@ -18,6 +18,7 @@ from .common import (
     DIARY_HEADS,
     EVENT_KINDS,
     MAX_BOOKINGS,
+    MAX_BOX_NAME,
     MAX_DIARY,
     MAX_DIARY_DESC,
     MAX_DIARY_RESULT,
@@ -172,12 +173,14 @@ class SavedData:
             "opinions": cls._clean_opinions(data["opinions"]) if "opinions" in data else None,  # nor before 1.13
             "habits": cls._clean_habits(data["habits"]) if "habits" in data else None,  # nor before 1.16
             "blocked": cls._clean_blocked(data["blocked"]) if "blocked" in data else None,
+            "boxes": cls._clean_boxes(data["boxes"]) if "boxes" in data else None,  # nor before 1.27
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "pack_g": float(pack) if _number(pack) and 1 <= pack <= 5000 else DEFAULT_PACK_G,
                 "ai_entity": ai if (ai := str(settings.get("ai_entity") or "")).startswith("ai_task.") else "",
+                "box_notify": settings.get("box_notify") is not False,
                 "todo_list": todo if todo.startswith("todo.") else "",
                 "mixer_view": view if view in MIXER_VIEWS else MIXER_VIEWS[0],
                 "avoid": list(clean_wishes(settings.get("avoid"))),
@@ -233,6 +236,7 @@ class SavedData:
                         "key": str(b.get("key") or ""),
                         "items": items,
                         "fresh": bool(b.get("fresh")),
+                        "boxed": bool(b.get("boxed")),  # it went into a container and counts when that is smoked
                     }
                 )
         return out[-MAX_BOOKINGS:]
@@ -394,6 +398,7 @@ class SavedData:
                     "smoke": cls._clean_phase(e.get("smoke")),
                     "result": result[:MAX_DIARY_RESULT],
                     "booked": cls._clean_booked(e.get("booked")),
+                    "box": " ".join(str(e.get("box") or "").split())[:MAX_BOX_NAME],  # smoked from this container
                 }
             )
         return out[-MAX_DIARY:]

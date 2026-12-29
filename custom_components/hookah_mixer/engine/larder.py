@@ -8,7 +8,7 @@ size. Only the public answer format is used, nothing of Larder's inside.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from functools import lru_cache
 from math import isfinite
@@ -64,6 +64,11 @@ class LarderContainer:
     image: str = ""
     net_source: str = ""  # where the content comes from: amount, entered, calculated, own, package
     full_source: str = ""  # the same for the full pack of tobacco counted in grams (7.23.1), also: start
+
+    @property
+    def is_tin(self) -> bool:
+        """Filled by hand or from a pack: only the amount in it is known, no full pack."""
+        return self.net_source == "amount" and self.pack_g is None
 
     @property
     def size_g(self) -> float | None:
@@ -278,6 +283,8 @@ _FEATURE_NAMES = {
     "event_stock_changed": "events",
     "add_to_shopping_list": "shopping",
     "get_barcodes": "barcodes",
+    "transfer": "transfer",
+    "empty_containers": "empty",
 }
 
 
@@ -332,7 +339,20 @@ def parse_stock(response: Any) -> list[LarderItem]:
         items.append(
             LarderItem(str(line["product"]).strip(), str(line.get("brand") or "").strip(), tuple(areas), _info(line))
         )
-    return items
+    return _with_brand(items)
+
+
+def _with_brand(items: list[LarderItem]) -> list[LarderItem]:
+    """A tin that was filled from a pack is a line of its own without a brand: it is the tobacco of the pack."""
+    brands: dict[str, set[str]] = {}
+    for item in items:
+        if item.brand:
+            brands.setdefault(norm(item.product), set()).add(item.brand)
+    out = []
+    for item in items:
+        known = brands.get(norm(item.product), set()) if not item.brand else set()
+        out.append(replace(item, brand=next(iter(known))) if len(known) == 1 else item)
+    return out
 
 
 def _same_brand(item_brand: str, tobacco_brand: str) -> bool:
@@ -429,8 +449,13 @@ def match_items(
     unmatched: list[LarderItem] = []
     items = list(items)
     # the id keeps the name a tobacco of our list had before it was tidied up ("stral-plm-kola" is "Plum Cola")
+    # without a brand several could be meant: what was moved from a pack is remembered by its name
+    known = {k: by_id[t] for k, t in (names or {}).items() if k.startswith("|") and t in by_id}
     named = [
-        by_full.get(norm(i.brand + i.product)) or _by_name(i, by_name) or by_id.get(tobacco_id(i.brand, i.product))
+        (None if i.brand else known.get(name_key(i.product, "")))
+        or by_full.get(norm(i.brand + i.product))
+        or _by_name(i, by_name)
+        or by_id.get(tobacco_id(i.brand, i.product))
         for i in items
     ]
     present = {t.id for t in named if t is not None}

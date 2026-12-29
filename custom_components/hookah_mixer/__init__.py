@@ -26,6 +26,7 @@ from .const import DOMAIN, PANEL_URL_PATH, STATIC_URL
 from .coordinator import MixmakerCoordinator
 from .session_timer import SessionTimer
 from .store import HookahStore
+from .tags import TagWatch
 
 _FLAG_STATIC = f"{DOMAIN}_static"
 _FLAG_API = f"{DOMAIN}_api"
@@ -78,6 +79,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.async_start(entry)
+
+    entry.async_on_unload(TagWatch(hass, store).async_begin())
 
     async def started(_hass: HomeAssistant) -> None:
         entry.async_on_unload(store.clock.async_begin())

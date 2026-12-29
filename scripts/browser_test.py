@@ -1298,6 +1298,58 @@ def smoked_button(d: Dashboard) -> None:
     d.until(f"{entries}.length === a", n)
 
 
+def containers(d: Dashboard) -> None:
+    """A mix goes into a container, is deducted there once and becomes a session when it is smoked."""
+    find = "e._s.data.boxes.find((b) => b.id === a)"
+    total = "e._s.data.tobaccos.filter((x) => x.owned).reduce((n, x) => n + (x.stock_g || 0), 0)"
+    d.mix()
+    before = d.ask(total)
+    d.click("bxMix")
+    d.click("bxFill", "[data-id=pod2]")
+    d.until(f"!!{find}.content", "pod2")
+    assert d.ask(total) == before and d.ask(f"{find}.content.booked", "pod2") is None
+    d.click("bxTake")
+    d.until(f"{find}.content.booked?.grams > 0", "pod2")
+    d.until(f"{total} < a", before)
+    grams = d.ask(f"{find}.content.booked.grams", "pod2")
+    assert abs(before - d.ask(total) - grams) < 0.5
+    d.until("!e.shadowRoot.querySelector('[data-a=bxTake]')")
+    # smoked: the diary says from which container, and nothing is deducted again
+    key, after = d.ask(f"{find}.content.key", "pod2"), d.ask(total)
+    d.click("bxSmoke", "[data-id=pod2]")
+    d.until(f"!{find}.content", "pod2")
+    mix = "e._s.data.mixes.find((m) => m.key === a)"
+    assert d.ask(f"{mix}.diary.map((x) => x.box)", key) == [d.ask(f"{find}.name", "pod2")]
+    assert d.ask(total) == after
+    d.click("bxUndo")
+    d.until(f"!!{find}.content", "pod2")
+    assert d.ask(f"{mix}.diary.length", key) == 0
+    # a full one is not overwritten without a question, a new one is quickly made
+    d.click("bxNew")
+    d.el("#bxname").fill("Balkon")
+    d.click("bxSave")
+    d.until("e._s.data.boxes.length === 3")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def into_a_tin(d: Dashboard) -> None:
+    """Part of a pack goes into the travel tin: the total stays, and it can be taken back."""
+    total = "e._s.data.tobaccos.filter((x) => x.owned).reduce((n, x) => n + (x.stock_g || 0), 0)"
+    d.tab("shelf")
+    d.click("card")
+    before = d.ask(total)
+    d.click("tnAsk")
+    d.el("input[data-a=tnf]").fill("5")
+    d.click("tnGo")
+    d.until("!!e._s.tin?.undo")
+    d.until("Object.values(e._s.data.places[e._s.tin.id]).some((x) => x.grams === 5)")
+    assert d.ask(total) == before
+    d.click("tnUndo")
+    d.until("e._s.tin && !e._s.tin.undo")
+    d.until("!Object.values(e._s.data.places[e._s.tin.id]).some((x) => x.grams === 5)")
+    assert d.ask(total) == before
+
+
 def backup(d: Dashboard) -> None:
     """The travel bag is in the backup file, and restoring brings it back."""
     key = d.ask("e._s.data.mixes.find((m) => !m.suggested).key")
@@ -1393,6 +1445,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     guest_in_the_mixer,
     stock,
     smoked_button,
+    containers,
+    into_a_tin,
     shelf_extras,
     shelf_by_place,
     ask_with_one_tap,

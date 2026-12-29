@@ -112,18 +112,11 @@ def _note_booking(
     grams = sum(b["grams"] for b in booked)
     if grams <= 0:
         return False
-    data = store.pack_data()
-    costs = []
-    for b in booked:
-        price, size = ((data.get(b["id"]) or {}).get(k) for k in ("price", "pack_g"))
-        size = size or store.pack_g
-        if b["grams"] > 0:
-            costs.append(b["grams"] / size * price if price and size else None)
     if key not in store.mixes:
         ids = [i["tobacco_id"] for i in wanted]
         total = sum(i["grams"] for i in wanted)
         store.save_mix(ids, shares=[i["grams"] / total * 100 for i in wanted], total_g=total)
-    cost = None if None in costs else sum(costs)
+    cost = store.cost_of(booked)
     return store.add_diary(key, booked={"id": booking_id, "grams": grams, "cost": cost}) is not None
 
 
@@ -142,6 +135,7 @@ def _note_booking(
         vol.Optional("strict", default=False): bool,
         vol.Optional("diary", default=False): bool,
         vol.Optional("key"): str,
+        vol.Optional("for_box", default=False): bool,
     }
 )
 @websocket_api.require_admin
@@ -150,7 +144,8 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
     """Deduct the grams of a mix in Larder (7.15). Only on an explicit, confirmed click in the panel.
 
     The tobaccos are taken one after the other, so the answer says for every one what really happened. With
-    ``strict`` (7.16) it is all or nothing: if one is short, what was booked before is taken back.
+    ``strict`` (7.16) it is all or nothing: if one is short, what was booked before is taken back. ``for_box``: the mix is
+    in a container and counts as a session when it is smoked.
     """
     async with _store(hass).busy:  # one booking after the other, also from two open dashboards
         await _take_grams(hass, connection, msg)
@@ -204,11 +199,14 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
                 result.update(taken=0, short=0)
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
-    booking = store.add_booking(key, booked, fresh=saved is None or saved_as_suggestion)
-    noted = (msg["diary"] or store.just_noted(key)) and _note_booking(
-        store, key, msg["items"], booked, booking["id"] if booking else ""
+    boxed = msg["for_box"]
+    booking = store.add_booking(key, booked, fresh=not boxed and (saved is None or saved_as_suggestion), boxed=boxed)
+    noted = (
+        not boxed
+        and (msg["diary"] or store.just_noted(key))
+        and _note_booking(store, key, msg["items"], booked, booking["id"] if booking else "")
     )
-    if not noted and any(b["grams"] > 0 for b in booked):
+    if not noted and not boxed and any(b["grams"] > 0 for b in booked):
         store.count_booking(key)
     await async_refresh(hass, store, force=True)
     connection.send_result(

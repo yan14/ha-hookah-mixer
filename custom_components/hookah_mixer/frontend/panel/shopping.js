@@ -90,6 +90,7 @@ export const ShoppingPart = (Base) => class extends Base {
     const mixes = [...known].sort((x, y) => Number(y.favorite) - Number(x.favorite) || (y.rating || 0) - (x.rating || 0) || this._mixName(x).localeCompare(this._mixName(y)));
     const rows = mixes.map((m) => `<div class="item"><div class="main"><div class="t">${m.favorite ? `<span class="heart on" style="cursor:default"><ha-icon icon="mdi:heart"></ha-icon></span> ` : ""}${esc(this._mixName(m))}</div>
         <div class="b">${m.name ? `${esc(m.ids.map((id) => this._label(id)).join(" + "))}<br>` : ""}${esc([m.rating ? "★".repeat(m.rating) : "", this._bowlsText(this._bowls(m.ids, m.shares))].filter(Boolean).join(" · "))}</div></div>
+        ${b.bowls[m.key] ? `<button class="btn sec" data-a="bxBag" data-k="${esc(m.key)}" title="${esc(t.bxMixBtn)}" aria-label="${esc(`${this._mixName(m)}: ${t.bxMixBtn}`)}"><ha-icon icon="mdi:archive-arrow-down-outline"></ha-icon></button>` : ""}
         <input type="number" min="0" max="99" step="1" inputmode="numeric" style="width:64px" aria-label="${esc(t.bagBowls)}" data-a="bagN" data-k="${esc(m.key)}" value="${esc(b.bowls[m.key] || "")}" placeholder="0"></div>`).join("");
     let out = `<p class="muted">…</p>`;
     if (r) {
