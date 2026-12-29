@@ -17,7 +17,7 @@
 
 For finished pods or tobacco that is mixed already: "More → Containers" shows what is in which one, and since when. It works without Larder and without an NFC tag.
 
-- **Fill:** "Into a container" is below the mix in the mixer, at the planned evening and in the travel bag. Choose a container or hold the phone to its tag. If there is something in it already, Mixmaker asks first.
+- **Fill:** "Into a container" is in the mixer under "More for this mix", at the planned evening and in the travel bag. Choose a container or hold the phone to its tag. If there is something in it already, Mixmaker asks first.
 - **Nothing is deducted twice:** if the grams are deducted in Larder already, that deduction goes into the container with the mix. Otherwise "Deduct now" is there. The mix only counts as a session when it is smoked.
 - **Smoke:** "Smoked" empties the container and writes the diary, with the day of smoking and the name of the container. "Empty it" takes the mix out without an entry. Both can be undone for a day.
 - **Backup:** containers and what is in them are part of the backup.

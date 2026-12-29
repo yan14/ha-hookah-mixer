@@ -128,6 +128,25 @@ class Dashboard:
         self.click("moreItem", f"[data-v={name}]")
         self.until("e._s.tab === a", name)
 
+    def menu(self, action: str, more: str = "") -> None:
+        """Something from the menu below a mix."""
+        if not self.el("#mixmenu").count():
+            self.click("mixMenu")
+        self.click(action, more)
+
+    def row(self, tobacco: str | None = None) -> None:
+        """Open a tobacco of the mix, the first one without an id: its share as a number, hold on to it, replace it."""
+        tobacco = tobacco or self.ask("e._s.selected[0]")
+        if self.ask("e._s.ingOpen") != tobacco:
+            self.click("ingOpen", f"[data-id='{tobacco}']")
+
+    def way(self, name: str) -> None:
+        """One of the other ways to a mix, on the start page or next to a mix."""
+        if self.el("[data-a=waysToggle][aria-expanded=false]").count():
+            self.click("waysToggle")
+        if self.el(f"[data-a=wayOpen][data-v={name}][aria-expanded=false]").count():
+            self.click("wayOpen", f"[data-v={name}]")
+
     def details(self, key: str | None = None) -> None:
         """Open the details of a saved mix, the first one without a key."""
         self.click("mixRow", f"[data-k='{key}'][aria-expanded=false]" if key else "[aria-expanded=false]")
@@ -169,7 +188,7 @@ def rate_save_discard(d: Dashboard) -> None:
     d.until("!e._s.data.mixes.some((m) => m.key === a)", key)
     count = d.ask("e._s.data.mixes.length")
     d.suggestion()
-    d.click("discard")
+    d.menu("discard")
     d.until("e._s.data.mixes.length === a", count)
 
 
@@ -177,8 +196,10 @@ def better_mixing(d: Dashboard) -> None:
     """Locks, another tobacco in place of one, a wish, and what the score is made of."""
     d.mix()
     first, second = d.ask("[e._baseId(), e._s.selected.find((id) => id !== e._baseId())]")
-    assert d.el("[data-a=lock][aria-pressed=true]").count() == 1, "the base is held, nothing else"
+    assert d.el(".nm[data-held]").count() == 1, "the base is held, nothing else"
+    d.row(first)
     d.click("lock", f"[data-id='{first}']")
+    d.row(second)
     d.click("lock", f"[data-id='{second}']")
     d.mix()
     assert second in d.ask("e._s.selected"), "what is held stays"
@@ -187,6 +208,7 @@ def better_mixing(d: Dashboard) -> None:
     parts = d.ask("e._s.mix.parts.reduce((n, p) => n + p.points, 0) - e._s.mix.score")
     assert abs(parts) < 0.01, "the points add up to the score"
     old, shares = d.ask("[e._s.selected[0], e._s.shares.join()]")
+    d.row(old)
     d.click("swap", f"[data-id='{old}']")
     d.until("e._s.swap?.list")
     new = d.el("[data-a=swapTake]").first.get_attribute("data-id")
@@ -202,6 +224,58 @@ def better_mixing(d: Dashboard) -> None:
     d.mix()
     assert d.el(".glad").count() == 1, "the wish is in it"
     assert d.ask("document.documentElement.scrollWidth <= innerWidth"), "wider than the screen"
+
+
+def tidy_mixer(d: Dashboard) -> None:
+    """What is needed now is there, the rest one tap away; the way to a mix used last comes first."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    phone = d.ask("innerWidth < 861")
+    count = "[...e.shadowRoot.querySelectorAll('main button, main input, main select')].filter((x) => x.getClientRects().length).length"
+    if d.el("main").count() == 0:
+        count = count.replace("main ", ".wrap ")
+    # on the start page the cards are open, everything else is a line that says when to use it
+    ways = "[...e.shadowRoot.querySelectorAll('#ways > .fold b')].map((x) => x.textContent)"
+    first = d.ask(ways)
+    assert len(first) == 6 and d.el(".askcard").count() == 4 and d.el("#pq-mix").count() == 0
+    d.way("pick")
+    d.el("#pq-mix").fill("a")
+    d.click("add")
+    d.until("e._s.selected.length === 1 && e._s.sugg.length")
+    assert d.el("#fits [data-a=add]").count(), "what goes with the first tobacco is shown at once"
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.until("e.shadowRoot.getElementById('way-pick')")
+    now = d.ask(ways)
+    assert now[0] == first[4] and sorted(now) == sorted(first)
+    # with a mix: three steps, the score once, "Mix again" once
+    d.mix()
+    assert d.el("#way-pick").count() == 0 and d.el(".mainsteps > *").count() == 3
+    assert d.el("[data-a=match]").count() == 1 and d.el(".bigscore, .hub").count() == 1
+    assert d.el("[data-a=lock]").count() == 0 and d.el("#mixmenu").count() == 0
+    if phone:
+        assert d.ask("document.documentElement.scrollHeight / innerHeight") < 3.2
+        assert d.ask(count) < 40, d.ask(count)
+        assert d.el("#pq-mix").count() == 0
+        d.click("addToggle")
+    assert d.el("#fits [data-a=add]").count()
+    d.click("mixMenu")
+    for action in (
+        "matchNew",
+        "resetShares",
+        "bxMix",
+        "takeGrams",
+        "shareMix",
+        "tplFromMix",
+        "varTry",
+        "blAsk",
+        "discard",
+    ):
+        assert d.el(f"#mixmenu [data-a={action}]").count() == 1, action
+    d.row()
+    assert d.el("[data-a=lock]").count() == d.el("[data-a=swap]").count() == d.el("input[data-a=share]").count() == 1
+    d.row(d.ask("e._s.selected[1]"))
+    assert d.el("[data-a=lock]").count() == 1
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
 def number_fields(d: Dashboard) -> None:
@@ -222,6 +296,7 @@ def number_fields(d: Dashboard) -> None:
     d.page.keyboard.type("11")
     d.page.keyboard.press("Tab")
     d.until("e._s.rounds.map((r) => r.g).join() === '13,11'")
+    d.row()
     d.el("#sh-0").fill("50")
     d.el("#sh-0").press("Tab")
     d.until("e._s.shares?.[0] === 50 && Math.abs(e._s.shares.reduce((x, y) => x + y) - 100) < 0.01")
@@ -330,7 +405,7 @@ def share_and_read(d: Dashboard) -> None:
     d.click("openMix")
     d.until("e._s.tab === 'mix' && e._s.mix")
     name = d.ask("e._mixEntry(e._s.selected).name")
-    d.click("shareMix")
+    d.menu("shareMix")
     d.until("e._s.sharing")
     d.click("qrMake")
     d.until("e._s.sharing.qr")
@@ -362,7 +437,7 @@ def share_the_note(d: Dashboard) -> None:
     d.el("#mnote").fill("mehr Eis beim nächsten Mal")
     d.el("#mnote").press("Tab")
     d.until("e._mixEntry(e._s.selected)?.note")
-    d.click("shareMix")
+    d.menu("shareMix")
     d.until("e._s.sharing")
     d.click("qrMake")
     d.until("e._s.sharing.qr")
@@ -385,22 +460,24 @@ def saved_stays_saved(d: Dashboard) -> None:
     d.until("e._s.tab === 'mix' && e._s.mix && e._s.shares")
     key = d.ask("e._curKey()")
     d.until("e.shadowRoot.querySelector('.kept')")
+    d.row()
     d.el("#sh-0").fill("33")
     d.el("#sh-0").press("Tab")
     d.until("e._s.shares[0] === 33")
-    d.el(".rate [data-a=keepMix]").click()
+    d.el(".mainsteps [data-a=keepMix]").click()
     d.until(
         "(() => { const m = e._mixEntry(e._s.selected); return m.shares[m.ids.indexOf(e._s.selected[0])] === 33 })()"
     )
     d.until("e.shadowRoot.querySelector('.kept') && e._curKey() === a", key)
     for _ in range(8):  # now and then a saved mix is drawn again: discarding that one would ask first
-        d.click("matchNew")
+        d.menu("matchNew")
         d.until("e._mixEntry(e._s.selected) && e._s.mix && e._s.grams")
         d.page.wait_for_timeout(300)
         if d.ask("e._curKey() !== a && e._mixEntry(e._s.selected)?.suggested", key):
             break
+    d.row(d.ask("e._locks()[0]"))
     d.click("lock", "[aria-pressed=true]")
-    d.click("discard")
+    d.menu("discard")
     d.until("!e._s.selected.length")  # every lock was open: nothing stays
     d.ask(
         "(e._s.today.without = e._s.data.families.map((f) => `fam:${f}`), e._s.locks = null, e._s.selected = [], "
@@ -457,7 +534,7 @@ def calm_start(d: Dashboard) -> None:
     d.el("#useup").check()
     d.click("optsToggle")
     assert d.el("#opts").count() == 0
-    assert d.el(".fold small").inner_text() == d.ask("e._t.useUp")
+    assert d.el("[data-a=optsToggle] small").inner_text() == d.ask("e._t.useUp")
     d.mix()
     assert d.el(".selrow").count() == 0 and d.el("[data-a=clear]").count() == 1
     d.ask("(e._s.data.heads = [{ id: 'h', name: 'Pod', grams: 12, count: 2 }], e._s.roundsOpen = true, e._render(), 1)")
@@ -685,9 +762,9 @@ def own_words(d: Dashboard) -> None:
     d.until("e._s.ask.res && !e._s.askBusy")
     d.click("askTake")
     d.until("e._s.tab === 'mix' && e._s.mix && e._mixEntry(e._s.selected)")
-    d.click("aiMix", "[data-v=text]")
+    d.menu("aiMix", "[data-v=text]")
     d.until("e._s.aiMix.text")
-    d.click("aiMix", "[data-v=name]")
+    d.menu("aiMix", "[data-v=name]")
     d.until("e._s.aiMix.kind === 'name' && e._s.aiMix.text")
     d.click("aiTake")
     d.until("e._s.aiMix.done && e._mixEntry(e._s.selected).name === 'Roter <Mond>'")
@@ -840,7 +917,7 @@ def session_timer(d: Dashboard) -> None:
     """A heat plan from the start to the end, seen from every page; the clock of the browser is moved."""
     # the engine keeps the real time, so the steps are made due by taking minutes away
     d.mix()
-    d.click("moreItem", "[data-v=timer]")
+    d.menu("moreItem", "[data-v=timer]")
     d.until("e._s.tm && e._s.tmc")
     d.click("tmPick", "[data-id=ehmd]")
     d.click("tmEdit")
@@ -908,7 +985,7 @@ def session_timer(d: Dashboard) -> None:
 def automatic_heat(d: Dashboard) -> None:
     """The programme of the Xkah: it stops by itself, another round counts from the start again."""
     d.mix()
-    d.click("moreItem", "[data-v=timer]")
+    d.menu("moreItem", "[data-v=timer]")
     d.until("e._s.tm && e._s.tmc")
     d.click("tmPick", "[data-id=xkah-auto]")
     times = "[...e.shadowRoot.querySelectorAll('.tmsteps .w')].map((x) => x.textContent.match(/[0-9]+/)[0]).join()"
@@ -931,16 +1008,18 @@ def mood_and_classics(d: Dashboard) -> None:
     """A few words make a mix and find saved ones; a classic is filled from the shelf."""
     d.tab("mix")
     d.ask("(e._s.selected = [], e._refresh(), 1)")
-    d.until("e.shadowRoot.getElementById('mood')")
+    d.until("e.shadowRoot.getElementById('ways')")
     german = d.ask("e._lang") == "de"
+    d.way("mood")
     d.el("#mood").fill("fruchtig ohne Minze, Blubb" if german else "fruity without mint, blubb")
     d.el("#mood").press("Enter")
     d.until("e._s.today.mood && e._s.selected.length >= 2 && e._s.mix")
+    d.until("e.shadowRoot.querySelector('.mainsteps')")
     assert d.ask("e._s.today.mood.words.map((w) => (w.no ? '-' : '') + (w.mood || w.note)).join()") == "fruity,-mint"
     assert d.ask("e._s.today.mood.unknown.length") == 1
     notes = "e._s.selected.flatMap((id) => e._by[id].notes)"
     assert not d.ask(f"{notes}.some((n) => /mint|menthol/.test(n))")
-    d.click("moodToggle")
+    d.way("mood")
     assert "lubb" in d.el(".mdun").first.inner_text()
     d.click("moodClear")
     d.until("!e._s.today.mood")
@@ -1042,11 +1121,11 @@ TOP = """e._s.data.tobaccos.filter((x) => x.owned).sort((x, y) => (e._s.data.opi
 def never_again(d: Dashboard) -> None:
     """A mix and a pair are blocked in the mixer, listed under "More" and allowed again."""
     ids = d.suggestion().split("|")
-    d.click("blAsk")
+    d.menu("blAsk")
     d.click("blMix")
     d.until("e._s.data.blocked.length === 1 && e.shadowRoot.querySelector('.blbox [data-a=blUndo]')")
     assert d.ask("e._mixEntry(e._s.selected) != null"), "the mix itself stays"
-    d.click("blAsk")
+    d.menu("blAsk")
     d.click("blPair")
     d.until("e._s.data.blocked.length === 2")
     pair = d.ask("e._s.data.blocked.find((b) => b.pair).ids")
@@ -1251,7 +1330,7 @@ def stock(d: Dashboard) -> None:
     d.ask("(e._s.selected = [], e._refresh(), 1)")
     d.mix()
     before = d.ask(grams)
-    d.click("takeGrams")
+    d.menu("takeGrams")
     d.until(f"{grams} < a", before)
     d.click("undoTake")
     d.until(f"Math.abs({grams} - a) < 0.01", before)
@@ -1304,7 +1383,7 @@ def containers(d: Dashboard) -> None:
     total = "e._s.data.tobaccos.filter((x) => x.owned).reduce((n, x) => n + (x.stock_g || 0), 0)"
     d.mix()
     before = d.ask(total)
-    d.click("bxMix")
+    d.menu("bxMix")
     d.click("bxFill", "[data-id=pod2]")
     d.until(f"!!{find}.content", "pod2")
     assert d.ask(total) == before and d.ask(f"{find}.content.booked", "pod2") is None
@@ -1397,12 +1476,14 @@ def demo_tour(d: Dashboard) -> None:
     marked("[data-a=slide]")
     do(2, lambda: d.el("#sl-0").fill("70"))
     forward.click()
+    marked("[data-a=ingOpen]:not([data-held])")
+    d.click("ingOpen", ":not([data-held])")
     marked("[data-a=lock]:not(.on)")
     do(3, lambda: d.click("lock", ":not(.on)"))
     forward.click()
-    if d.el(".rate .kept").count() == 0:  # now and then a saved mix is drawn again
-        marked(".rate [data-a=keepMix]")
-        d.el(".rate [data-a=keepMix]").click()
+    if d.el(".mainsteps .kept").count() == 0:  # now and then a saved mix is drawn again
+        marked(".mainsteps [data-a=keepMix]")
+        d.el(".mainsteps [data-a=keepMix]").click()
     page.wait_for_function("() => document.querySelector('.tourmark').hidden")
     forward.click()
     marked("[data-a=tab][data-v=shelf]")
@@ -1437,6 +1518,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     every_page,
     rate_save_discard,
     better_mixing,
+    tidy_mixer,
     number_fields,
     quick_choice,
     back_button,

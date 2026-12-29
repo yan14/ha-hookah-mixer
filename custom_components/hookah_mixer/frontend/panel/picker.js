@@ -1,6 +1,8 @@
 // Lists of tobaccos: search, brands, filters, order.
 import { PHONE_BRAND_TILES, esc } from "./common.js";
 
+const NO_BRAND = "-"; // a tobacco without a brand has a tile of its own
+
 export const PickerPart = (Base) => class extends Base {
   // show two rows of brand tiles (twelve on a phone); the button only appears when more brands exist
   _fitTiles() {
@@ -45,7 +47,7 @@ export const PickerPart = (Base) => class extends Base {
     const f = this._s.f[ctx], q = f.q.trim().toLowerCase();
     const words = q ? q.split(/\s+/) : [];
     return list.filter((x) => {
-      if (!ignoreBrand && f.brand && x.brand !== f.brand) return false;
+      if (!ignoreBrand && f.brand && (x.brand || NO_BRAND) !== f.brand) return false;
       if (f.base && (x.base || "other") !== f.base) return false;
       if (f.note && !x.notes.includes(f.note)) return false;
       if (f.strength && x.strength !== f.strength) return false;
@@ -94,12 +96,12 @@ export const PickerPart = (Base) => class extends Base {
     const rank = new Map([...brands].sort((x, y) => counts.get(y).n - counts.get(x).n || x.localeCompare(y, this._lang)).map((b, i) => [b, i]));
     const toggleBrands = brands.length
       ? `<div class="moretiles" hidden style="grid-column:1/-1"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="allBrands" data-n="${brands.length}">${esc(f.allBrands ? t.pkFewerBrands : `${t.pkMoreBrands} (${brands.length})`)}</button></div>` : "";
-    const tile = (name, label, c) => `<div class="tile" title="${esc(label)}" data-rank="${rank.get(name)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name)}">
+    const tile = (name, label, c) => `<div class="tile" title="${esc(label)}" data-rank="${rank.get(name)}" data-a="pick" data-c="${ctx}" data-k="brand" data-v="${esc(name || NO_BRAND)}">
       <div class="n">${esc(label)}</div><div class="c">${esc(c.n === 1 ? t.pkKind : t.pkKinds.replace("{n}", c.n))}<br>${c.own} ${esc(t.pkOnShelf)}</div></div>`;
     const noTiles = ctx === "shelf"; // the own shelf shows its cards at once, the brand is a filter there
     const tiles = f.brand
-      ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand)}</strong></div>`
-      : noTiles ? "" : `<div class="tiles" data-all="${f.allBrands ? 1 : 0}">${brands.map((b) => tile(b, b, counts.get(b))).join("")}${toggleBrands}</div>`;
+      ? `<div class="row" style="margin:8px 0"><button class="btn sec" data-a="pick" data-c="${ctx}" data-k="brand" data-v="">${esc(t.pkBack)}</button><strong>${esc(f.brand === NO_BRAND ? t.pkNoBrand : f.brand)}</strong></div>`
+      : noTiles ? "" : `<div class="tiles" data-all="${f.allBrands ? 1 : 0}">${brands.map((b) => tile(b, b || t.pkNoBrand, counts.get(b))).join("")}${toggleBrands}</div>`;
     const fams = [...new Set(Object.values(this._note || {}).map((n) => n.family))].filter(Boolean);
     const sel = (key, opts, cur) => `<select data-a="pf" data-c="${ctx}" data-k="${key}"><option value="">${esc(t.pkAny)}</option>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
     const noteOpts = Object.values(this._note || {}).map((n) => [n.key, n[this._lang] || n.key]).sort((a, b) => a[1].localeCompare(b[1], this._lang));

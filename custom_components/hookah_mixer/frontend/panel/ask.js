@@ -20,15 +20,6 @@ export const AskPart = (Base) => class extends Base {
       return `<button class="askcard" ${guests ? 'data-a="moreItem" data-v="guests"' : `data-a="askCard" data-v="${id}"`} ${(no && !guests) || s.askBusy ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon><b>${esc(t[`ak_${id}`])}</b><small>${esc(no ? t[`akNo_${no}`] : t[`akIs_${id}`])}</small></button>`;
     }).join("")}</div>`;
   }
-  _askStart() {
-    const t = this._t;
-    if (!this._askOwned().length) return "";
-    return `<div class="card" id="askcard"><h2>${esc(t.akTap)}</h2>${this._askCards()}
-      ${this._askWays()}</div>`;
-  }
-  _askWays() { const t = this._t; return `<div class="row askgo"><button class="btn big" data-a="askOpen"><ha-icon icon="mdi:comment-question-outline"></ha-icon>${esc(t.akMe)}</button><button class="btn big sec" data-a="swOpen"><ha-icon icon="mdi:gesture-swipe-horizontal"></ha-icon>${esc(t.swTitle)}</button></div>`; }
-  // next to a mix: only the way there
-  _askLink() { return this._askOwned().length ? `<div class="card"><button class="fold" style="margin:0" data-a="askOpen"><span><b>${esc(this._t.akTitle)}</b><small>${esc(this._t.akLink)}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button><button class="fold" data-a="swOpen"><span><b>${esc(this._t.swTitle)}</b><small>${esc(this._t.swLink)}</small></span><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>` : ""; }
 
   // ---- asking the integration ----
   _askBody(q) {

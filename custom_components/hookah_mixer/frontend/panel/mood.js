@@ -75,28 +75,23 @@ export const MoodPart = (Base) => class extends Base {
     this._render();
   }
 
-  _moodCard(folded = false) {
-    const s = this._s, t = this._t, mood = s.today.mood, open = !folded || s.moodOpen;
-    if (!s.data.tobaccos.some((x) => x.owned)) return "";
-    const head = folded ? `<button class="fold" style="margin:0" data-a="moodToggle" aria-expanded="${!!open}"><span><b>${esc(t.mdTitle)}</b>${open ? "" : `<small>${esc(mood ? mood.words.map((w) => this._moodName(w)).join(", ") : t.mdFold)}</small>`}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>` : `<h2>${esc(t.mdTitle)}</h2>`;
-    if (!open) return `<div class="card" id="moodcard">${head}</div>`;
+  _moodBody() {
+    const s = this._s, t = this._t, mood = s.today.mood;
     const all = (s.data.classics || []).map((c) => this._classic(c)), ready = all.filter((c) => c.ready), rest = all.filter((c) => !c.ready).sort((a, b) => a.missing.length - b.missing.length);
     const dots = (c) => c.notes.map((n) => `<i style="background:${this._noteColor(n)}"></i>`).join("");
     const chips = ready.slice(0, s.clAll ? 99 : SHOWN).map((c) => `<button class="chip pick classic" data-a="classicGo" data-id="${esc(c.id)}"><span class="cldots" aria-hidden="true">${dots(c)}</span>${esc(this._classicName(c.id))}</button>`).join("");
     const lacks = s.clAll ? rest.map((c) => `<div class="clrow"><span class="cldots" aria-hidden="true">${dots(c)}</span><span>${esc(this._classicName(c.id))}<small>${esc(c.missing.length ? t.clMissing.replace("{x}", c.missing.map((n) => this._noteName(n)).join(", ")) : c.one ? t.clOne.replace("{x}", this._label(c.one.id)) : t.clOff)}</small></span></div>`).join("") : "";
-    return `<div class="card" id="moodcard">${head}
-      <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input type="text" class="full" id="mood" maxlength="200" enterkeyhint="go" autocomplete="off" placeholder="${esc(t.mdHint)}" aria-label="${esc(t.mdTitle)}" value="${esc(s.moodText ?? mood?.text ?? "")}">
+    return `<div class="row" style="flex-wrap:nowrap"><input type="text" class="full" id="mood" maxlength="200" enterkeyhint="go" autocomplete="off" placeholder="${esc(t.mdHint)}" aria-label="${esc(t.mdTitle)}" value="${esc(s.moodText ?? mood?.text ?? "")}">
         <button class="btn" data-a="moodGo" style="flex:none"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mdGo)}</button></div>
       ${this._moodHeard(mood)}${s.moodMsg ? `<div class="warn" role="status">${esc(s.moodMsg)}</div>` : ""}
       <h3 style="margin-top:16px">${esc(t.clTitle)}</h3>${chips ? `<div class="chips clist">${chips}</div>` : `<p class="muted">${esc(t.clNone)}</p>`}${lacks ? `<p class="muted" style="margin:14px 0 4px">${esc(t.clRest)}</p>${lacks}` : ""}
-      ${rest.length || ready.length > SHOWN ? `<button class="link" data-a="classicAll" aria-expanded="${!!s.clAll}">${esc(s.clAll ? t.clLess : t.clMore.replace("{n}", all.length))}</button>` : ""}</div>`;
+      ${rest.length || ready.length > SHOWN ? `<button class="link" data-a="classicAll" aria-expanded="${!!s.clAll}">${esc(s.clAll ? t.clLess : t.clMore.replace("{n}", all.length))}</button>` : ""}`;
   }
 
   _moodAction(a, el) {
     const s = this._s;
     if (a === "moodGo") this._moodGo();
     else if (a === "moodClear") this._moodClear();
-    else if (a === "moodToggle") { s.moodOpen = !s.moodOpen; this._render(); }
     else if (a === "classicGo") this._classicGo(el.dataset.id);
     else if (a === "classicAll") { s.clAll = !s.clAll; this._render(); }
   }

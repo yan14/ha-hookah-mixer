@@ -35,9 +35,10 @@ import { TemplatesPart } from "./panel/templates.js";
 import { SwipePart } from "./panel/swipe.js";
 import { TinsPart } from "./panel/tins.js";
 import { TimerPart } from "./panel/timer.js";
+import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -302,6 +303,7 @@ class HookahMixerPanel extends Parts {
     const el = e.target.closest("[data-a]");
     if (!el) return;
     const a = el.dataset.a, id = el.dataset.id, s = this._s;
+    this._wayUsed(a, el);
     if (a === "menu") this._toggleMenu();
     else if (a === "tab") {
       s.sharing = null; s.tab = el.dataset.v; s.editing = null; s.imp = null; s.adding = false; s.cmp = ""; s.impMsg = ""; s.mixOrder = null; s.dDone = ""; this._render(); window.scrollTo(0, 0);
@@ -372,9 +374,13 @@ class HookahMixerPanel extends Parts {
     else if (a === "add") { if (!s.selected.includes(id) && s.selected.length < 6) { s.selected.push(id); s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); } }
     else if (a === "remove") { const at = s.selected.indexOf(id), now = s.shares || s.mix?.shares; s.shares = at >= 0 && now && now.length === s.selected.length ? dropShare(now, at) : null; s.selected = s.selected.filter((x) => x !== id); s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
     else if (a === "clear") { s.locks = null; s.vd = null; s.varKey = ""; s.selected = []; s.shares = null; s.matchMsg = ""; s.usedTemplate = ""; this._refresh(); }
-    else if (a === "match" || a === "matchNew") this._match(a === "matchNew", el.dataset.v === "top");
+    else if (a === "match" || a === "matchNew") { if (a === "matchNew") s.mixMenu = false; this._match(a === "matchNew", el.dataset.v === "top"); }
     else if (a === "wishClear") { Object.assign(s.today, { without: [], wanted: [], guests: [], mood: null }); s.moodText = ""; s.template = ""; s.matchMsg = ""; s.swap = null; this._saveToday(); this._refresh(); }
     else if (a === "lock") this._lock(id);
+    else if (/^way[A-Zs]/.test(a)) this._wayAction(a, el);
+    else if (a === "ingOpen") { s.ingOpen = s.ingOpen === id ? "" : id; if (!s.ingOpen) s.swap = null; this._render(); }
+    else if (a === "mixMenu") { s.mixMenu = !s.mixMenu; this._render(); }
+    else if (a === "addToggle") { s.addOpen = !(s.addOpen ?? this._wide()); this._render(); }
     else if (a === "swap") this._swapAsk(id);
     else if (a === "swapTake") this._swapTake(id);
     else if (a === "explain") {

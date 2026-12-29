@@ -17,7 +17,7 @@
 
 Für fertige Pods oder schon gemischten Tabak: „Mehr → Behälter“ zeigt, was wo drin ist und seit wann. Das geht ohne Larder und ohne NFC-Tag.
 
-- **Füllen:** „In Behälter“ steht unter dem Mix im Mixer, beim geplanten Abend und in der Reisetasche. Wähle einen Behälter oder halte das Handy an seinen Tag. Ist schon etwas darin, fragt Mixmaker vorher.
+- **Füllen:** „In Behälter“ steht im Mixer unter „Mehr zu diesem Mix“, beim geplanten Abend und in der Reisetasche. Wähle einen Behälter oder halte das Handy an seinen Tag. Ist schon etwas darin, fragt Mixmaker vorher.
 - **Nichts wird doppelt abgebucht:** Hast du die Gramm in Larder schon abgebucht, wandert diese Abbuchung mit in den Behälter. Sonst steht dort „Jetzt abbuchen“. Als Sitzung zählt der Mix erst, wenn er geraucht ist.
 - **Rauchen:** „Geraucht“ leert den Behälter und schreibt das Tagebuch, mit dem Tag des Rauchens und dem Namen des Behälters. „Leeren“ nimmt den Inhalt ohne Eintrag heraus. Beides kannst du einen Tag lang rückgängig machen.
 - **Backup:** Behälter und Inhalt sind im Backup enthalten.

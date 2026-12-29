@@ -30,8 +30,8 @@ const mixed = (s) => s.tab === "mix" && !!s.mix && !!s.grams && s.selected.lengt
 const STEPS = [
   { at: MATCH, on: "click", done: (s, did, old) => mixed(s) && (did || s.selected.join() !== old), way: [MIX], see: ".bigscore, .hub" },
   { at: "[data-a=slide]", on: "change", done: (s, did) => did, way: [MATCH, MIX], mix: true },
-  { at: "[data-a=lock]:not(.on)", on: "click", done: (s, did) => did, way: [MATCH, MIX], mix: true },
-  { at: ".rate [data-a=keepMix]", on: "click", done: (s, did, old, root) => mixed(s) && !!root.querySelector(".rate .kept"), way: [MATCH, MIX], mix: true },
+  { at: "[data-a=lock]:not(.on)", on: "click", done: (s, did) => did, way: ["[data-a=ingOpen][aria-expanded=false]:not([data-held])", MATCH, MIX], mix: true },
+  { at: ".mainsteps [data-a=keepMix]", on: "click", done: (s, did, old, root) => mixed(s) && !!root.querySelector(".mainsteps .kept"), way: [MATCH, MIX], mix: true },
   { at: "[data-a=tab][data-v=shelf]", on: "click", done: (s) => s.tab === "shelf", way: [], see: "[data-a=card]" },
   { at: "[data-a=tmStart]", on: "click", done: (s, did, old, r, panel) => s.tab === "timer" && !!panel._session(), way: ["[data-a=moreItem][data-v=timer]", "[data-a=more]"], quiet: true },
 ];

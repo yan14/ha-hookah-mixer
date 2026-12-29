@@ -106,8 +106,7 @@ export const MixerPart = (Base) => class extends Base {
   _rateBar(ids, key) {
     const t = this._t, m = this._mixEntry(ids);
     return `<div class="row rate">${this._stars(m?.rating || 0, `data-k="${esc(key)}"`)}
-      <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m?.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span>
-      ${this._s.vd ? "" : m && !m.suggested && this._changed(m) ? `<button class="btn" data-a="keepMix"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.mxKeepNew)}</button>` : m && !m.suggested ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.mxKept)}</span>` : `<button class="btn sec" data-a="keepMix"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.mxKeep)}</button>`}</div>`;
+      <span class="heart ${m?.favorite ? "on" : ""}" data-a="fav" data-k="${esc(key)}" title="${esc(t.mxFav)}"><ha-icon icon="${m?.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></span></div>`;
   }
 
   // other shares in the mixer than in the saved mix
@@ -116,14 +115,25 @@ export const MixerPart = (Base) => class extends Base {
     return !!m.shares && !!s.shares && s.selected.some((id, i) => Math.abs((was.get(id) ?? 0) - s.shares[i]) > 0.05);
   }
 
-  // what you can do with the mix itself
-  _mixActions(ids, key) {
-    const t = this._t, m = this._mixEntry(ids);
-    return `<div class="row acts2"><button class="btn sec" data-a="shareMix" data-k="${esc(key)}"><ha-icon icon="mdi:share-variant-outline"></ha-icon>${esc(t.shShare)}</button>
-      <button class="btn sec" data-a="moreItem" data-v="timer"><ha-icon icon="mdi:timer-outline"></ha-icon>${esc(t.moreTimer)}</button>
-      <button class="btn sec" data-a="tplFromMix"><ha-icon icon="mdi:playlist-plus"></ha-icon>${esc(t.tplFromMix)}</button>
-      ${m ? `<button class="btn sec" data-a="varTry" data-k="${esc(key)}"><ha-icon icon="mdi:source-branch"></ha-icon>${esc(t.varTry)}</button>` : ""}
-      <button class="btn sec" data-a="blAsk"><ha-icon icon="mdi:cancel"></ha-icon>${esc(t.bl_never)}</button></div>${m && !m.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(m)}</p>` : ""}`;
+  // the three main steps; everything else is in the menu below them
+  _steps(ids, shelfCount) {
+    const s = this._s, t = this._t, m = this._mixEntry(ids), can = this._can("grams") && !!this._takeItems().length, saved = m && !m.suggested;
+    const keep = s.vd ? "" : saved && !this._changed(m) ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.mxKept)}</span>`
+      : `<button class="btn sec" data-a="keepMix"><ha-icon icon="mdi:content-save-outline"></ha-icon><span>${esc(saved ? t.mxKeepNew : t.mxKeep)}</span></button>`;
+    return `<div class="mainsteps"><button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon><span>${esc(t.again)}</span></button>
+      <button class="btn sec" data-a="smoke" title="${esc(can ? t.smHint : t.smHintOwn)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${esc(t.smBtn)}</span></button>${keep}</div>`;
+  }
+  _mixMenu(ids, key) {
+    const s = this._s, t = this._t, m = this._mixEntry(ids), can = this._can("grams") && !!this._takeItems().length, open = !!s.mixMenu, off = s.taking ? "disabled" : "";
+    const item = (a, icon, label, more = "") => `<button class="btn sec" data-a="${a}" ${more}><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+    const strict = can && this._can("strict") && this._can("undo");
+    return `<button class="fold" data-a="mixMenu" aria-expanded="${open}"><span><b>${esc(t.mmTitle)}</b>${open ? "" : `<small>${esc(strict && s.strict ? t.tkStrict : t.mmWhat)}</small>`}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${open ? `<div class="mixmenu" id="mixmenu">
+      ${item("matchNew", "mdi:refresh", t.allNew, `title="${esc(t.allNewHint)}"`)}${item("resetShares", "mdi:restore", t.resetShares)}
+      ${item("moreItem", "mdi:timer-outline", t.moreTimer, 'data-v="timer"')}${item("bxMix", "mdi:archive-arrow-down-outline", t.bxMixBtn, `title="${esc(t.bxMixHint)}" ${off}`)}
+      ${can ? item("takeGrams", "mdi:scale", t.tkBtn, `title="${esc(t.tkHint)}" ${off}`) : ""}${item("shareMix", "mdi:share-variant-outline", t.shShare, `data-k="${esc(key)}"`)}
+      ${m ? item("varTry", "mdi:source-branch", t.varTry, `data-k="${esc(key)}"`) : ""}${item("tplFromMix", "mdi:playlist-plus", t.tplFromMix)}
+      ${item("blAsk", "mdi:cancel", t.bl_never)}<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>
+      ${strict ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}${this._aiMixBox()}</div>` : ""}`;
   }
 
   // optional name and note of the mix; saved when the field loses focus
@@ -181,13 +191,15 @@ export const MixerPart = (Base) => class extends Base {
     const s = this._s, t = this._t, colors = this._colors(s.selected), kept = this._locks();
     return s.selected.map((id, i) => {
       const x = this._by[id], share = Math.round((s.shares?.[i] ?? s.mix.shares[i]) * 10) / 10;
-      const role = `<button class="term" data-a="explain" data-v="${i}" title="${esc(t.exOpen)}">${esc(t["role_" + (s.mix.roles?.[i] || "partner")])}</button>`;
+      const open = s.ingOpen === id, name = esc(t["role_" + (s.mix.roles?.[i] || "partner")]);
+      const role = open ? `<button class="term" data-a="explain" data-v="${i}" title="${esc(t.exOpen)}">${name}</button>` : name;
+      const part = open ? `<label class="pc"><input type="number" id="sh-${i}" min="0" max="100" step="1" aria-label="${esc(`${t.share} ${this._label(id)}`)}" data-a="share" data-i="${i}" value="${esc(share)}"> %</label>` : `<span class="pc" id="sh-${i}">${esc(this._num(share, share % 1 ? 1 : 0))} %</span>`;
       const on = kept.includes(id), leaf = [x.base ? t["base_" + x.base] || x.base : "", x.strength ? t["str_" + x.strength] : ""].filter(Boolean).join(" · "), bits = [x.brand, x.notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean);
       return `<div class="ing" data-row="${i}">${this._tin(colors[i])}<div class="m">
-          <div class="l"><strong class="nm">${esc(x.name)}</strong><span class="ge"><b class="g">${s.grams ? esc(this._num(s.grams[i])) : "–"} ${esc(t.g)}</b>${this._dropBtn(id)}</span></div>
+          <div class="l"><button class="nm" data-a="ingOpen" data-id="${esc(id)}" aria-expanded="${open}" ${on ? "data-held" : ""} title="${esc(t.ingMore)}">${on ? `<ha-icon icon="mdi:lock" role="img" aria-label="${esc(t.lockOn)}"></ha-icon>` : ""}<span>${esc(x.name)}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button><span class="ge"><b class="g">${s.grams ? esc(this._num(s.grams[i])) : "–"} ${esc(t.g)}</b>${this._dropBtn(id)}</span></div>
           <input type="range" id="sl-${i}" class="slide" data-a="slide" data-i="${i}" min="0" max="100" step="1" value="${esc(share)}" style="--p:${esc(share)}%;--c:${colors[i]}" aria-label="${esc(`${t.shareOf} ${this._label(id)}`)}">
-          <div class="l lo"><span>${role} · ${esc(bits.join(" · "))}${leaf ? `<span class="wide"> · ${esc(leaf)}</span>` : ""}</span><label class="pc"><input type="number" id="sh-${i}" min="0" max="100" step="1" aria-label="${esc(`${t.share} ${this._label(id)}`)}" data-a="share" data-i="${i}" value="${esc(share)}"> %</label></div>${x.notes.length ? "" : `<div class="warn">${esc(t.notesMissing)}</div>`}
-          <div class="tools"><button data-a="lock" data-id="${esc(id)}" aria-pressed="${on}" class="${on ? "on" : ""}" title="${esc(t.lockHint)}"><ha-icon icon="${on ? "mdi:lock" : "mdi:lock-open-variant-outline"}"></ha-icon>${esc(on ? t.lockOn : t.lockOff)}</button><button data-a="swap" data-id="${esc(id)}" aria-expanded="${this._swapping(id)}" aria-label="${esc(t.swapOne.replace("{x}", this._label(id)))}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.swapBtn)}</button></div></div></div>${this._swapBox(id)}`;
+          <div class="l lo"><span>${role} · ${esc(bits.join(" · "))}${leaf ? `<span class="wide"> · ${esc(leaf)}</span>` : ""}</span>${part}</div>${x.notes.length ? "" : `<div class="warn">${esc(t.notesMissing)}</div>`}
+          ${open ? `<div class="tools"><button data-a="lock" data-id="${esc(id)}" aria-pressed="${on}" class="${on ? "on" : ""}" title="${esc(t.lockHint)}"><ha-icon icon="${on ? "mdi:lock" : "mdi:lock-open-variant-outline"}"></ha-icon>${esc(on ? t.lockOn : t.lockOff)}</button><button data-a="swap" data-id="${esc(id)}" aria-expanded="${this._swapping(id)}" aria-label="${esc(t.swapOne.replace("{x}", this._label(id)))}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.swapBtn)}</button></div>` : ""}</div></div>${this._swapBox(id)}`;
     }).join("");
   }
 
@@ -221,6 +233,7 @@ export const MixerPart = (Base) => class extends Base {
     const put = (list) => list.map((x) => (x === old ? id : x));
     if (s.locks) s.locks = put(s.locks);
     if (s.base === old) s.base = id;
+    s.ingOpen = id;
     s.selected = put(s.selected);
     s.swap = null; s.discAsk = ""; s.matchMsg = ""; s.usedTemplate = "";
     this._refresh();
@@ -237,7 +250,7 @@ export const MixerPart = (Base) => class extends Base {
       if (!slider) return;
       if (k !== i) slider.value = v;
       slider.style.setProperty("--p", `${v}%`);
-      num.value = v;
+      if (num.tagName === "INPUT") num.value = v; else num.textContent = `${this._num(v, v % 1 ? 1 : 0)} %`;
       g.textContent = `${this._num((total * v) / 100)} ${this._t.g}`;
     });
     const svg = root.querySelector(".bowl svg");
@@ -292,20 +305,20 @@ export const MixerPart = (Base) => class extends Base {
     const places = L.status === "ok" && L.areas.length ? this._placeChips() : "";
     const mixed = s.selected.length >= 2 && !!s.mix;
     const selCard = `<div class="card">
-      <div class="row sp"><h2>${esc(mixed ? t.optsTitle : t.selected)}</h2>${s.selected.length ? `<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(mixed ? t.clearMix : t.clear)}</button>` : ""}</div>
-      ${mixed ? "" : sel || `<p class="muted" style="margin:8px 0 0">${esc(shelfCount ? t.pickFirst : t.shelfFirst)}</p>`}
+      ${s.selected.length ? `<div class="row sp"><h2>${esc(mixed ? t.optsTitle : t.selected)}</h2><button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(mixed ? t.clearMix : t.clear)}</button></div>` : `<p style="margin:0">${esc(shelfCount ? t.wayFirst : t.shelfFirst)}</p>`}
+      ${mixed ? "" : sel}
       <div class="row" style="margin-top:14px">
-        ${mixed ? "" : `<button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>${shelfCount ? "" : `<button class="btn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.firstOne)}</button>`}`}
+        ${mixed ? "" : `<button class="btn big" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.matchBtn)}</button>${shelfCount ? "" : `<button class="btn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.firstOne)}</button>`}`}
         <label class="muted">${esc(t.matchSize)}
           <select id="size" ${s.template ? "disabled" : ""}>${this._sizes()}</select></label>
-        ${!s.selected.length && shelfCount ? `<button class="link" data-a="moreItem" data-v="evening">${esc(t.evLink)}</button>` : ""}
       </div>${s.selected.length < 2 ? this._matchNote() : ""}${this._options(places)}
-      ${mixed && shelfCount ? `<div class="row" style="margin-top:12px"><button class="btn" data-a="match" data-v="top"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button></div>` : ""}
+      ${mixed && shelfCount && this._optsOpen() && !this._wide() ? `<div class="row" style="margin-top:12px"><button class="btn sec" data-a="match" data-v="top"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button></div>` : ""}
     </div>`;
-    const fitsCard = `<div class="card">
-      <div class="row sp"><h2>${esc(s.selected.length ? t.fitsNow : t.pickList)}</h2>
-        <label class="muted"><input type="checkbox" id="only" ${s.onlyShelf ? "checked" : ""}> ${esc(t.onlyShelf)}</label></div>
-      ${list}
+    const only = `<label class="muted"><input type="checkbox" id="only" ${s.onlyShelf ? "checked" : ""}> ${esc(t.onlyShelf)}</label>`;
+    // with a mix this is only one of the next steps: folded on the phone, with the best two in the line
+    const adding = !mixed || (s.addOpen ?? this._wide()), best = s.sugg.slice(0, 2).map((g) => this._by[g.id]?.name).filter(Boolean).join(", ");
+    const fitsCard = `<div class="card" id="fits">${mixed ? `<button class="fold" style="margin:0" data-a="addToggle" aria-expanded="${adding}"><span><b>${esc(t.addTitle)}</b>${adding ? "" : `<small>${esc(best ? t.addBest.replace("{x}", best) : t.nothingFits)}</small>`}</span><ha-icon icon="${adding ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>` : ""}
+      ${adding ? `<div class="row sp" ${mixed ? 'style="margin-top:12px"' : ""}><h2>${esc(t.fitsNow)}</h2>${only}</div>${list}` : ""}
     </div>`;
 
     let main = "";
@@ -316,7 +329,7 @@ export const MixerPart = (Base) => class extends Base {
       }).join("");
       const open = s.roundsOpen || s.rounds.length > 1 || s.headsEdit;
       // just deducted: that the stock is lower now is no warning for this mix
-      const b = this._booking(this._curKey()), done = !!b && this._hoursAgo(b.ts) < 12;
+      const b = this._booking(this._curKey()), done = !!b && this._hoursAgo(b.ts) < 12, saved = this._mixEntry(s.selected);
       main = `${this._draftBar()}${this._mixTop()}<div class="card hero sheet">
         <div class="row sp"><h2>${esc(t.yourMix)}${s.usedTemplate ? ` <small>${esc(t.tplUsed)} ${esc(this._tplName(s.usedTemplate))}</small>` : ""}</h2>
           <button class="btn sec" data-a="roundsToggle" aria-expanded="${open ? "true" : "false"}" title="${esc(t.amountEdit)}">${esc(sessionGrams(s.rounds))} ${esc(t.g)}<ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button></div>
@@ -325,28 +338,24 @@ export const MixerPart = (Base) => class extends Base {
           <button class="btn sec" data-a="headsToggle" aria-expanded="${s.headsEdit ? "true" : "false"}"><ha-icon icon="mdi:cog-outline"></ha-icon>${esc(t.headManage)}</button></div>
         ${s.headsEdit ? this._headsEditor() : ""}</div>` : ""}
         ${this._ingRows()}
-        <p class="now"><span class="score ${this._scoreCls(s.mix.score)}">${esc(this._num(s.mix.score))}</span> ${esc(this._fitWord(s.mix.score))}</p>
         ${done && this._mixCost(s.selected, s.grams || []) == null ? "" : this._costLine(s.selected, s.grams, bowlsOf(s.rounds))}
-        <div class="acts"><button class="btn big" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.again)}</button>
-          <button class="btn sec" data-a="matchNew" title="${esc(t.allNewHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${esc(t.allNew)}</span></button>
-          <button class="btn sec" data-a="resetShares"><ha-icon icon="mdi:restore"></ha-icon><span>${esc(t.resetShares)}</span></button>
-          <button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button></div>${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._discardAsk()}
+        ${this._steps(s.selected, shelfCount)}${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._mixMenu(s.selected, this._curKey())}${this._discardAsk()}${this._takeNotes()}
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
         ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._habitNotes()}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
-        ${this._takeBar()}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
-        ${this._noteBar(s.selected)}${this._aiMixBox()}${this._mixActions(s.selected, this._curKey())}
+        ${this._noteBar(s.selected)}${saved && !saved.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(saved)}</p>` : ""}
         <button class="fold" data-a="whyToggle" aria-expanded="${!!s.whyOpen}"><span><b>${esc(t.whyTitle)}</b></span><ha-icon icon="${s.whyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.whyOpen ? pairs : ""}
       </div>`;
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1><p class="sub">${esc(t.startHint)}</p></div>${this._askStart()}${this._moodCard()}${selCard}${fitsCard}`;
-    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._askLink()}${this._moodCard(true)}${fitsCard}</div></div>`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${selCard}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
+    return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._waysFold()}${fitsCard}</div></div>`;
   }
 
   // ---- wishes, template and places: folded on the phone, with a line that says what counts right now ----
-  _optsOpen() { return this._s.optsOpen ?? window.matchMedia("(min-width:861px)").matches; }
+  _wide() { return window.matchMedia("(min-width:861px)").matches; }
+  _optsOpen() { return this._s.optsOpen ?? this._wide(); }
   _optsNow() {
     const s = this._s, t = this._t, L = s.data.larder, w = s.today;
     return [s.useUp ? t.useUp : "", ...(w.mood?.words || []).map((x) => this._moodName(x)), ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),

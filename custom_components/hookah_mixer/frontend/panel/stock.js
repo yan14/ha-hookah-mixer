@@ -41,14 +41,10 @@ export const StockPart = (Base) => class extends Base {
   _lines(rows) { return rows.map((x) => `<div class="${x.bad ? "warn" : ""}">${esc(x.text)}</div>`).join(""); }
 
   // one button for "smoked": deducts after a question and writes the diary; without Larder it only writes the diary
-  _takeBar() {
-    const s = this._s, t = this._t, L = s.data.larder.status === "ok", can = this._can("grams") && !!this._takeItems().length;
+  _takeNotes() {
+    const s = this._s, t = this._t, L = s.data.larder.status === "ok";
     const key = this._curKey(), b = this._booking(key), m = this._mixEntry(s.selected), note = s.took && s.took.key === key ? s.took : null, off = s.taking ? "disabled" : "";
-    return `<div class="row" style="margin:12px 0 0"><button class="btn" data-a="smoke" title="${esc(can ? t.smHint : t.smHintOwn)}" ${off}><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.smBtn)}</button>
-        ${can ? `<button class="btn sec" data-a="takeGrams" title="${esc(t.tkHint)}" ${off}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.tkBtn)}</button>` : ""}
-        <button class="btn sec" data-a="bxMix" title="${esc(t.bxMixHint)}" ${off}><ha-icon icon="mdi:archive-arrow-down-outline"></ha-icon>${esc(t.bxMixBtn)}</button>
-        ${can && this._can("strict") && this._can("undo") ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}</div>
-      ${L && !this._can("grams") ? `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>` : ""}
+    return `${L && !this._can("grams") ? `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>` : ""}
       ${note ? `<div class="why" id="took">${note.booked ? `<div class="glad"><ha-icon icon="mdi:check-circle-outline"></ha-icon><strong>${esc(note.title)}</strong></div>` : `<b>${esc(note.title)}</b>`}${this._lines(note.lines)}
         ${note.only ? `<button class="btn sec" style="margin-top:8px" data-a="smokeOnly"><ha-icon icon="mdi:notebook-plus-outline"></ha-icon>${esc(t.smOnly)}</button>` : ""}
         ${note.entry ? `<button class="btn sec" style="margin-top:8px" data-a="smokeUndo"><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button>` : ""}

@@ -207,7 +207,7 @@ def test_statistics_sharing_and_hearts_are_in_the_panel() -> None:
         "_renderStats()",
         "_shareCard()",
         "_importCard()",
-        'data-a="shareMix"',
+        'item("shareMix"',
         "mdi:heart-outline",
     ):
         assert needle in source
@@ -254,7 +254,7 @@ def test_more_page_discard_and_new_diary_are_in_the_panel() -> None:
 
 def test_larder_actions_ask_first() -> None:
     source = panel_source()
-    for needle in ('data-a="takeGrams"', 'data-a="opened"', '"take_grams"', "_packsHtml(", "_packLine(", 'id="lowg"'):
+    for needle in ('item("takeGrams"', 'data-a="opened"', '"take_grams"', "_packsHtml(", "_packLine(", 'id="lowg"'):
         assert needle in source
     # nothing is written to Larder without a question
     for method, command in (("_takeGrams", "take_grams"), ("_opened", "opened"), ("_usedUp", "used_up")):
@@ -276,7 +276,7 @@ def test_block7_pages_are_there_and_restoring_asks_first() -> None:
         'row("shopping", t.moreShopping)',
         'row("templates", t.moreTemplates)',
         'row("backup", t.moreBackup)',
-        'data-a="tplFromMix"',
+        'item("tplFromMix"',
         'this._ws("backup_preview"',
         'accept=".json,application/json"',
     ):
