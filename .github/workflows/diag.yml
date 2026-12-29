@@ -1,0 +1,17 @@
+name: Diagnosis
+on: { push: { branches: [diag-browser-test] } }
+permissions: { contents: read }
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install playwright==1.63.0
+      - run: playwright install --with-deps --only-shell chromium
+      - run: python scripts/build_demo.py _site
+      - run: for i in 1 2 3 4 5 6; do python scripts/diag.py UTC 1 _site; done
