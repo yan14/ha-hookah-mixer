@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.30:** **📅 Tagebuch nach Datum** – alle Sitzungen in einem Kalender, ein Mix nach dem anderen ohne Scrollen, und der letzte Rest eines Tabaks geht wirklich auf.
+>
 > **1.29:** **🔎 Schneller finden** – eine Suche auf jeder Seite, „Mehr“ aufgeräumt und eine Seite mit allem, was noch fehlt.
 >
 > **1.28:** **✨ Aufgeräumter Mixer** – der ganze Mix auf einem Handybildschirm, darunter drei klare Schritte, alles andere einen Tipp entfernt.
->
-> **1.27:** **📦 Behälter für Pods** – was wo drin ist und seit wann, auf Wunsch mit NFC-Tag. Und ein Teil einer Packung wandert in die Reisedose.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.30.0 - 2026-12-29
+
+Block B41 "Diary by date and the last rest" (#123, #132).
+
+- **Diary by date:** "More → Diary by date" shows the sessions of all mixes, month by month. Days with a session are marked, a tap shows that day. Entries can be corrected and deleted there, and the name leads to the mix.
+- **Clear at the top:** "Clear" is next to the amount of a mix, so you no longer have to scroll for it. There is no question; "Undo" brings back tobaccos, shares and locks for 30 seconds.
+- **Next mix:** after "Smoked" or "Save" one tap makes a new mix without keeping a tobacco. Amount, wishes and guests stay.
+- **Use up the whole rest:** a new option next to "Use up". The grams follow what is left of an almost empty tobacco, within what suits the mix, and it says what will be left over. It needs grams from Larder and says so without them. Nothing is deducted without the usual question.
+- **Not smoked for long:** an opened card on the shelf says when you last smoked a tobacco, and there is an order "Not smoked lately". "Not smoked since it came" and "unknown" are told apart, nothing is guessed.
+- "Clear selection" in the card "Mix again with" moved to the top; with a single chosen tobacco it stays where it was.
+
 ## 1.29.0 - 2026-12-29
 
 Block B43 "More, shelf and search" (#125). Nothing was removed.
