@@ -125,13 +125,17 @@ export const BarcodesPart = (Base) => class extends Base {
         ${u.twice.length ? "" : `<button class="btn sec" data-a="bcOther" data-id="${esc(u.tobacco)}" aria-expanded="${here}"><ha-icon icon="mdi:magnify"></ha-icon>${esc(t.bcOther)}</button>`}</div>${pick}</div></div>`;
   }
 
+  _unknownList() {
+    const s = this._s, t = this._t, all = s.data.unknown_packs || [], found = all.filter((u) => u.found), rest = all.filter((u) => !u.found);
+    return `${found.length ? `<h2>${esc(t.bcFoundTitle.replace("{n}", found.length))}</h2><p class="muted">${esc(t.bcFoundHint)}</p>${found.map((u) => this._unknownRow(u)).join("")}` : ""}
+      ${rest.length ? `<h2 ${found.length ? 'style="margin-top:14px"' : ""}>${esc(t.bcRest.replace("{n}", rest.length))}</h2>${rest.map((u) => this._unknownRow(u)).join("")}` : ""}`;
+  }
+  // on the shelf only a line with their number
   _unknownCard() {
-    const s = this._s, t = this._t, all = s.data.unknown_packs || [];
+    const s = this._s, t = this._t, all = s.data.unknown_packs || [], found = all.filter((u) => u.found).length, open = !!s.bcOpen;
     if (!all.length) return "";
-    const found = all.filter((u) => u.found), rest = all.filter((u) => !u.found);
-    const open = s.bcRest || rest.some((u) => u.tobacco === s.bcFor);
-    return `<div class="card" id="unknown" style="margin-top:12px">${found.length ? `<h2>${esc(t.bcFoundTitle.replace("{n}", found.length))}</h2><p class="muted">${esc(t.bcFoundHint)}</p>${found.map((u) => this._unknownRow(u)).join("")}` : ""}
-      ${rest.length ? `<button class="famrow" data-a="bcRest" aria-expanded="${open}"><span>${esc(t.bcRest.replace("{n}", rest.length))}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${open ? rest.map((u) => this._unknownRow(u)).join("") : ""}` : ""}</div>`;
+    return `<button class="fold" data-a="bcOpen" aria-expanded="${open}"><ha-icon icon="mdi:barcode"></ha-icon><span><b>${esc(all.length === 1 ? t.bcLine1 : t.bcLine.replace("{n}", all.length))}</b>${found && !open ? `<small>${esc(t.bcLineFound.replace("{n}", found))}</small>` : ""}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
+      ${open ? `<div class="card" id="unknown" style="margin-top:12px">${this._unknownList()}</div>` : ""}`;
   }
 
   // ---- a barcode typed or scanned into the search of "put on the shelf" ----
@@ -170,7 +174,7 @@ export const BarcodesPart = (Base) => class extends Base {
     else if (a === "bcPut") this._codeConfirm(el.dataset.v, true);
     else if (a === "bcOther") { s.bcFor = s.bcFor === el.dataset.id ? "" : el.dataset.id; s.bcQ = ""; this._render(); this.shadowRoot.getElementById("bcq")?.focus(); }
     else if (a === "bcSet") this._codeAssign(el.dataset.id);
-    else if (a === "bcRest") { s.bcRest = !s.bcRest; s.bcFor = ""; this._render(); }
+    else if (a === "bcOpen") { s.bcOpen = !s.bcOpen; s.bcFor = ""; this._render(); }
     else return false;
     return true;
   }

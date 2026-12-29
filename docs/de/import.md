@@ -2,11 +2,11 @@
 
 [← Zurück zur README](../../README.de.md) · [🇬🇧 English](../en/import.md) · 🇩🇪 Deutsch
 
-„Mehr → Tabaksorten → Sorten importieren“ liest eine **JSON**-, **CSV**- oder **XML**-Datei. Die Datei wird in deinem Browser gelesen und in dieselbe Liste umgewandelt; sie geht nur an dein eigenes Home Assistant. Vor jeder Änderung siehst du eine Vorschau (neu, geändert, gleich) und entscheidest pro Tabak mit einem Haken. Ein Tabak wird an Marke und Name erkannt. Gelöscht wird nie ein Tabak. Beispiele: [`tobaccos.json`](../examples/tobaccos.json), [`tobaccos.csv`](../examples/tobaccos.csv), [`tobaccos.xml`](../examples/tobaccos.xml) (erfundene Daten).
+„Mehr → Sorten importieren“ liest eine **JSON**-, **CSV**- oder **XML**-Datei. Die Datei wird in deinem Browser gelesen und in dieselbe Liste umgewandelt; sie geht nur an dein eigenes Home Assistant. Vor jeder Änderung siehst du eine Vorschau (neu, geändert, gleich) und entscheidest pro Tabak mit einem Haken. Ein Tabak wird an Marke und Name erkannt. Gelöscht wird nie ein Tabak. Beispiele: [`tobaccos.json`](../examples/tobaccos.json), [`tobaccos.csv`](../examples/tobaccos.csv), [`tobaccos.xml`](../examples/tobaccos.xml) (erfundene Daten).
 
 ## Das Regal importieren
 
-„Regal → Regal importieren“ (nur ohne Larder) liest dieselben Dateien, legt aber nur Tabake in dein Regal: bekannte so, wie sie sind, mit den Aromen aus der Datei nur, wo sie noch keine haben. Unbekannte werden aufgelistet und nur angelegt, wenn du sie ankreuzt. Einträge mit `on_stock: no` werden übersprungen, und nichts verschwindet aus deinem Regal. „Regal exportieren“ schreibt so eine Datei, mit `on_stock` und, soweit bekannt, den Gramm als `stock_g` (nur zur Information, der Import beachtet sie nicht).
+„Mehr → Regal importieren“ (nur ohne Larder) liest dieselben Dateien, legt aber nur Tabake in dein Regal: bekannte so, wie sie sind, mit den Aromen aus der Datei nur, wo sie noch keine haben. Unbekannte werden aufgelistet und nur angelegt, wenn du sie ankreuzt. Einträge mit `on_stock: no` werden übersprungen, und nichts verschwindet aus deinem Regal. „Regal exportieren“ schreibt so eine Datei, mit `on_stock` und, soweit bekannt, den Gramm als `stock_g` (nur zur Information, der Import beachtet sie nicht).
 
 ## Felder
 
@@ -33,7 +33,7 @@ Leere Felder überschreiben nie, was du schon hast: Fehlt `strength`, bleibt die
 * Die Vorschau zeigt, welche Barcodes neu sind und welche nicht übernommen werden, weil sie schon zu einem anderen Tabak gehören, in der Datei bei zwei Tabaken stehen oder kein Barcode sind.
 * Unbekannte Spalten werden nicht beachtet.
 
-**Eine reine Barcode-Liste** kommt stattdessen unter „Mehr → Tabaksorten → Barcodes → Liste einlesen“ hinein. Sie legt keine Tabake an, Mixmaker erkennt damit nur Packungen. Die Spalten sind `ean,brand,name,pack_grams,aromas`, genau wie in Larder 7.31, eine Datei passt also für beide. Beispiel mit erfundenen Daten: [`barcodes.csv`](../examples/barcodes.csv).
+**Eine reine Barcode-Liste** kommt stattdessen unter „Mehr → Barcode-Liste → Liste einlesen“ hinein. Sie legt keine Tabake an, Mixmaker erkennt damit nur Packungen. Die Spalten sind `ean,brand,name,pack_grams,aromas`, genau wie in Larder 7.31, eine Datei passt also für beide. Beispiel mit erfundenen Daten: [`barcodes.csv`](../examples/barcodes.csv).
 
 ## JSON
 

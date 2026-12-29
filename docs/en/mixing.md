@@ -30,7 +30,7 @@
 - **Sliders:** one slider per tobacco, by finger, mouse or keyboard. The others follow so that the sum stays at 100 %, and the grams change while you move. An exact share can still be typed. The X takes a tobacco out of the mix.
 - **Where the score comes from:** a tap on the score shows the points it is made of, and what base, partner, accent and fresh mean.
 - **Repeated flavours:** if two tobaccos of a mix bring the same flavour (peach twice, say), the mix card says so, the fit score drops, mix and match avoids it and the shares are a bit smaller for the repeat. Cooling flavours, vanilla and cream may repeat.
-- **Mixer view:** "More → Mixer view" switches between the smoke in the colours of the flavours and the bowl seen from above.
+- **Mixer view:** "More → Settings" switches between the smoke in the colours of the flavours and the bowl seen from above.
 
 ## Amounts and costs
 

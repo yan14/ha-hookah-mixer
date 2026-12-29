@@ -183,8 +183,8 @@ def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
     for needle in (
         'data-a="more"',
         'data-a="moreItem" data-v="${id}"',
-        'row("profiles"',
-        'row("stats"',
+        'page("profiles")',
+        'page("stats")',
         "_renderProfiles()",
         "_headsEditor(true)",
         "_tasteCard()",
@@ -193,7 +193,7 @@ def test_more_menu_taste_and_substitutes_are_in_the_panel() -> None:
     ):
         assert needle in source
     # the bar keeps one entry per screen plus the menu
-    assert source.count('data-a="tab" data-v="') == 1  # built by one helper
+    assert source.count('<button class="tab ') == 2  # one helper for the pages, and "More"
 
 
 def test_statistics_sharing_and_hearts_are_in_the_panel() -> None:
@@ -273,9 +273,9 @@ def test_undo_and_live_updates_are_in_the_panel() -> None:
 def test_block7_pages_are_there_and_restoring_asks_first() -> None:
     source = panel_source()
     for needle in (
-        'row("shopping", t.moreShopping)',
-        'row("templates", t.moreTemplates)',
-        'row("backup", t.moreBackup)',
+        'page("shopping")',
+        'page("templates")',
+        'page("backup")',
         'item("tplFromMix"',
         'this._ws("backup_preview"',
         'accept=".json,application/json"',
@@ -287,7 +287,7 @@ def test_block7_pages_are_there_and_restoring_asks_first() -> None:
 
 def test_block10_parts_are_there_and_ask_first() -> None:
     source = panel_source()
-    for needle in ('row("bag", t.moreBag)', 'id="useup"', 'data-a="smoke"', 'id="todolist"', 'data-a="slAdd"'):
+    for needle in ('page("bag")', 'id="useup"', 'data-a="smoke"', 'id="todolist"', 'data-a="slAdd"'):
         assert needle in source, needle
     add = source[source.index("async _shopAdd(id)") : source.index("async _loadBag()")]
     assert add.index("window.confirm") < add.index('"shopping_add"')

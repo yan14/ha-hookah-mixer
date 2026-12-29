@@ -2,7 +2,7 @@
 // This file holds the frame: data, clicks, drawing, the Back button. Every page is a part in panel/ that adds its
 // methods to the panel; Home Assistant serves all files under an address with the version, so an update never mixes
 // old and new parts.
-import { ICON, MORE_TABS, attrEsc, esc } from "./panel/common.js";
+import { ICON, attrEsc, esc } from "./panel/common.js";
 import { FAMILY_COLOR, FAMILY_HUE, NOTE_COLOR, NO_COLOR, luminance, mixHex } from "./panel/drawing.js";
 import { dropShare, rebalanceShares, sessionGrams } from "./panel/numbers.js";
 import { CSS } from "./panel/style.js";
@@ -14,6 +14,7 @@ import { BoxesPart } from "./panel/boxes.js";
 import { DiaryPart } from "./panel/diary.js";
 import { EditorPart } from "./panel/editor.js";
 import { EveningPart } from "./panel/evening.js";
+import { FindPart } from "./panel/find.js";
 import { HomePart } from "./panel/home.js";
 import { HeadsPart } from "./panel/heads.js";
 import { ImportPagePart } from "./panel/import-page.js";
@@ -38,7 +39,7 @@ import { TimerPart } from "./panel/timer.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, MorePart];
+const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -70,6 +71,7 @@ class HookahMixerPanel extends Parts {
     this.shadowRoot.addEventListener("keydown", (e) => {
       const el = e.target;
       if (e.key === "Enter" && el.id === "mood") { this._moodGo(); return; }
+      if (e.key === "Enter" && el.id === "fiq") { this.shadowRoot.querySelector(".mgroup .mrow[data-a]")?.click(); return; }
       if (this._swKey(e)) return;
       if ((e.key !== "Enter" && e.key !== " ") || !el.matches?.("[data-a][role=button]")) return;
       e.preventDefault();
@@ -324,6 +326,10 @@ class HookahMixerPanel extends Parts {
     else if (/^yr[A-Z]/.test(a)) this._yearAction(a, el);
     else if (/^ev[A-Z]/.test(a)) this._eveningAction(a, el);
     else if (/^bx[A-Z]/.test(a)) this._boxAction(a, el);
+    else if (/^go[A-Z]/.test(a)) this._goAction(a);
+    else if (/^fi[A-Z]/.test(a)) this._findAction(a, el);
+    else if (/^gp[A-Z]/.test(a)) this._gapAction(a, el);
+    else if (a === "shelfMenu") { s.shelfMenu = !s.shelfMenu; this._render(); }
     else if (/^tn[A-Z]/.test(a)) this._tinAction(a, el);
     else if (/^tm[A-Z]/.test(a)) this._timerAction(a, el);
     else if (a === "tobMixes") { s.mixTob = [id]; s.mixQ = ""; s.onlyFav = false; s.tab = "mixes"; s.editing = null; this._render(); window.scrollTo(0, 0); }
@@ -496,6 +502,7 @@ class HookahMixerPanel extends Parts {
     else if (id === "nq") { s.editing.nq = e.target.value; this._render("nq"); }
     else if (id === "eorigin") s.editing.origin = e.target.value;
     else if (id === "eeans") s.editing.eans = e.target.value;
+    else if (id === "fiq") { s.fiQ = e.target.value; this._render("fiq"); }
     else if (id === "bcq") { s.bcQ = e.target.value; this._render("bcq"); }
     else if (id === "mq") { s.mixQ = e.target.value; this._render("mq"); this._mixMoodSoon(); }
     else if (id === "aitext") (s.aiSay ||= {}).text = e.target.value;
@@ -680,13 +687,12 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "view" ? this._renderView() : s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "find" ? this._renderFind() : s.tab === "gaps" ? this._renderGaps() : s.tab === "view" || s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
     const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && (s.tab === "ask" || s.tab === "swipe")) ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
-    const moreOn = s.tab === "more" || MORE_TABS.includes(s.tab);
-    const moreTab = `<button class="tab ${moreOn ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
+    const moreTab = `<button class="tab ${this._moreOn() ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
     const menu = this._narrow
       ? `<button class="menu" data-a="menu" aria-label="${esc(t.menu)}" title="${esc(t.menu)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2z"/></svg></button>` : "";
-    this.shadowRoot.innerHTML = `<style>${CSS}</style>${s.data ? this._smoke() : ""}<div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1></div><div class="wrap">${body}</div>${s.data ? this._timerBar() : ""}
+    this.shadowRoot.innerHTML = `<style>${CSS}</style>${s.data ? this._smoke() : ""}<div class="bar ${this._narrow ? "" : "wide"}">${menu}<h1>${esc(t.title)}</h1>${s.data ? this._findButton() : ""}</div><div class="wrap">${body}</div>${s.data ? this._timerBar() : ""}
       <nav class="nav" aria-label="${esc(t.title)}">${tab("mix", t.tabMix)}${tab("mixes", t.tabMixes)}${tab("shelf", t.tabShelf)}${moreTab}</nav>`;
     // tappable things that are no buttons work with the keyboard as well
     this.shadowRoot.querySelectorAll("[data-a]:not(button,input,select,textarea,a,label)").forEach((el) => {

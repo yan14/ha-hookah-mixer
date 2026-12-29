@@ -2,11 +2,11 @@
 
 [← Back to the README](../../README.md) · 🇬🇧 English · [🇩🇪 Deutsch](../de/import.md)
 
-"More → Tobacco kinds → Import kinds" reads a **JSON**, **CSV** or **XML** file. The file is read in your browser and turned into the same list; nothing is sent anywhere except to your own Home Assistant. Before anything changes you see a preview (new, changed, identical) and decide per tobacco with a tick. A tobacco is matched by brand and name. No tobacco is ever deleted. Examples: [`tobaccos.json`](../examples/tobaccos.json), [`tobaccos.csv`](../examples/tobaccos.csv), [`tobaccos.xml`](../examples/tobaccos.xml) (made-up data).
+"More → Import kinds" reads a **JSON**, **CSV** or **XML** file. The file is read in your browser and turned into the same list; nothing is sent anywhere except to your own Home Assistant. Before anything changes you see a preview (new, changed, identical) and decide per tobacco with a tick. A tobacco is matched by brand and name. No tobacco is ever deleted. Examples: [`tobaccos.json`](../examples/tobaccos.json), [`tobaccos.csv`](../examples/tobaccos.csv), [`tobaccos.xml`](../examples/tobaccos.xml) (made-up data).
 
 ## Import the shelf
 
-"Shelf → Import shelf" (only without Larder) reads the same files, but only puts tobaccos on your shelf: known ones as they are, with the aromas from the file only where they have none yet. Unknown ones are listed and only created when you tick them. Entries with `on_stock: no` are skipped, and nothing leaves your shelf. "Export shelf" writes such a file, with `on_stock` and, where known, the grams as `stock_g` (for information, the import ignores them).
+"More → Import shelf" (only without Larder) reads the same files, but only puts tobaccos on your shelf: known ones as they are, with the aromas from the file only where they have none yet. Unknown ones are listed and only created when you tick them. Entries with `on_stock: no` are skipped, and nothing leaves your shelf. "Export shelf" writes such a file, with `on_stock` and, where known, the grams as `stock_g` (for information, the import ignores them).
 
 ## Fields
 
@@ -33,7 +33,7 @@ Empty fields never overwrite what you already have: a missing `strength` keeps t
 * The preview says which barcodes are new and which are not taken over, because they belong to another tobacco already, stand at two tobaccos in the file or are no barcode.
 * Unknown columns are ignored.
 
-**A list only of barcodes** goes to "More → Tobacco kinds → Barcodes → Read a list" instead. It creates no tobaccos, Mixmaker only recognises packs with it. The columns are `ean,brand,name,pack_grams,aromas`, the same as in Larder 7.31, so one file fits both. Example with made-up data: [`barcodes.csv`](../examples/barcodes.csv).
+**A list only of barcodes** goes to "More → Barcode list → Read a list" instead. It creates no tobaccos, Mixmaker only recognises packs with it. The columns are `ean,brand,name,pack_grams,aromas`, the same as in Larder 7.31, so one file fits both. Example with made-up data: [`barcodes.csv`](../examples/barcodes.csv).
 
 ## JSON
 

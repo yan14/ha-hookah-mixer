@@ -30,7 +30,7 @@
 - **Regler:** Je Tabak ein Regler, mit Finger, Maus oder Tastatur. Die anderen ziehen mit, damit die Summe bei 100 % bleibt, und die Gramm ändern sich beim Schieben. Einen genauen Anteil kannst du weiterhin eintippen. Das X nimmt einen Tabak aus dem Mix.
 - **Woher die Passung kommt:** Ein Tipp auf die Zahl zeigt, aus welchen Punkten sie entsteht und was Basis, Partner, Akzent und Frische bedeuten.
 - **Doppelte Aromen:** Bringen zwei Tabake eines Mixes dasselbe Aroma mit (zum Beispiel Pfirsich doppelt), steht das in der Mix-Karte, die Passung sinkt, Mix and Match vermeidet es und die Anteile fallen für die Wiederholung etwas kleiner aus. Kühlende Aromen, Vanille und Sahne dürfen doppelt vorkommen.
-- **Mixer-Ansicht:** „Mehr → Mixer-Ansicht“ wechselt zwischen dem Rauch in den Farben der Aromen und dem Tabakkopf von oben.
+- **Mixer-Ansicht:** „Mehr → Einstellungen“ wechselt zwischen dem Rauch in den Farben der Aromen und dem Tabakkopf von oben.
 
 ## Mengen und Kosten
 

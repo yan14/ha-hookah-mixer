@@ -7,13 +7,11 @@ export const MorePart = (Base) => class extends Base {
     return `<button class="btn sec back" data-a="more"><ha-icon icon="mdi:chevron-left"></ha-icon>${esc(this._t.moreBack)}</button>`;
   }
 
-  // the "More" page: its own page with grouped entries, like the More page of Larder
+  // the "More" page: what is used every day first, what is set up once at the end; the order of Larder
   _renderMore() {
-    const t = this._t;
-    const row = (id, label) => `<button class="mrow" data-a="moreItem" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>`;
-    return `<div class="ptitle"><h1>${esc(t.tabMore)}</h1></div><div class="card mgroup"><h3>${esc(t.moreGroupSmoke)}</h3>${row("timer", t.moreTimer)}${row("evening", t.moreEvening)}${row("boxes", t.moreBoxes)}</div><div class="card mgroup"><h3>${esc(t.moreGroupEval)}</h3>${row("stats", t.moreStats)}${row("year", t.moreYear)}${row("shopping", t.moreShopping)}${row("bag", t.moreBag)}</div>
-      <div class="card mgroup"><h3>${esc(t.moreGroupHa)}</h3>${row("home", t.moreHome)}</div>
-      <div class="card mgroup"><h3>${esc(t.moreGroupSetup)}</h3>${row("settings", t.setTitle)}${row("guests", t.moreGuests)}${row("blocked", t.bl_never)}${row("kinds", t.moreKinds)}${row("view", t.moreView)}${row("profiles", t.moreProfiles)}${row("templates", t.moreTemplates)}${row("backup", t.moreBackup)}</div>`;
+    const t = this._t, spots = this._spots(), gaps = this._gapCount();
+    return `<div class="ptitle"><h1>${esc(t.tabMore)}</h1></div>${["everyday", "overview", "setup", "takeover"].map((g) => `<div class="card mgroup"><h3>${esc(t[`moreGroup_${g}`])}</h3>${spots.filter((x) => x[0] === g).map((x) => this._spotRow(x, x[1] === "gaps" ? gaps : 0)).join("")}</div>`).join("")}
+      <div class="card mgroup">${this._whereLink()}</div>`;
   }
 
   // ---- backup and restore ----
@@ -83,13 +81,13 @@ export const MorePart = (Base) => class extends Base {
     const num = (id, label, top, v, hint) => `<label class="setrow"><span>${esc(label)}${hint ? `<small>${esc(hint)}</small>` : ""}</span><span class="row" style="flex-wrap:nowrap"><input type="number" id="${id}" min="1" max="${top}" step="1" style="width:76px" value="${esc(v)}"> ${esc(t.g)}</span></label>`;
     const row = (id, label) => `<button class="mrow" data-a="moreItem" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}<ha-icon class="go" icon="mdi:chevron-right"></ha-icon></button>`;
     return `${this._back()}<div class="card"><h2>${esc(t.setTitle)}</h2><p class="muted">${esc(t.setIntro)}</p>${num("lowg", t.lowSet, 1000, L.low_g, "")}${num("packg", t.packSet, 5000, L.pack_g, t.packHint)}</div>
-      <div class="card mgroup"><h3>${esc(t.setMore)}</h3>${row("view", t.moreView)}${row("guests", t.moreGuests)}${row("profiles", t.moreProfiles)}</div>${this._aiCard()}`;
+      <div class="card mgroup"><h3>${esc(t.setMore)}</h3>${row("guests", t.moreGuests)}${row("profiles", t.headsTitle)}</div>${this._viewCard()}${this._aiCard()}`;
   }
-  _renderView() {
+  _viewCard() {
     const s = this._s, t = this._t, colors = ["#F7A325", "#F3D32B", "#35C4A3"];
     const pic = (v) => (v === "bowl" ? `<span class="vpic">${bowlSvg(colors, [60, 30, 10], null, 92)}</span>`
       : `<span class="vpic" style="background:radial-gradient(circle at 30% 40%,${colors[0]},transparent 60%),radial-gradient(circle at 80% 20%,${colors[1]},transparent 55%),radial-gradient(circle at 70% 85%,${colors[2]},transparent 50%)"><b>${esc(this._num(8.7))}</b></span>`);
-    return `${this._back()}<div class="card"><h2>${esc(t.moreView)}</h2><p class="muted">${esc(t.viewIntro)}</p>${s.viewMsg ? `<div class="warn">${esc(s.viewMsg)}</div>` : ""}
+    return `<div class="card" id="viewcard"><h2>${esc(t.moreView)}</h2><p class="muted">${esc(t.viewIntro)}</p>${s.viewMsg ? `<div class="warn">${esc(s.viewMsg)}</div>` : ""}
       <div class="views" role="radiogroup" aria-label="${esc(t.moreView)}">${["smoke", "bowl"].map((v) => `<button class="view ${s.data.mixer_view === v ? "on" : ""}" role="radio" aria-checked="${s.data.mixer_view === v}" data-a="setView" data-v="${v}">${pic(v)}<span><strong>${esc(t["view_" + v])}</strong><br>${esc(t["viewDesc_" + v])}</span></button>`).join("")}</div></div>`;
   }
 };

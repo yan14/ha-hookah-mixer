@@ -34,7 +34,7 @@ h2 small { font-weight:400; color:var(--secondary-text-color); font-size:13px; }
 .mrow:last-child { border-bottom:none; }
 .mrow:hover { background:var(--mx-soft); }
 .mrow ha-icon { color:var(--mx-accent); }
-.mrow .go { margin-left:auto; color:var(--secondary-text-color); }
+.mrow .go { margin-left:auto; color:var(--secondary-text-color); } .mrow { text-decoration:none; } .mrow > span:not(.tin) { min-width:0; overflow-wrap:anywhere; } .mrow small { display:block; color:var(--mx-mute); font-size:13px; } .mrow .num { min-width:22px; margin-left:auto; padding:1px 6px; border-radius:11px; background:var(--mx-soft); font-size:13px; text-align:center; } .mrow .num + .go { margin-left:0; } .mrow ha-icon, .mrow .tin { flex:none; } .mrow .tin { width:24px; height:24px; }
 .back { margin-bottom:8px; }
 .why > b { display:block; margin-top:8px; }
 .pack { margin:4px 0; display:flex; gap:10px; }

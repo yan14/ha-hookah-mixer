@@ -6,7 +6,7 @@
 
 - **Dashboard:** every tobacco has the colour of its main flavour. Light and dark follow Home Assistant, the font comes with the integration and nothing is loaded from elsewhere. It works from phone to desktop widths and shows its own menu button on phones to open the sidebar.
 - **On dashboard and phone:** "More → On dashboard and phone" explains in a few steps how the mix of the day gets on a dashboard and on your phone, and names the sensors with a button to copy them.
-- **More page:** the "More" entry in the bottom bar opens a page with the timer, planning an evening, statistics, what to buy, travel bag, settings, the list of tobacco kinds, guests and dislikes, mixer view, profiles, recipe templates and backup.
+- **More page:** "More" in the bottom bar has four sections: "Everyday", "Overview", "Setup" and "Import and export". What is where says [Where do I find what?](find.md); the magnifier at the top right finds it, too.
 - **Backup and restore:** "More → Backup and restore" saves everything you entered (own shelf, own and changed tobaccos, barcodes, timer plans, mixes with diary, templates, heads, travel bag, prices, history, settings) in one file. Restoring shows first what is in the file and replaces your data only after you confirm. Larder's stock is not touched.
 
 ## Card for your dashboard

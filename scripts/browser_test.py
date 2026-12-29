@@ -37,7 +37,7 @@ PAGES = (
     "settings",
     "guests",
     "kinds",
-    "view",
+    "gaps",
     "profiles",
     "blocked",
     "stats",
@@ -775,9 +775,96 @@ def own_words(d: Dashboard) -> None:
     assert d.el(".aimix").count() == 0
 
 
+def find_things(d: Dashboard) -> None:
+    """The search on every page: functions, tobaccos, mixes and guests; the page More is in order."""
+    german = d.ask("e._lang") == "de"
+
+    def search(text: str) -> None:
+        if d.ask("e._s.tab") != "find":
+            d.click("fiOpen")
+        d.el("#fiq").fill(text)
+
+    d.click("more")
+    spots = "[...e.shadowRoot.querySelectorAll('[data-spot]')].map((x) => x.dataset.spot)"
+    listed = d.ask(spots)
+    assert d.el(".mgroup h3").count() == 4 and len(set(listed)) == len(listed) >= 20
+    assert listed[0] == "timer" and listed[-1] == "backup"
+    # a function by its name or by another word for it; back leads to the page before
+    d.tab("mixes")
+    search("sicherung" if german else "save file")
+    assert d.ask(spots) == ["backup"]
+    d.el("#fiq").press("Enter")
+    d.until("e._s.tab === 'backup'")
+    d.page.go_back()
+    d.until("e._s.tab === 'find'")
+    d.click("fiClose")
+    d.until("e._s.tab === 'mixes'")
+    # every function can be reached from here
+    for spot, seen in (("source", "#source #usel"), ("mixIn", "#shin"), ("codes", "#codesfile"), ("view", "#viewcard"), ("newKind", "#ename"), ("mood", "#mood"), ("put", ".putnone, #pq-add, [data-a=putClose]")):  # fmt: skip
+        search(d.ask("e._spots().find((x) => x[1] === a)[2]", spot))
+        d.el(f"[data-spot={spot}]").click()
+        d.until("e.shadowRoot.querySelector(a)", seen)
+    # a tobacco of the shelf opens its card, another one the list of all kinds
+    own = d.ask("e._s.data.tobaccos.find((x) => x.owned && x.notes.length).name")
+    search(own)
+    d.el("[data-a=fiTob]").first.click()
+    d.until("e._s.tab === 'shelf' && e.shadowRoot.querySelector('.tcard.open')")
+    assert own in d.el(".tcard.open").inner_text()
+    d.click("pick", "[data-c=shelf][data-k=reset]")
+    # a mix, a guest, and nothing
+    name = d.ask("e._s.data.mixes.find((m) => m.name && !m.suggested).name")
+    search(name)
+    d.el("[data-a=openMix]").first.click()
+    d.until("e._s.tab === 'mix' && e._mixEntry(e._s.selected)?.name === a", name)
+    search("anna")
+    d.el("[data-a=fiGuest]").first.click()
+    d.until("e._s.tab === 'guests' && e._s.gd")
+    search("xyzzy")
+    d.until("e.shadowRoot.querySelector('.wrap [role=status]').textContent.trim() === e._t.fnNone")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def what_is_missing(d: Dashboard) -> None:
+    """One page with every gap: filled in, the tobacco is gone from it; a mix with a deleted tobacco shows up."""
+    d.tab("shelf")
+    bare = d.ask("e._s.data.tobaccos.find((x) => x.owned && x.notes.length && !x.from_larder).id")
+    d.ask(
+        """(async () => { const x = e._by[a];
+          await e._ws("save", { tobacco_id: a, brand: x.brand, name: x.name, notes: [], base: x.base || "", strength: x.strength || "", origin: x.origin || "" });
+          await e._load(); return 1; })()""",
+        bare,
+    )
+    d.click("shelfMenu")
+    assert d.el("#shelfmenu button").count() == 3 and d.el("#source").count() == 0
+    d.click("moreItem", "[data-v=gaps]")
+    d.until("e._s.tab === 'gaps'")
+    before = d.ask("e._gaps().tobaccos.length")
+    rows = d.el("[data-a=edit]")
+    assert before and rows.count() == d.ask("e._gaps().tobaccos.filter((g) => g.own.length).length")
+    first = rows.first.get_attribute("data-id")
+    assert first == bare
+    rows.first.click()
+    d.until("e._s.editing?.id === a", first)
+    d.ask("(e._s.editing.notes = ['mint'], e._render(), 1)")
+    d.click("save")
+    d.until(
+        "e._s.tab === 'gaps' && !e._s.editing && !e._gaps().tobaccos.some((g) => g.x.id === a && g.own.length)", first
+    )
+    # a mix whose tobacco was deleted: the rest goes into the mixer
+    d.ask(
+        """(() => { const m = structuredClone(e._s.data.mixes.find((x) => !x.suggested && x.ids.length > 2));
+          m.key = "gone"; m.name = "Alter Mix"; m.ids[0] = "not-there"; e._s.data.mixes.push(m); e._render(); return 1; })()"""
+    )
+    left = d.ask("e._s.data.mixes.find((m) => m.key === 'gone').ids.slice(1)")
+    d.click("gpOpen")
+    d.until("e._s.tab === 'mix' && e._s.selected.join() === a", ",".join(left))
+
+
 def barcodes(d: Dashboard) -> None:
     """A pack with an odd name is recognised by its barcode, confirmed once; a list is previewed before it counts."""
     d.tab("shelf")
+    assert d.el("#unknown").count() == 0  # one line with the number, a tap opens it
+    d.click("bcOpen")
     assert "Mitternachtsminze" in d.el("#unknown").inner_text()
     count = d.ask("e._s.data.tobaccos.filter((x) => x.owned).length")
     d.click("bcOk")
@@ -1544,6 +1631,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     compact_mixes,
     calm_start,
     open_ones,
+    find_things,
+    what_is_missing,
     barcodes,
     barcode_on_the_own_shelf,
     barcode_scanner,

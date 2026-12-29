@@ -175,6 +175,23 @@ export const ShelfPart = (Base) => class extends Base {
     if (s.tab === "mix" && s.selected.length === 1 && s.selected[0] === id) await this._match(false, true);
   }
 
+  // where the stock comes from, in words
+  _sourceWords() {
+    const L = this._s.data.larder, t = this._t;
+    if (L.status !== "ok") return L.status === "unavailable" ? t.srcUnavailable : t.srcOff;
+    return `Larder: ${L.selected.length ? L.selected.map((key) => this._placeName(key)).join("; ") : t.srcAllPlaces}`;
+  }
+  // rarely needed: the source and the files
+  _shelfMenu(own, fromLarder) {
+    const s = this._s, t = this._t, broken = s.data.larder.status === "unavailable", open = !!s.shelfMenu || broken, srcOpen = s.srcOpen || broken;
+    return `<button class="fold" style="margin-top:0" data-a="shelfMenu" aria-expanded="${open}"><span><b>${esc(t.shMenu)}</b><small>${esc(this._sourceWords())}</small></span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
+      ${open ? `<div class="mixmenu" id="shelfmenu"><button class="btn sec" data-a="srcToggle" aria-expanded="${srcOpen}"><ha-icon icon="mdi:database-cog-outline"></ha-icon><span>${esc(t.srcTitle)}</span></button>
+        <button class="btn sec" data-a="moreItem" data-v="gaps"><ha-icon icon="mdi:clipboard-check-outline"></ha-icon><span>${esc(t.moreGaps)}</span></button>
+        ${fromLarder ? "" : `<button class="btn sec" data-a="impPick" data-v="shelf"><ha-icon icon="mdi:file-import-outline"></ha-icon><span>${esc(t.shelfImp)}</span></button>`}
+        <button class="btn sec" data-a="expList" data-v="shelf" title="${esc(t.shelfExpHint)}" ${own.length ? "" : "disabled"}><ha-icon icon="mdi:file-export-outline"></ha-icon><span>${esc(t.shelfExp)}</span></button></div>
+        ${srcOpen ? `<div style="margin-top:12px" id="source">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}` : ""}`;
+  }
+
   _renderShelf() {
     const s = this._s, t = this._t;
     if (s.imp) return this._renderImport();
@@ -185,13 +202,9 @@ export const ShelfPart = (Base) => class extends Base {
     const pk = this._picker("shelf", pool.map((x) => this._thereOnly(x))), low = own.filter((x) => this._isLow(x)).length;
     const sub = own.length ? [own.length === 1 ? t.tob1 : t.shelfCount.replace("{n}", own.length), low ? t.shelfLow.replace("{n}", low) : ""].filter(Boolean).join(", ") : t.shelfNone;
     const quicks = ["own", "open", ...(fromLarder ? ["low"] : []), ...(quick === "lacks" || own.some((x) => this._lacksPack(x.id)) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
-    const srcOpen = s.srcOpen || L.status === "unavailable";
     return `<div class="ptitle"><h1>${esc(t.tabShelf)}</h1><p class="sub">${esc(sub)}</p></div>
       <button class="btn big putbtn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putBtn)}</button>
-      <div class="row">${fromLarder ? "" : `<button class="btn sec" data-a="impPick" data-v="shelf"><ha-icon icon="mdi:file-import-outline"></ha-icon>${esc(t.shelfImp)}</button>`}
-        <button class="btn sec" data-a="expList" data-v="shelf" title="${esc(t.shelfExpHint)}" ${own.length ? "" : "disabled"}><ha-icon icon="mdi:file-export-outline"></ha-icon>${esc(t.shelfExp)}</button>
-        <button class="btn sec" data-a="srcToggle" aria-expanded="${srcOpen}"><ha-icon icon="mdi:database-cog-outline"></ha-icon>${esc(t.srcTitle)}</button>${this._impInput()}</div>
-      ${srcOpen ? `<div style="margin-top:12px">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}
+      ${this._shelfMenu(own, fromLarder)}${this._impInput()}
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
       ${this._unknownCard()}
       ${own.length ? `<div class="row quicks">${quicks}${this._placePick(own)}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${this._placeNow() ? `<p class="muted" style="margin:4px 0">${esc(t.pkOnlyThere.replace("{x}", this._placeName(this._placeNow())))}</p>` : ""}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
