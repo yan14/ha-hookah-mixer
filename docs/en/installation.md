@@ -4,7 +4,7 @@
 
 ## Installation
 
-1. In HACS, add a custom repository: `https://github.com/yan14/ha-hookah-mixer`, category *Integration*.
+1. Search HACS for "Mixmaker". If it is not found yet, add a custom repository: `https://github.com/yan14/ha-hookah-mixer`, category *Integration*.
 2. Install "Mixmaker – Hookah Mixer", restart Home Assistant, then add the integration under *Settings → Devices & services*.
 3. Open "Mixmaker" in the sidebar (admins only).
 

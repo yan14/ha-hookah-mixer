@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.26.2 - 2026-12-29
+
+- **Home Assistant stays responsive while a mix is searched:** planning an evening and the four questions could score tens of thousands of combinations on the event loop, and automations had to wait for that. The search now runs in the executor, with a copy of the shelf that is read before. The same goes for "Mix and match", the suggestions, swiping, stand-ins and the action `generate_mix`. Thanks to the HACS review for the hint.
+- **Less work with many wishes:** when more is wished for than fits into one mix, the search ends as soon as no mix could do better.
+- The installation steps start with the search in HACS; the custom repository is only needed as long as Mixmaker is not found there.
+
 ## 1.26.1 - 2026-12-29
 
 Block B38 "A short tour through the demo" (#120). Only the [online demo](https://yan14.github.io/ha-hookah-mixer/?lang=en&tour=1) is new; the integration itself is unchanged.

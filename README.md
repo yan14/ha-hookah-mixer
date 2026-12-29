@@ -52,7 +52,7 @@ On a computer? The QR code opens the demo on your phone.
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=yan14&repository=ha-hookah-mixer&category=integration)
 
-1. In HACS add the custom repository `https://github.com/yan14/ha-hookah-mixer`, category *Integration*, and download **Mixmaker – Hookah Mixer**.
+1. Search HACS for **Mixmaker** and download **Mixmaker – Hookah Mixer**. Not found yet? Use the button above, or add `https://github.com/yan14/ha-hookah-mixer` as a custom repository, category *Integration*.
 2. Restart Home Assistant.
 3. **Settings → Devices & services → Add integration → Mixmaker**.
 
