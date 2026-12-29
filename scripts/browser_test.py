@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import sys
 from threading import Thread
+import traceback
 from typing import Any
 
 from playwright.sync_api import Browser, Locator, Page, sync_playwright
@@ -478,7 +479,7 @@ def open_ones(d: Dashboard) -> None:
     days = d.ask("[...e.shadowRoot.querySelectorAll('.tcard .face')].map((x) => e._daysOpen(x.dataset.id) ?? -1)")
     assert len(days) > 1 and days == sorted(days, reverse=True), days
     d.click("card")
-    assert d.el(".tcard.open").bounding_box()["width"] < 560
+    assert d.ask("e.shadowRoot.querySelector('.tcard.open').offsetWidth") < 560
 
 
 def shelf_extras(d: Dashboard) -> None:
@@ -598,7 +599,8 @@ def swipe_a_mix(d: Dashboard) -> None:
     assert d.ask("e._by[e._s.sw.cards[0].id].name") in d.el("#swlive").inner_text()  # for a screen reader
 
     def drag(way: int, up: bool = True) -> None:
-        box = d.el("#swcard").bounding_box()
+        d.el("#swcard").scroll_into_view_if_needed()
+        box = d.ask("e.shadowRoot.getElementById('swcard').getBoundingClientRect().toJSON()")
         x, y = box["x"] + box["width"] / 2, box["y"] + 150
         d.page.mouse.move(x, y)
         d.page.mouse.down()
@@ -1076,8 +1078,9 @@ def compact_mixes(d: Dashboard) -> None:
     heights = d.ask("[...e.shadowRoot.querySelectorAll('.mxr')].map((x) => x.offsetHeight)")
     assert max(heights) < 135, heights
     assert not d.el(".cost, [data-a=diaryToggle], .mxr [data-a=delMix]").count()
-    top = d.el("[data-a=imToggle]").bounding_box()
-    assert top and top["y"] < 300
+    # measured in the page: the dashboard may draw itself anew between two calls from here
+    top = d.ask("e.shadowRoot.querySelector('[data-a=imToggle]').getBoundingClientRect().top")
+    assert top < 300, top
     d.details()
     first = d.ask("e._s.mixOpen")
     was = d.ask("!!e._s.data.mixes.find((m) => m.key === a).favorite", first)
@@ -1443,7 +1446,8 @@ def run(browser: Browser, url: str, name: str, steps: list[Callable[[Dashboard],
             assert not d.errors, f"the browser says: {d.errors[:3]}"
             assert not d.foreign, f"asked other sites: {d.foreign[:3]}"
         except Exception as err:  # every kind of failure is reported, the other steps still run
-            what = f"{name}, {step.__name__}: {type(err).__name__} {str(err).splitlines()[0] if str(err) else ''}"
+            lines = [x.lineno for x in traceback.extract_tb(err.__traceback__) if x.filename == __file__]
+            what = f"{name}, {step.__name__}, line {lines[-1]}: {type(err).__name__} {str(err).splitlines()[0] if str(err) else ''}"
             failed.append(what)
             OUT.mkdir(exist_ok=True)
             d.page.screenshot(path=OUT / f"{name}-{step.__name__}.png")
