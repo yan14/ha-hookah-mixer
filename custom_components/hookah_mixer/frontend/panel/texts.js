@@ -2,6 +2,11 @@
 
 export const TEXT = {
   de: {
+    moreDays: "Tagebuch nach Datum", fw_days: "Kalender Monat Tag Sitzungen wann geraucht", caIntro: "Alle Sitzungen aller Mixe, Monat für Monat. Tippe auf einen markierten Tag.", caOne: "1 Sitzung", caMany: "{n} Sitzungen", caPrev: "Monat zurück", caNext: "Monat vor", caAll: "Ganzer Monat",
+    caNone: "In diesem Monat steht nichts im Tagebuch. In diesen Monaten gibt es Einträge.", caEmpty: "Noch steht nichts im Tagebuch. Tippe bei einem Mix auf „Geraucht“, dann erscheint er hier.",
+    clDone: "Auswahl geleert", clUndo: "Rückgängig", nxBtn: "Nächster Mix", nxHint: "Mischt neu, ohne einen Tabak zu behalten. Menge, Wünsche und Gäste bleiben.",
+    reTitle: "Rest ganz aufbrauchen", reHint: "Die Gramm richten sich nach dem, was von einem fast leeren Tabak noch da ist.", reNoGrams: "Geht nur, wenn Larder weiß, wie viel Gramm noch da sind.", reNone: "Gerade ist kein Tabak fast leer (höchstens {g} g).", reNotIn: "Keiner der fast leeren Tabake ist in diesem Mix.", reAll: "{x}: wird ganz aufgebraucht", reLeft: "{x}: {g} g bleiben übrig", reShort: "{x}: {g} g fehlen", reFit: "Rest einpassen",
+    lsUnknown: "Geraucht: unbekannt", lsNever: "Seit Zugang nicht geraucht", lsToday: "Heute geraucht", lsYesterday: "Gestern geraucht", lsDays: "Vor {n} Tagen geraucht", pkBySmoked: "Lange nicht geraucht",
     fnTitle: "Suchen", fnClose: "Suche schließen", fnHint: "Tabak, Mix, Gast oder Funktion", fnWhat: "Findet Tabake, deine Mixe, Gäste und jede Funktion, zum Beispiel „Backup“ oder „Timer“.", fnHit1: "1 Treffer", fnHits: "{n} Treffer", fnNone: "Dazu finde ich nichts.", fnAll: "Alle {n} zeigen", fnSpots: "Funktionen", fnTobaccos: "Tabake", fnGuests: "Gäste", fnWhere: "Wo finde ich was?", fnCodes: "Barcode-Liste",
     moreGroup_everyday: "Alltag", moreGroup_overview: "Überblick", moreGroup_setup: "Einrichtung", moreGroup_takeover: "Übernehmen und weitergeben", moreGaps: "Was noch fehlt",
     gpIntro: "Damit Vorschläge, Kosten und Bestand stimmen.", gpTobaccos: "Angaben fehlen ({n})", gpFill: "Ergänzen", gpGrams: "Gramm in Larder fehlen", gpMixes: "Mixe mit einem gelöschten Tabak ({n})", gpMixHint: "Sie fehlen deshalb unter „Meine Mixe“.", gpGone1: "1 Tabak gibt es nicht mehr", gpGoneN: "{n} Tabake gibt es nicht mehr", gpNoName: "Mix ohne Namen", gpRest: "Rest in den Mixer",
@@ -228,6 +233,11 @@ export const TEXT = {
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
+    moreDays: "Diary by date", fw_days: "calendar month day sessions when smoked", caIntro: "All sessions of all mixes, month by month. Tap a marked day.", caOne: "1 session", caMany: "{n} sessions", caPrev: "Previous month", caNext: "Next month", caAll: "Whole month",
+    caNone: "Nothing in the diary this month. These months have entries.", caEmpty: "Nothing in the diary yet. Tap “Smoked” on a mix, and it shows up here.",
+    clDone: "Selection cleared", clUndo: "Undo", nxBtn: "Next mix", nxHint: "Mixes again without keeping a tobacco. Amount, wishes and guests stay.",
+    reTitle: "Use up the whole rest", reHint: "The grams follow what is left of a tobacco that is almost empty.", reNoGrams: "Only works when Larder knows how many grams are left.", reNone: "No tobacco is almost empty right now ({g} g at most).", reNotIn: "None of the almost empty tobaccos is in this mix.", reAll: "{x}: will be used up completely", reLeft: "{x}: {g} g will be left over", reShort: "{x}: {g} g are missing", reFit: "Fit the rest",
+    lsUnknown: "Smoked: unknown", lsNever: "Not smoked since it came", lsToday: "Smoked today", lsYesterday: "Smoked yesterday", lsDays: "Smoked {n} days ago", pkBySmoked: "Not smoked lately",
     fnTitle: "Search", fnClose: "Close the search", fnHint: "Tobacco, mix, guest or function", fnWhat: "Finds tobaccos, your mixes, guests and every function, for example “backup” or “timer”.", fnHit1: "1 hit", fnHits: "{n} hits", fnNone: "I find nothing for that.", fnAll: "Show all {n}", fnSpots: "Functions", fnTobaccos: "Tobaccos", fnGuests: "Guests", fnWhere: "Where do I find what?", fnCodes: "Barcode list",
     moreGroup_everyday: "Everyday", moreGroup_overview: "Overview", moreGroup_setup: "Setup", moreGroup_takeover: "Import and export", moreGaps: "What is missing",
     gpIntro: "So that suggestions, costs and stock are right.", gpTobaccos: "Data missing ({n})", gpFill: "Fill in", gpGrams: "grams missing in Larder", gpMixes: "Mixes with a deleted tobacco ({n})", gpMixHint: "That is why they are not under “My mixes”.", gpGone1: "1 tobacco is gone", gpGoneN: "{n} tobaccos are gone", gpNoName: "Mix without a name", gpRest: "Rest into the mixer",

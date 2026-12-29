@@ -38,6 +38,7 @@ PAGES = (
     "guests",
     "kinds",
     "gaps",
+    "days",
     "profiles",
     "blocked",
     "stats",
@@ -1360,6 +1361,133 @@ def name_of_an_old_pack(d: Dashboard) -> None:
     d.until("!e._s.nmDone")
 
 
+def diary_by_date(d: Dashboard) -> None:
+    """All sessions month by month: a marked day shows its entries, which can be changed, deleted and opened."""
+    entries = "e._s.data.mixes.flatMap((m) => m.diary || [])"
+    d.more("days")
+    d.page.wait_for_timeout(300)
+    n, shown, months = d.ask(f"{entries}.length"), 0, 0
+    d.ask("(e._s.calMonth = e._calEntries().at(-1).day.slice(0, 7), e._render(), 1)")
+    assert d.el("[data-a=calStep][data-v='-1']").is_disabled()
+    while True:
+        assert d.el(".cday").count() == d.ask("(([y, m]) => new Date(y, m, 0).getDate())(e._calMonth().split('-'))")
+        shown += d.el("#callist .statrow").count()
+        months += 1
+        if d.el("[data-a=calStep][data-v='1']").is_disabled():
+            break
+        d.click("calStep", "[data-v='1']")
+    assert shown == n > 3 and months > 1, (shown, n, months)
+    # with the keyboard as well: a day, then its entry
+    d.ask("(e._s.calMonth = e._calEntries().at(-1).day.slice(0, 7), e._render(), 1)")
+    day = d.el(".cday.has").first
+    day.focus()
+    day.press("Enter")
+    d.until("e._s.calDay && e.shadowRoot.querySelector('.cday.on')")
+    assert d.el(".cday.on").get_attribute("aria-pressed") == "true" and ":" in d.el(".cday.on").get_attribute(
+        "aria-label"
+    )
+    d.click("diaryEdit")
+    d.el("#dform [data-f=result]").fill("aus dem Kalender")
+    d.el("#dform [data-f=day]").fill("2026-02-03")
+    d.click("diaryAdd")
+    d.until("e._s.calDay === '2026-02-03' && e.shadowRoot.querySelector('#callist .okmsg')")
+    assert "aus dem Kalender" in d.el("#callist").inner_text() and d.ask(f"{entries}.length") == n
+    d.click("calStep", "[data-v='1']")
+    assert d.el("#callist .statrow").count() == 0 and d.el("[data-a=calGo]").count() == 2
+    d.click("calGo", "[data-v='2026-02']")
+    d.click("openMix")
+    d.until("e._s.tab === 'mix' && e._s.mix")
+    d.page.go_back()
+    d.until("e._s.tab === 'days' && e._calMonth() === '2026-02'")
+    d.click("diaryDel")
+    d.until(f"{entries}.length === a", n - 1)
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def one_mix_after_the_other(d: Dashboard) -> None:
+    """Clear at the top with a way back; smoked, next mix, smoked: each has its own entry, nothing is deducted twice."""
+    grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    entries = "e._s.data.mixes.flatMap((m) => m.diary || [])"
+    d.mix()
+    d.click("ingOpen", f"[data-id='{d.ask('e._s.selected[1]')}']")
+    d.click("lock")
+    now = "JSON.stringify([e._s.selected, e._s.shares, e._locks()])"
+    was = d.ask(now)
+    d.ask("(e._s.rounds = [{ headId: null, count: 1, g: 123.5 }], e._refresh(), 1)")
+    d.until("e._s.grams")
+    d.ask("scrollTo(0, 0)")
+    assert d.el("[data-a=clear]").count() == 1
+    box, amount = d.el("[data-a=clear]").bounding_box(), d.el("[data-a=roundsToggle]").bounding_box()
+    assert box["y"] + box["height"] < d.ask("innerHeight") and box["y"] == amount["y"], "in sight, in one line"
+    d.click("clear")
+    d.until("!e._s.selected.length && e.shadowRoot.getElementById('cleared')")
+    box = d.el("[data-a=match]").first.bounding_box()
+    assert box["y"] + box["height"] < d.ask("innerHeight")
+    d.click("clearUndo")
+    d.until("e._s.mix && e._s.grams")
+    assert d.ask(now) == was
+    d.ask("(e._s.rounds = [{ headId: null, count: 1, g: 10 }], e._refresh(), 1)")
+    d.until("e._s.grams")
+    for _ in range(2):
+        before, n, turn = d.ask(grams), d.ask(f"{entries}.length"), d.ask("e._turn")
+        d.click("smoke")
+        d.until("e._s.took?.booked && !e._s.taking")
+        d.until(f"Math.abs(a - {grams} - 10) < 0.05", before)
+        assert d.ask(f"{entries}.length") == n + 1
+        turn = d.ask("e._turn")
+        d.click("nextMix")
+        d.until("e._turn > a && e._s.mix && e._s.grams", turn)
+        d.until("e._mixEntry(e._s.selected)")
+        assert d.ask("e._s.rounds[0].g") == 10 and d.ask("scrollY") == 0
+        assert abs(before - d.ask(grams) - 10) < 0.05 and d.ask(f"{entries}.length") == n + 1
+
+
+def the_whole_rest(d: Dashboard) -> None:
+    """What is nearly empty is used up to the last gram; without Larder the option says why it is missing."""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    if not d.ask("e._optsOpen()"):
+        d.click("optsToggle")
+    d.el("#userest").check()
+    low = d.ask("e._restIds(e._s.data.tobaccos.map((x) => x.id))")
+    assert low
+    for _ in range(12):
+        d.mix()
+        if d.ask("e._restIds(e._s.selected).length"):
+            break
+        d.ask("(e._s.selected = [], e._refresh(), 1)")
+    note = d.el("#restnote").inner_text()
+    assert "{" not in note and note.strip()
+    # typed by hand it is gone, one tap fits it again
+    fit = "e._restIds(e._s.selected).map((id) => e._by[id].stock_g - e._s.grams[e._s.selected.indexOf(id)])"
+    left = d.ask(fit)
+    assert min(left) >= 0, left
+    d.ask("(e._s.shares = [...e._s.mix.shares], e._refresh(), 1)")
+    d.until("e._s.grams")
+    if d.el("[data-a=restFit]").count():
+        d.click("restFit")
+        d.until("e._s.grams && !e.shadowRoot.querySelector('[data-a=restFit]')")
+        assert min(d.ask(fit)) >= -0.05 or d.ask("e._t.reShort").split("{")[-1][-5:] in d.el("#restnote").inner_text()
+    d.ask("(e._s.data.larder.status = 'missing', e._render(), 1)")
+    assert d.el("#userest").is_disabled() and d.el("#restwhy").inner_text() == d.ask("e._t.reNoGrams")
+    assert d.el("#restnote").count() == 0
+
+
+def not_smoked_lately(d: Dashboard) -> None:
+    """The shelf says when a tobacco was smoked last, and what waits the longest comes first."""
+    d.tab("shelf")
+    d.click("pick", "[data-c=shelf][data-k=open]")
+    d.el("select[data-a=pf][data-k=sort]").select_option("smoked")
+    d.until("e.shadowRoot.querySelectorAll('.tcard .face small').length && e._pickSort([], 'shelf')")
+    d.page.wait_for_timeout(200)
+    ids = d.ask("[...e.shadowRoot.querySelectorAll('.tcard .face')].map((x) => e._s.data.smoked[x.dataset.id] ?? '~')")
+    assert ids == sorted(ids) and len({x for x in ids if x != "~"}) > 2 and "~" in ids, ids
+    d.click("card")
+    assert d.el(".tcard.open .smokedline").inner_text().strip() == d.ask("e._smokedText(e._s.cardOpen)")
+    assert d.ask("(e._s.data.smoked.x = '', e._smokedText('x') === e._t.lsNever)")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
 def dashboard_card(d: Dashboard) -> None:
     """The card for dashboards follows a session: time left and buttons, for administrators only."""
     d.ask("""(async () => {
@@ -1482,14 +1610,15 @@ def containers(d: Dashboard) -> None:
     d.until("!e.shadowRoot.querySelector('[data-a=bxTake]')")
     # smoked: the diary says from which container, and nothing is deducted again
     key, after = d.ask(f"{find}.content.key", "pod2"), d.ask(total)
+    entries = d.ask("e._s.data.mixes.find((m) => m.key === a)?.diary.length || 0", key)
     d.click("bxSmoke", "[data-id=pod2]")
     d.until(f"!{find}.content", "pod2")
     mix = "e._s.data.mixes.find((m) => m.key === a)"
-    assert d.ask(f"{mix}.diary.map((x) => x.box)", key) == [d.ask(f"{find}.name", "pod2")]
+    assert d.ask(f"{mix}.diary.at(-1).box", key) == d.ask(f"{find}.name", "pod2")
     assert d.ask(total) == after
     d.click("bxUndo")
     d.until(f"!!{find}.content", "pod2")
-    assert d.ask(f"{mix}.diary.length", key) == 0
+    assert d.ask(f"{mix}.diary.length", key) == entries
     # a full one is not overwritten without a question, a new one is quickly made
     d.click("bxNew")
     d.el("#bxname").fill("Balkon")
@@ -1646,6 +1775,10 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     what_if,
     year_in_review,
     name_of_an_old_pack,
+    diary_by_date,
+    one_mix_after_the_other,
+    the_whole_rest,
+    not_smoked_lately,
     dashboard_card,
     demo_tour,
 )

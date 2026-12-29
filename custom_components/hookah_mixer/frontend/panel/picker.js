@@ -65,7 +65,10 @@ export const PickerPart = (Base) => class extends Base {
     let out;
     if (by === "rating") { const stars = this._tobaccoRatings(); out = [...list].sort((a, b) => stars(b.id) - stars(a.id) || cmp(a.name, b.name)); }
     else if (by === "opened") { const days = (x) => this._daysOpen(x.id) ?? -1; out = [...list].sort((a, b) => days(b) - days(a) || cmp(a.name, b.name)); }
-    else if (by === "least" || by === "most") { // without a known amount always at the end
+    else if (by === "smoked") { // never comes first, "not known" last
+      const last = (x) => this._s.data.smoked?.[x.id] ?? "~";
+      out = [...list].sort((a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : cmp(a.name, b.name)));
+    } else if (by === "least" || by === "most") { // without a known amount always at the end
       const g = (x) => x.stock_g ?? (by === "least" ? Infinity : -1);
       out = [...list].sort((a, b) => (g(a) === g(b) ? 0 : (g(a) - g(b)) * (by === "least" ? 1 : -1)) || cmp(a.name, b.name));
     } else if (by === "strength") { const lv = { light: 1, medium: 2, strong: 3 }; out = [...list].sort((a, b) => (lv[b.strength] || 0) - (lv[a.strength] || 0) || cmp(a.name, b.name)); }
@@ -115,7 +118,7 @@ export const PickerPart = (Base) => class extends Base {
         <label>${esc(t.pkStrength)}${sel("strength", ["light", "medium", "strong"].map((x) => [x, t["str_" + x]]), f.strength)}</label>
         ${origins.length ? `<label>${esc(t.pkOrigin)}${sel("origin", origins, f.origin)}</label>` : ""}${this._opinionFilters(sel, f)}
         ${fit ? "" : `<label>${esc(t.pkSort)}<select data-a="pf" data-c="${ctx}" data-k="${sk}">
-          ${ctx === "shelf" ? `<option value="opened" ${f[sk] === "opened" ? "selected" : ""}>${esc(t.pkByOpened)}</option>${all.some((x) => x.stock_g != null) || ["least", "most"].includes(f[sk]) ? ["least", "most"].map((v) => `<option value="${v}" ${f[sk] === v ? "selected" : ""}>${esc(t[`pkBy_${v}`])}</option>`).join("") : ""}` : ""}
+          ${ctx === "shelf" ? `<option value="opened" ${f[sk] === "opened" ? "selected" : ""}>${esc(t.pkByOpened)}</option><option value="smoked" ${f[sk] === "smoked" ? "selected" : ""}>${esc(t.pkBySmoked)}</option>${all.some((x) => x.stock_g != null) || ["least", "most"].includes(f[sk]) ? ["least", "most"].map((v) => `<option value="${v}" ${f[sk] === v ? "selected" : ""}>${esc(t[`pkBy_${v}`])}</option>`).join("") : ""}` : ""}
           <option value="name" ${f[sk] === "name" ? "selected" : ""}>${esc(t.pkByName)}</option>
           <option value="brand" ${f[sk] === "brand" ? "selected" : ""}>${esc(t.pkByBrand)}</option>
           <option value="strength" ${f[sk] === "strength" ? "selected" : ""}>${esc(t.pkByStrength)}</option>

@@ -11,8 +11,11 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | einen Mix nach Fragen, Stimmung oder durch Wischen finden | die Wege auf der Startseite im „Mixer“, neben einem Mix „Anderer Weg zum Mix“ |
 | einen Tabak festhalten oder ersetzen | im Mixer auf seinen Namen tippen |
 | einen Mix teilen, verwerfen oder nie wieder sehen | im Mixer „Mehr zu diesem Mix“ |
+| ganz von vorn anfangen | im Mixer „Leeren“ neben der Menge |
+| einen fast leeren Tabak aufbrauchen | im Mixer „Wünsche und Optionen“, dort „Rest ganz aufbrauchen“ |
 | Gerauchtes abbuchen und ins Tagebuch schreiben | im Mixer „Geraucht“ |
 | nachsehen, wie ein Mix war | „Meine Mixe“, dort den Mix antippen |
+| sehen, was du an einem Tag geraucht hast | „Mehr → Tagebuch nach Datum“ |
 | Pods oder fertigen Tabak aufbewahren | „Mehr → Behälter“ |
 | an Kohle und Hitze erinnert werden | „Mehr → Timer“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |

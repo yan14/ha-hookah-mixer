@@ -50,6 +50,7 @@ from .store import HookahStore
 
 MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
 WEAK_SCORE = 5.0  # what is still offered, clearly marked, when nothing good fits the wishes
+REST_WEIGHT = 12.0  # how much likelier a nearly empty tobacco is drawn when its rest is to be used up
 MAX_DRAWS = 8  # how many mixes are drawn until everybody's wish is in one; the best one counts
 
 
@@ -130,6 +131,7 @@ def make_mix(
     size: int = 3,
     template: str | None = None,
     use_up: bool = False,
+    use_rest: bool = False,
     wishes: Wishes | None = None,
     held: Mapping[str, float] | None = None,
     min_score: float = DEFAULT_MIN_SCORE,
@@ -139,7 +141,7 @@ def make_mix(
 ) -> tuple[Mix | None, str | None]:
     """A fresh mix around a tobacco (or a random one from the shelf) and the template that was used.
 
-    ``use_up`` prefers what should go first (see ``use_up_reasons``).
+    ``use_up`` prefers what should go first (see ``use_up_reasons``), ``use_rest`` what is nearly empty.
 
     ``wishes`` leaves out flavours and sees to it that everybody finds something they like, as far as the shelf
     allows; without it the standing exclusions count. The start and the tobaccos in ``keep`` are always taken.
@@ -174,6 +176,9 @@ def make_mix(
     if use_up:
         for tid, weight in boosts(use_up_reasons(data, shelf)).items():
             boost[tid] = boost.get(tid, 1.0) * weight
+    if use_rest:
+        for tid in data.rests:
+            boost[tid] = boost.get(tid, 1.0) * REST_WEIGHT
     for tid, weight in mood_weights(shelf, wishes.mood).items():
         boost[tid] = boost.get(tid, 1.0) * weight
     for likes in (wishes.likes, (wishes.wanted,) if wishes.wanted else (), mood_promises(wishes.mood)):

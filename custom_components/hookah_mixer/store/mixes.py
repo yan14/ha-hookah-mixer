@@ -8,10 +8,11 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from ..engine import sessions_of
+from ..engine import SMOKED, sessions_of
 from .common import (
     MAX_DIARY,
     MAX_DIARY_RESULT,
+    MAX_EVENTS,
     MAX_KEPT,
     MAX_MIXES,
     MAX_NAME,
@@ -23,6 +24,9 @@ from .common import (
     entry_key,
     mix_key,
 )
+
+GOES = {"taken", "used_up", "stock_out", "removed", "undone"}  # something was taken: nobody knows what for
+BOOKED_WITHIN = timedelta(minutes=10)
 
 
 class MixStore:
@@ -119,6 +123,59 @@ class MixStore:
             if key in out and out[key] > self.mixes[key]["count"]:
                 out[key] = max(self.mixes[key]["count"], out[key] - waiting)
         return out
+
+    def last_smoked(self) -> dict[str, str]:
+        """When each tobacco was smoked last, by the diary and by Larder's history.
+
+        ``""`` means not smoked since it came: that is known, and nothing happened to it since. Whether it was smoked
+        before Mixmaker nobody can say. A tobacco without a word about it is left out.
+        """
+        last: dict[str, datetime] = {}
+
+        def note(tid: str, when: datetime | None) -> None:
+            if when is not None and when.tzinfo is not None and (tid not in last or last[tid] < when):
+                last[tid] = when
+
+        used: set[str] = set()
+        for mix in self.mixes.values():
+            if mix["count"] or mix["diary"]:
+                used.update(mix["ids"])
+            for e in mix["diary"]:
+                for tid in mix["ids"]:
+                    note(tid, dt_util.parse_datetime(e["ts"]))
+        # what was deducted for a container was not smoked then
+        boxed = [w for b in self.bookings if b["boxed"] and (w := dt_util.parse_datetime(b["ts"]))]
+        boxed += [w for box in self.boxes if (w := self._booked_at(box))]
+        for b in self.bookings:
+            if not b["boxed"]:
+                for i in b["items"]:
+                    note(i["id"], dt_util.parse_datetime(b["ts"]))
+        if self.larder_can("history"):
+            bookings, tobacco_of = self.bookings_of()
+            for b in bookings:
+                tid = tobacco_of.get((b.product, b.brand))
+                if tid and b.outcome in SMOKED and not any(abs(b.when - w) < BOOKED_WITHIN for w in boxed):
+                    note(tid, b.when)
+        out = {tid: dt_util.as_utc(when).isoformat(timespec="seconds") for tid, when in last.items()}
+        first: dict[str, str] = {}
+        seen: dict[str, set[str]] = {}
+        for e in self.events:
+            first.setdefault(e["id"], e["kind"])
+            seen.setdefault(e["id"], set()).add(e["kind"])
+        if len(self.events) < MAX_EVENTS:  # nothing was dropped at the beginning
+            for tid, kind in first.items():
+                if tid not in out and tid not in used and kind in ("added", "stock_in") and not seen[tid] & GOES:
+                    out[tid] = ""
+        return out
+
+    @staticmethod
+    def _booked_at(box: dict[str, Any]) -> datetime | None:
+        """When the mix in a container was deducted: the id of a deduction is its time."""
+        booked = (box["content"] or {}).get("booked") or {}
+        try:
+            return dt_util.utc_from_timestamp(int(booked.get("id") or "", 16) / 1000)
+        except (ValueError, OverflowError, OSError):
+            return None
 
     def diary_hints(self, limit: int = 8) -> dict[str, list[str]]:
         """What was entered before (head descriptions, coal setups, layouts), most used first."""

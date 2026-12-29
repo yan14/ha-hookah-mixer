@@ -23,9 +23,10 @@ from ..engine import (
     substitutes,
     suggest,
     suits,
+    use_rest,
 )
 from ..larder_source import async_refresh
-from ..mixer_data import mixer_data
+from ..mixer_data import mixer_data, rests_of
 from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
 from .common import (
@@ -103,6 +104,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Optional("size", default=3): vol.All(int, vol.Range(min=2, max=MAX_SELECTION)),
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
         vol.Optional("use_up", default=False): bool,
+        vol.Optional("use_rest", default=False): bool,
         **_WISHES,
     }
 )
@@ -131,6 +133,7 @@ async def ws_mix_and_match(
         size=msg["size"],
         template=msg.get("template"),
         use_up=msg["use_up"],
+        use_rest=msg["use_rest"],
         wishes=wishes,
         held=msg["held"],
     )
@@ -204,6 +207,33 @@ async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "taste": taste if value < BALANCE_LIMIT else None,
         },
     )
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/rest_shares",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION)),
+        vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+        vol.Required("total_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=500)),
+        vol.Optional("fixed", default=list): [str],
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_rest_shares(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Shares with which the nearly empty tobaccos of a mix are used up. Nothing is deducted or saved."""
+    store = _store(hass)
+    await async_refresh(hass, store)
+    chosen = _pick(store, msg["ids"])
+    if chosen is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    if len(msg["shares"]) != len(chosen) or sum(msg["shares"]) <= 0:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
+        return
+    rests = rests_of(store, chosen)
+    shares = use_rest(chosen, msg["shares"], msg["total_g"], rests, msg["fixed"]) if rests else msg["shares"]
+    connection.send_result(msg["id"], {"shares": list(shares), "rests": rests})
 
 
 @websocket_api.websocket_command(

@@ -59,6 +59,7 @@ from .mixer import (
     ws_habits_set,
     ws_mix_and_match,
     ws_mood,
+    ws_rest_shares,
     ws_set_avoid,
     ws_set_view,
     ws_substitutes,
@@ -128,6 +129,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_suggest,
         ws_mix_and_match,
         ws_grams,
+        ws_rest_shares,
         ws_ask,
         ws_set_ai,
         ws_say,
@@ -239,6 +241,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
                 for key in sorted(NOTES, key=lambda k: (FAMILIES.index(family_of(k)), k))
             ],
             "mixes": _mixes_json(store),
+            "smoked": store.last_smoked(),
             "heads": store.heads,
             "extras": store.extras,
             "eans": store.eans_of(),

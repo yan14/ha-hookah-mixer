@@ -136,6 +136,7 @@ export const DiaryPart = (Base) => class extends Base {
     try {
       const r = await this._ws(ts ? "diary_edit" : "diary_add", ts ? { ...p, day: d.day || this._today(), ts } : p);
       s.data.diary_hints = r.hints;
+      if (s.tab === "days") { s.calDay = p.day; s.calMonth = p.day.slice(0, 7); }
       s.dDone = key; s.dMore[key] = false;
       if (s.smoked === key) s.smoked = "";
       s.dd[key] = { ...d, st: {}, sm: {}, result: "", day: this._today(), edit: undefined }; // the setup stays for the next entry

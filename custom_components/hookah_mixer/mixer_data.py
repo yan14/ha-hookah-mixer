@@ -6,7 +6,7 @@ Drawing mixes scores thousands of combinations, so it runs in the executor. The 
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date
@@ -36,6 +36,7 @@ class MixerData:
     smoked: frozenset[str]
     ages: Mapping[str, tuple[int | None, int | None]]  # days open, days until the nearest date
     bowl_g: float
+    rests: Mapping[str, float]  # grams of what is nearly empty
 
 
 def mixer_data(source: HookahStore | MixerData) -> MixerData:
@@ -56,6 +57,7 @@ def mixer_data(source: HookahStore | MixerData) -> MixerData:
         smoked=frozenset(smoked_ids(source)),
         ages=_ages(source, tobaccos),
         bowl_g=usual_bowl(source),
+        rests=rests_of(source, tobaccos),
     )
 
 
@@ -67,6 +69,17 @@ def smoked_ids(store: HookahStore) -> set[str]:
         bookings, tobacco_of = store.bookings_of()
         out |= {tid for b in bookings if (tid := tobacco_of.get((b.product, b.brand)))}
     return out
+
+
+def rests_of(store: HookahStore, tobaccos: Iterable[Tobacco]) -> dict[str, float]:
+    """The last grams of what is nearly empty; only amounts Larder really knows, no estimates."""
+    if not store.larder_active():
+        return {}
+    return {
+        t.id: t.stock_g
+        for t in tobaccos
+        if t.available and t.stock_g is not None and 0 < t.stock_g <= store.low_g and not store.is_estimate(t.id)
+    }
 
 
 def usual_bowl(store: HookahStore) -> float:

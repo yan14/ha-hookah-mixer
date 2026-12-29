@@ -16,6 +16,7 @@ from .catalog import (
 )
 from .classics import CLASSIC_NOTES, CLASSICS
 from .consumption import (
+    SMOKED,
     Booking,
     in_places,
     lasts_days,
@@ -56,6 +57,7 @@ from .plain import (
     hide_names,
     mix_task,
 )
+from .rest import use_rest
 from .shopping import missing_in_mixes, most_useful
 from .speech import list_of, say_mix
 from .structure import BALANCE_LIMIT, assign_roles, balance, hold_shares, role_shares
@@ -88,6 +90,7 @@ from .wishes import (
 )
 
 __all__ = [
+    "SMOKED",
     "DIRECTIONS",
     "MAX_SAY",
     "Said",
@@ -146,6 +149,7 @@ __all__ = [
     "boosts",
     "pack_bag",
     "urgency",
+    "use_rest",
     "Booking",
     "LarderInfo",
     "in_places",

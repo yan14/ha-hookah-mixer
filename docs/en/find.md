@@ -11,8 +11,11 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | find a mix by questions, a mood or swiping | the ways on the start page of the "Mixer", next to a mix "Another way to a mix" |
 | hold on to a tobacco or replace it | tap its name in the mixer |
 | share a mix, discard it or never see it again | in the mixer "More for this mix" |
+| start all over | in the mixer "Clear" next to the amount |
+| use up an almost empty tobacco | in the mixer "Wishes and options", there "Use up the whole rest" |
 | deduct what you smoked and write the diary | in the mixer "Smoked" |
 | look up how a mix was | "My mixes", tap the mix there |
+| see what you smoked on a certain day | "More → Diary by date" |
 | keep pods or tobacco that is mixed already | "More → Containers" |
 | be reminded of coal and heat | "More → Timer" |
 | plan several bowls | "More → Plan an evening" |

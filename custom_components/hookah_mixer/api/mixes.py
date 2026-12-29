@@ -29,6 +29,7 @@ def ws_mixes(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         msg["id"],
         {
             "mixes": _mixes_json(store),
+            "smoked": store.last_smoked(),
             "taste": _taste_json(store),
             "diary_hints": store.diary_hints(),
             "bookings": store.bookings_json(),

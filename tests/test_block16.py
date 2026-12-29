@@ -110,7 +110,7 @@ async def test_only_the_mixes_without_asking_larder(hass, hass_ws_client, store)
         await client.send_json_auto_id({"type": f"{DOMAIN}/mixes"})
         answer = (await client.receive_json())["result"]
         assert not refresh.called
-    assert set(answer) == {"mixes", "taste", "diary_hints", "bookings"}
+    assert set(answer) == {"mixes", "taste", "diary_hints", "bookings", "smoked"}
     await client.send_json_auto_id({"type": f"{DOMAIN}/state"})
     full = (await client.receive_json())["result"]
     assert {k: full[k] for k in answer} == answer

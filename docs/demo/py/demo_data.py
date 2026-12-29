@@ -54,6 +54,8 @@ MIXES = [
     ("breakfast", ["Apfelgarten", "Vanillekipferl"], [65, 35], 4, True, 4),
     ("roses", ["Beerentraum", "Rosengarten", "Eisbrise"], [50, 40, 10], 3, False, 1),
 ]
+SESSIONS = {"evening": (47, 24, 9), "cinema": (24, 4), "breakfast": (38,)}  # days ago, the oldest first
+SESSION = {"setup": {"device": "hmd", "head": "phunnel"}, "smoke": {"coals": "2x 27", "minutes": 70}}
 PAST = (1, 4, 8, 15, 19, 27, 33, 41, 52, 60, 75, 88, 101, 120, 133, 150)
 
 
@@ -75,7 +77,7 @@ CODES = {
 
 
 def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
-    """Saved mixes with ratings, a note, a diary entry and a bowl."""
+    """Saved mixes with ratings, a note, diary entries and a bowl."""
     words = WORDS[lang]
     ids = {name: tobacco_id(brand, name) for brand, name, *_ in KINDS}
     mixes = []
@@ -94,7 +96,10 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 "saved": True,
                 "name": words[key],
                 "note": words["note"] if key == "roses" else "",
-                "diary": [{"ts": ts, "result": words["good"]}] if key == "evening" else [],
+                "diary": [
+                    *({"ts": (now - timedelta(days=d, hours=2)).isoformat(), **SESSION} for d in SESSIONS.get(key, ())),
+                    *([{"ts": ts, "result": words["good"]}] if key == "evening" else []),
+                ],
             }
         )
     pod = mixes[1]

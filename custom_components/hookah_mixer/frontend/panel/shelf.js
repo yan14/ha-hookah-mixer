@@ -139,6 +139,15 @@ export const ShelfPart = (Base) => class extends Base {
     return x.stock_g <= 0 ? 0 : x.stock_g / (size * Math.ceil(x.stock_g / size - 1e-6));
   }
 
+  // by the diary and Larder's history; "not since it came" only when that is known
+  _smokedText(id) {
+    const t = this._t, last = this._s.data.smoked?.[id];
+    if (last === undefined) return t.lsUnknown;
+    if (!last) return t.lsNever;
+    const days = Math.round((new Date(`${this._today()}T12:00`) - new Date(`${new Date(last).toLocaleDateString("sv-SE")}T12:00`)) / 864e5);
+    return days <= 0 ? t.lsToday : days === 1 ? t.lsYesterday : t.lsDays.replace("{n}", days);
+  }
+
   _shelfCard(x, fromLarder) {
     const s = this._s, t = this._t, open = s.cardOpen === x.id, low = this._isLow(x), days = x.owned ? this._daysOpen(x.id) : null;
     const known = fromLarder && x.owned && x.stock_g != null, fill = known ? this._fill(x) : null, pay = this._extra(x.id).price, prices = x.owned && this._usesPrices();
@@ -146,14 +155,14 @@ export const ShelfPart = (Base) => class extends Base {
     const price = !prices ? "" : `<small>${pay ? esc(this._money(pay)) : `<em>${esc(t.noPrice)}</em>`}${this._packSize(x.id).guess ? ` · <em>${esc(t.noSize)}</em>` : ""}</small>`;
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
     const line = low ? `<small class="low">${esc(t.low)}</small>${days != null ? `<small>${esc(this._openText(days))}</small>` : ""}` : days != null ? `<small>${esc(this._openText(days))}</small>` : fromLarder && !known ? `<small>${esc(t.srcUnknown)}</small>` : "";
-    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._placeLine(x.id) + this._packLine(x.id) + this._priceLine(x.id) : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
+    const acts = open ? `<div class="more">${this._brandLine(x)}${x.custom ? `<span class="chip">${esc(t.own)}</span>` : ""}${x.owned ? this._placeLine(x.id) + this._packLine(x.id) + this._priceLine(x.id) : ""}${x.owned ? `<div class="muted smokedline"><ha-icon icon="mdi:history"></ha-icon>${esc(this._smokedText(x.id))}</div>` : ""}${guess ? `<div class="muted" style="font-size:12px">${esc(guess)}</div>` : ""}${this._chips(x.notes)}${this._opinionBox(x.id)}
         <div class="row" style="margin-top:10px;justify-content:center">
         ${x.owned ? `<button class="btn" data-a="mixWith" data-id="${esc(x.id)}" title="${esc(t.mixWithHint)}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mixWith)}</button>` : ""}
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
         ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>${this._canTin(x.id) ? `<button class="btn sec" data-a="tnAsk" data-id="${esc(x.id)}" aria-expanded="${s.tin?.id === x.id}" title="${esc(t.tnHint)}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.tnBtn)}</button>` : ""}` : ""}${this._jump(x.id, true)}</div>${this._tinBox(x.id)}${this._cardMore(x.id)}</div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
       <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
-        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}${this._opinionLine(x.id)}</button>
+        <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}${x.owned && !open && s.f.shelf[this._sortKey("shelf")] === "smoked" ? `<small>${esc(this._smokedText(x.id))}</small>` : ""}${this._opinionLine(x.id)}</button>
       ${fromLarder ? "" : `<label class="have"><input type="checkbox" data-a="owned" data-id="${esc(x.id)}" ${x.owned ? "checked" : ""}> ${esc(t.haveIt)}</label>`}${acts}</div>`;
   }
 
