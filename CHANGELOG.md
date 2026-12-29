@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.28.0 - 2026-12-29
+
+Block B42 "Mixer simplified" (#124). Nothing was removed, only moved or folded.
+
+- **The mix fits on one phone screen:** the page is less than half as long as before, with less than half the buttons.
+- **Three clear steps below a mix:** mix again, smoked, save. Everything else is under "More for this mix": container, timer, share, variant, template, only deduct, reset, completely new mix, never again and discard.
+- **Tap the name of a tobacco** to hold on to it, to replace it or to type its share. A lock in front of the name shows what stays.
+- **The start page begins with "Mix and match".** Below it is every other way to a mix, with a line that says when to use it. The one you used last on this device comes first.
+- **Next to a mix** the other ways share one entry, and the list of tobaccos is folded on the phone. On a large screen the two columns stay as they are.
+- Fixed: tobaccos without a brand had a tile without a name, and it did not filter.
+
 ## 1.27.0 - 2026-12-29
 
 Block B39 "Pods and tobacco in containers" (#121, #122).

@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.28:** **✨ Aufgeräumter Mixer** – der ganze Mix auf einem Handybildschirm, darunter drei klare Schritte, alles andere einen Tipp entfernt.
+>
 > **1.27:** **📦 Behälter für Pods** – was wo drin ist und seit wann, auf Wunsch mit NFC-Tag. Und ein Teil einer Packung wandert in die Reisedose.
 >
 > **1.26:** **💬 Sag's in deinen Worten** – schreib in einem ganzen Satz, worauf du Lust hast. Freiwillig, mit der KI aus deinem Home Assistant.
->
-> **1.25:** **👉 Wischen** – Karte für Karte durchs Regal, bis der Mix steht.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
