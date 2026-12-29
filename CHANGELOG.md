@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.26.1 - 2026-12-29
+
+Block B38 "A short tour through the demo" (#120). Only the [online demo](https://yan14.github.io/ha-hookah-mixer/?lang=en&tour=1) is new; the integration itself is unchanged.
+
+- **Six short steps in the real dashboard:** make a mix, change the shares, hold on to a tobacco, keep the mix, the shelf and the timer. Each step marks the real button; tap it, or go on with "Next".
+- **It never gets in the way:** it can be ended at any time and goes back a step. If you wander off, the mark shows the way back.
+- Works with the keyboard, with a screen reader and with reduced motion, in German and English.
+- It starts with its own link in the README or with the button at the top of the demo. Without either the demo starts as before.
+
 ## 1.26.0 - 2026-12-28
 
 Block B37 "In your own words" (#119). Optional, off by default, and hidden without an AI Task entity in Home Assistant.

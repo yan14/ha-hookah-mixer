@@ -42,6 +42,7 @@
 The real dashboard with invented tobaccos, no installation and no Home Assistant needed. Nothing is saved.
 
 - ▶ **[Start the demo](https://yan14.github.io/ha-hookah-mixer/?lang=en)** (18+)
+- 👣 **[Demo with a short tour](https://yan14.github.io/ha-hookah-mixer/?lang=en&tour=1)**: the most important things in six steps
 
 On a computer? The QR code opens the demo on your phone.
 
