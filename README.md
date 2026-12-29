@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.29:** **🔎 Find things faster** – one search on every page, "More" in order, and one page with everything that is still missing.
+>
 > **1.28:** **✨ A tidier mixer** – the whole mix on one phone screen, three clear steps below it, everything else one tap away.
 >
 > **1.27:** **📦 Containers for pods** – what is in which one and since when, with an NFC tag if you like. And part of a pack goes into a travel tin.
->
-> **1.26:** **💬 In your own words** – say in a whole sentence what you feel like. Optional, with the AI you set up in Home Assistant.
 
 All versions: [changelog](CHANGELOG.md).
 
@@ -84,6 +84,7 @@ All versions: [changelog](CHANGELOG.md).
 | Page | Read this if you … |
 | --- | --- |
 | [Installation and first steps](docs/en/installation.md) | install without HACS or want more detail for the start |
+| [Where do I find what?](docs/en/find.md) | look for a function |
 | [Mixing, amounts and costs](docs/en/mixing.md) | want to know wishes, locks, templates, bowls, pods and costs |
 | [Shelf, tobacco kinds and barcodes](docs/en/shelf.md) | put tobacco away, add kinds or use barcodes |
 | [Import formats](docs/en/import.md) | have a list as JSON, CSV or XML |

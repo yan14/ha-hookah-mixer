@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.29.0 - 2026-12-29
+
+Block B43 "More, shelf and search" (#125). Nothing was removed.
+
+- **One search on every page:** the magnifier at the top finds tobaccos, your mixes, guests and every function, also by other words such as "save" or "coal". It works in your browser, nothing is sent.
+- **More in order:** everyday, overview, setup, and import and export, in the order Larder uses. The mixer view is now in the settings, "Profiles" is called "Heads and pods".
+- **What is missing:** one page with every gap: tobaccos without flavours, price or pack size, packs that are not assigned, and mixes with a deleted tobacco. Until now such mixes silently disappeared from "My mixes".
+- **Shelf:** source, import and export moved into "More for the shelf", with the chosen places in words. Packs that are not assigned are one line with their number.
+- **Documentation:** a new page "Where do I find what?", also linked from More.
+
 ## 1.28.0 - 2026-12-29
 
 Block B42 "Mixer simplified" (#124). Nothing was removed, only moved or folded.
