@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.27.0 - 2026-12-29
+
+Block B39 "Pods and tobacco in containers" (#121, #122).
+
+- **Containers for finished pods:** "More → Containers" shows what is in which one, how many grams, where it is and since when. Fill one from the mixer, the planned evening or the travel bag. It works without Larder.
+- **With NFC tags, if you like:** link a tag of Home Assistant to a container. A scan shows what is inside, in Mixmaker or as a message on the phone that scanned. Tags of Larder are left alone.
+- **Nothing is deducted twice:** a deduction made before goes into the container with the mix, otherwise it is offered there. "Smoked" empties the container and writes the diary with the day of smoking. Filling, emptying and smoking can be undone, and a full container is never overwritten without a question.
+- **Move part of a pack into a tin:** at a tobacco on the shelf, with Larder 7.40 or newer. The total stays the same and nothing counts as smoked or new.
+- Mixes are taken from the opened pack first and from a tin last, unless only the place of the tin is chosen.
+- Containers and what is in them are part of the backup.
+
 ## 1.26.2 - 2026-12-29
 
 - **Home Assistant stays responsive while a mix is searched:** planning an evening and the four questions could score tens of thousands of combinations on the event loop, and automations had to wait for that. The search now runs in the executor, with a copy of the shelf that is read before. The same goes for "Mix and match", the suggestions, swiping, stand-ins and the action `generate_mix`. Thanks to the HACS review for the hint.

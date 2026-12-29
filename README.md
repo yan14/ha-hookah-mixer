@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.27:** **📦 Containers for pods** – what is in which one and since when, with an NFC tag if you like. And part of a pack goes into a travel tin.
+>
 > **1.26:** **💬 In your own words** – say in a whole sentence what you feel like. Optional, with the AI you set up in Home Assistant.
 >
 > **1.25:** **👉 Swipe** – card by card through your shelf until the mix is there.
->
-> **1.24:** **🎯 What shall it be?** – four cards for a mix with one tap, or four short questions about leaf, strength, cooling and flavours.
 
 All versions: [changelog](CHANGELOG.md).
 
