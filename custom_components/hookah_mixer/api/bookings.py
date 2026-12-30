@@ -43,7 +43,7 @@ async def _used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if tobacco_id not in {t.id for t in store.tobaccos()}:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
         return
-    if not store.larder_active():
+    if not store.stock_active() or (store.own_active() and not store.own_packs_of(tobacco_id)):
         store.set_owned([tobacco_id], False, reason="used_up")
         store.set_extra(tobacco_id, opened=None)
         connection.send_result(msg["id"], {"source": "own"})
@@ -58,9 +58,10 @@ async def _used_up(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(err))
         return
     store.set_extra(tobacco_id, opened=None)  # the next pack is a closed one
-    store.log_event("used_up", [tobacco_id])
+    if store.larder_active() or not store.logged_lately(("used_up",), tobacco_id, 5):
+        store.log_event("used_up", [tobacco_id])
     await async_refresh(hass, store, force=True)
-    connection.send_result(msg["id"], {"source": "larder", "product": line.product})
+    connection.send_result(msg["id"], {"source": "larder" if store.larder_active() else "own", "product": line.product})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/opened", vol.Required("tobacco_id"): str})
@@ -75,7 +76,7 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
         return
     today = dt_util.now().date().isoformat()
-    if not store.larder_can("open"):
+    if not store.can("open") or (store.own_active() and not store.own_packs_of(wanted)):
         store.set_extra(wanted, opened=today)
         store.log_event("opened", [wanted])
         connection.send_result(msg["id"], {"source": "own", "already_open": False})
@@ -96,7 +97,7 @@ async def ws_opened(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(
         msg["id"],
         {
-            "source": "larder",
+            "source": "larder" if store.larder_active() else "own",
             "already_open": already,
             "product": str(answer.get("product") or line.product),
             "area": str(answer.get("area") or ""),
@@ -158,14 +159,15 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     if _pick(store, ids) is None or len(set(ids)) != len(ids):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
         return
-    if not store.larder_can("grams"):
+    if not store.can("grams"):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "Larder 7.15.1 or newer is needed")
         return
-    strict = msg["strict"] and store.larder_can("strict") and store.larder_can("undo")
+    strict = msg["strict"] and store.can("strict") and store.can("undo")
     key, context = _key_for(store, msg.get("key"), ids), connection.context(msg)
     saved = store.mixes.get(key)
     saved_as_suggestion = saved is not None and saved["suggested"]  # asked now: the deduction changes it
     by_id = {t.id: label(t) for t in store.tobaccos()}
+    by_stock = {t.id: t.stock_g for t in store.tobaccos()}
     note = f"Mix: {(saved or {}).get('name') or ' + '.join(by_id[i] for i in ids)}"[:200]
     results: list[dict[str, Any]] = []
     booked: list[dict[str, Any]] = []
@@ -173,6 +175,9 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     for item in msg["items"]:
         tid, grams = item["tobacco_id"], round(item["grams"], 1)
         line = store.larder_line(tid)
+        if line is None and store.own_active() and by_stock[tid] is None:
+            results.append({"id": tid, "taken": 0, "short": 0, "unknown": True})  # only ticked: nothing to deduct
+            continue
         try:
             if line is None:
                 raise LarderActionError("not in stock in Larder")
@@ -233,7 +238,7 @@ async def _undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     store = _store(hass)
     await async_refresh(hass, store)
     booking = next((b for b in store.bookings if b["id"] == msg["booking"]), None)
-    if booking is None or not store.larder_can("undo"):
+    if booking is None or not store.can("undo"):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Nothing to undo")
         return
     results: list[dict[str, Any]] = []

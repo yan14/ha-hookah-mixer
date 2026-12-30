@@ -40,7 +40,7 @@ def snapshot(store: HookahStore) -> dict[str, Any]:
     if day_mix:
         day_mix.update(title="", score=daily["score"], date=daily["date"])
     low = None
-    if store.larder_active():
+    if store.stock_active():
         tobaccos = sorted(store.tobaccos(), key=lambda t: t.stock_g or 0)
         infos, lasts = store.infos(), store.lasts(tobaccos, dt_util.utcnow())
         low = [

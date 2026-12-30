@@ -78,6 +78,7 @@ from .mixes import (
 )
 from .opinions import ws_block, ws_opinion_save, ws_unblock
 from .outlook import ws_larder_name_set, ws_what_if, ws_year
+from .own_packs import ws_own_count, ws_own_pack_delete, ws_own_pack_move, ws_own_pack_save, ws_own_undo
 from .profiles import (
     ws_guest_delete,
     ws_guest_save,
@@ -167,6 +168,11 @@ def async_register(hass: HomeAssistant) -> None:
         ws_tin_fill,
         ws_tin_undo,
         ws_tins,
+        ws_own_count,
+        ws_own_pack_delete,
+        ws_own_pack_move,
+        ws_own_pack_save,
+        ws_own_undo,
         ws_subscribe,
         ws_set_source,
         ws_mix_save,
@@ -249,6 +255,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "unknown_packs": store.unknown_packs(),
             "packs": store.packs(),
             "places": store.places_of(),
+            "own": store.own_json(),
             "pack_data": store.pack_data(),
             "bookings": store.bookings_json(),
             "diary_hints": store.diary_hints(),

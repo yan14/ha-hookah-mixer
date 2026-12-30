@@ -27,7 +27,7 @@ export const WishesPart = (Base) => class extends Base {
   // the names of the places that count, when it is not all of them
   _places() {
     const L = this._s.data.larder;
-    return L.status !== "ok" ? [] : L.selected.map((id) => { const [area, part] = id.split("|"); return part || L.areas.find((x) => x.area_id === area)?.name || area; });
+    return L.selected.map((id) => id.split("|")[1] || this._placeName(id));
   }
   // the message with what helps: take the wishes of today back, or let all places count again
   _matchNote(more = "") {

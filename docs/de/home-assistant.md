@@ -30,7 +30,7 @@ Die Karte sehen alle, die das Dashboard sehen dürfen; die Knöpfe gibt es nur f
 | Mix des Tages | einen täglichen Vorschlag aus deinem Regal |
 | Timer: nächster Schritt | worauf die laufende [Sitzung](timer.md) zuläuft, mit Text und Temperatur |
 | Timer: nächster Schritt um | wann dieser Schritt dran ist |
-| Tabake fast leer | wie viele unter deiner Schwelle liegen und welche (nur mit Larder) |
+| Tabake fast leer | wie viele unter deiner Schwelle liegen und welche (braucht Gramm, aus Larder oder eigenen Packungen) |
 | Offene Tabake | wie viele ein Datum der Öffnung haben, welche und seit wie vielen Tagen |
 
 `hookah_mixer.generate_mix` stellt einen Mix zusammen (auf Wunsch um einen Tabak herum, mit Vorlage, mit oder ohne bestimmte Aromen, zum Aufbrauchen und gespeichert), `hookah_mixer.save_mix` speichert einen. Die Aktionen für den Timer stehen [dort](timer.md#in-automationen).

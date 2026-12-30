@@ -7,7 +7,7 @@ Nothing is applied here; the user decides per entry. Importing never deletes a t
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 from .barcodes import pack_grams, split_eans
@@ -72,6 +72,7 @@ def plan_import(
             "strength": clean_strength(item.get("strength")),
             "origin": clean_origin(item.get("origin")),
         }
+        entry["stock_g"] = pack_grams(item.get("stock_g"))
         on_stock = parse_flag(item.get("on_stock"))
         entry["on_stock"] = None if stock_from_larder else on_stock
         entry["on_stock_ignored"] = stock_from_larder and on_stock is not None
@@ -160,17 +161,23 @@ def summarize(plan: Iterable[Mapping[str, Any]]) -> dict[str, int]:
     return counts
 
 
-def split_shelf(plan: Iterable[Mapping[str, Any]], owned: set[str]) -> dict[str, list[dict[str, Any]]]:
+def split_shelf(
+    plan: Iterable[Mapping[str, Any]], owned: set[str], weighed: Collection[str] = ()
+) -> dict[str, list[dict[str, Any]]]:
     """What a shelf file means: known tobaccos to put on the shelf, those already there, and unknown ones.
 
     Entries that say "not on stock" are left out. A shelf file never changes the notes of a known tobacco; it only
-    adds them where there are none.
+    adds them where there are none. ``weighed``: tobaccos whose grams are known already.
     """
     out: dict[str, list[dict[str, Any]]] = {"put": [], "there": [], "unknown": []}
     for entry in plan:
         if entry.get("on_stock") is False:
             continue
-        kind = "unknown" if entry["status"] == NEW else "there" if entry["key"] in owned else "put"
+        kind = "unknown" if entry["status"] == NEW else "put"
+        if entry["key"] in owned and entry.get("stock_g") and entry["key"] not in weighed:
+            kind = "put"  # it is there already, but nobody said how much
+        elif kind == "put" and entry["key"] in owned:
+            kind = "there"
         out[kind].append(dict(entry))
     return out
 

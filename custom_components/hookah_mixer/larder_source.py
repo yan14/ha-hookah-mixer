@@ -38,6 +38,7 @@ SERVICE_HISTORY = "get_history"
 MAX_HISTORY = 10000  # the most Larder gives at once
 HISTORY_SECONDS = 600.0
 CACHE_SECONDS = 20.0
+OWN_UNDO = "own:"  # bookings of the own packs, see ``store.own_packs``
 
 
 @dataclass
@@ -156,8 +157,17 @@ async def _take(
     raise error or LarderActionError("not in stock")
 
 
+def _own_ids(store, line: LarderItem) -> list[str]:
+    """The own packs of this line in the chosen places, the one to use first in front."""
+    return [c.device_id for _, c in line.containers(store.selected_places())]
+
+
 async def async_take_pack(hass: HomeAssistant, store, line: LarderItem, context: Context | None = None) -> None:
     """One pack is used up."""
+    if not store.larder_active():
+        pack = store.own_pack(_own_ids(store, line)[0])
+        store.own_take([pack["id"]], pack["grams"])
+        return
     await _take(hass, store, line, {"amount": 1}, context, False)
 
 
@@ -172,6 +182,11 @@ async def async_take_grams(
     strict: bool = False,
 ) -> tuple[dict[str, float], str]:
     """Deduct grams (Larder 7.15); returns what was taken and what was short, and the id to undo it (7.16)."""
+    if not store.larder_active():
+        try:
+            return store.own_take(_own_ids(store, line), grams, note, strict)
+        except ValueError as err:
+            raise LarderActionError(str(err)) from err
     data: dict[str, Any] = {"grams": grams}
     if note and store.larder_can("note"):
         data["note"] = note
@@ -185,6 +200,12 @@ async def async_take_grams(
 
 async def async_undo(hass: HomeAssistant, store, undo_id: str, context: Context | None = None) -> None:
     """Take a booking back (Larder 7.16); refused when the pack was changed since."""
+    if undo_id.startswith(OWN_UNDO):
+        try:
+            store.own_undo(undo_id)
+        except LookupError as err:
+            raise LarderActionError(str(err)) from err
+        return
     await _call(hass, store, "undo", {"undo_id": undo_id}, context, True)
 
 
@@ -192,6 +213,8 @@ async def async_open_pack(
     hass: HomeAssistant, store, line: LarderItem, context: Context | None = None
 ) -> dict[str, Any]:
     """Mark the closed pack that runs out first as opened; ``already_open`` if one is open."""
+    if not store.larder_active():
+        return {"already_open": not store.own_open(_own_ids(store, line))}
     devices = [c.device_id for _, c in line.containers(store.selected_places()) if c.device_id]
     data: dict[str, Any] = {"product": line.product, **({"device_id": devices} if devices else {})}
     answer = await _call(hass, store, "mark_opened", data, context, True)

@@ -79,7 +79,7 @@ class EventStore:
 
     def bookings_json(self) -> list[dict[str, Any]]:
         """The deductions that can still be undone, newest first (empty if Larder cannot undo)."""
-        if not self.larder_can("undo"):
+        if not self.can("undo"):
             return []
         self.bookings = self._clean_bookings(self.bookings)
         return [

@@ -6,7 +6,7 @@
 
 ## Das Regal importieren
 
-„Mehr → Regal importieren“ (nur ohne Larder) liest dieselben Dateien, legt aber nur Tabake in dein Regal: bekannte so, wie sie sind, mit den Aromen aus der Datei nur, wo sie noch keine haben. Unbekannte werden aufgelistet und nur angelegt, wenn du sie ankreuzt. Einträge mit `on_stock: no` werden übersprungen, und nichts verschwindet aus deinem Regal. „Regal exportieren“ schreibt so eine Datei, mit `on_stock` und, soweit bekannt, den Gramm als `stock_g` (nur zur Information, der Import beachtet sie nicht).
+„Mehr → Regal importieren“ (nur ohne Larder) liest dieselben Dateien, legt aber nur Tabake in dein Regal: bekannte so, wie sie sind, mit den Aromen aus der Datei nur, wo sie noch keine haben. Unbekannte werden aufgelistet und nur angelegt, wenn du sie ankreuzt. Einträge mit `on_stock: no` werden übersprungen, und nichts verschwindet aus deinem Regal. „Regal exportieren“ schreibt so eine Datei, mit `on_stock` und, soweit bekannt, den Gramm als `stock_g`. Der Import macht daraus eine Packung, außer du hast für den Tabak schon Gramm eingetragen.
 
 ## Felder
 
@@ -21,6 +21,7 @@
 | `ean` | nein | Barcodes, siehe [unten](#barcodes). |
 | `pack_grams` | nein | Gramm einer vollen Packung mit diesem Barcode. |
 | `on_stock` | nein | `true`/`false`, `yes`/`no`, `ja`/`nein`, `1`/`0`. Angekreuzte Tabake kommen beim Übernehmen in dein eigenes Regal. |
+| `stock_g` | nein | Gramm, die noch da sind. Zählt nur bei „Regal importieren“. |
 
 `on_stock` wirkt nur, solange der Bestand **nicht** aus Larder kommt. Mit Larder als Quelle wird die Spalte nicht beachtet (die Vorschau sagt das), denn der Bestand kommt dann weiter aus Larder.
 

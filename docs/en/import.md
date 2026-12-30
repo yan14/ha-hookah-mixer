@@ -6,7 +6,7 @@
 
 ## Import the shelf
 
-"More → Import shelf" (only without Larder) reads the same files, but only puts tobaccos on your shelf: known ones as they are, with the aromas from the file only where they have none yet. Unknown ones are listed and only created when you tick them. Entries with `on_stock: no` are skipped, and nothing leaves your shelf. "Export shelf" writes such a file, with `on_stock` and, where known, the grams as `stock_g` (for information, the import ignores them).
+"More → Import shelf" (only without Larder) reads the same files, but only puts tobaccos on your shelf: known ones as they are, with the aromas from the file only where they have none yet. Unknown ones are listed and only created when you tick them. Entries with `on_stock: no` are skipped, and nothing leaves your shelf. "Export shelf" writes such a file, with `on_stock` and, where known, the grams as `stock_g`. The import makes a pack of them, unless you already entered grams for that tobacco.
 
 ## Fields
 
@@ -21,6 +21,7 @@
 | `ean` | no | Barcodes, see [below](#barcodes). |
 | `pack_grams` | no | Grams in a full pack with this barcode. |
 | `on_stock` | no | `true`/`false`, `yes`/`no`, `ja`/`nein`, `1`/`0`. Ticked tobaccos are put on your own shelf when you apply the entry. |
+| `stock_g` | no | Grams that are left. Only used by "Import shelf". |
 
 `on_stock` only has an effect while the stock is **not** read from Larder. With Larder as the source the column is ignored (the preview says so), because Larder stays the source of the stock.
 

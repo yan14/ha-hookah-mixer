@@ -143,10 +143,10 @@ async def ws_stats(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     now = dt_util.utcnow()
     counts = store.smoked_counts()
     mixes = [{**m, "count": counts[key]} for key, m in store.mixes.items() if not m["suggested"]]
-    bookings, tobacco_of = store.bookings_of() if store.larder_can("history") else ([], {})
+    bookings, tobacco_of = store.bookings_of() if store.can("history") else ([], {})
     smoked = {tid for b in bookings if (tid := tobacco_of.get((b.product, b.brand)))}
     stats = build_stats(mixes, store.events, store.tobaccos(), now, msg["range"], smoked=smoked)
-    if store.larder_can("history"):
+    if store.can("history"):
         days = RANGE_DAYS[msg["range"]]
         stats["real"] = summarize_history(
             bookings,

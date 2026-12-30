@@ -189,7 +189,7 @@ export const BoxesPart = (Base) => class extends Base {
   // ---- the page ----
   _boxForm() {
     const s = this._s, t = this._t, d = s.bxEdit, places = new Set((s.data.boxes || []).map((b) => b.place).filter(Boolean));
-    if (s.data.larder.status === "ok") for (const a of s.data.larder.areas) for (const p of a.compartments.length ? a.compartments.map((c) => `${a.name}, ${c}`) : [a.name]) places.add(p);
+    for (const a of s.data.larder.areas) if (a.name) for (const p of a.compartments.length ? a.compartments.map((c) => `${a.name}, ${c}`) : [a.name]) places.add(p);
     const tag = !s.data.tags ? "" : `<div class="setrow"><span>${esc(t.bxTag)}<small>${esc(d.tag ? t.bxTagOn : t.bxTagHint)}</small></span>${d.tag ? `<button class="btn sec" data-a="bxUnlink"><ha-icon icon="mdi:close"></ha-icon>${esc(t.bxUnlink)}</button>` : `<ha-icon icon="mdi:nfc-variant"></ha-icon>`}</div>`;
     return `<div class="card" id="bxform"><h2>${esc(d.id ? t.bxEditTitle : t.bxNew)}</h2>
       <label class="setrow"><span>${esc(t.bxName)}</span><input type="text" id="bxname" maxlength="40" placeholder="${esc(t.bxNameEg)}" value="${esc(d.name)}"></label>

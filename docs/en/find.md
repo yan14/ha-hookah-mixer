@@ -25,6 +25,8 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | know what is worth buying | "More → What to buy" |
 | pack for a trip | "More → Travel bag" |
 | put new tobacco on the shelf | "Shelf → Put tobacco on the shelf" |
+| enter how many grams are left (without Larder) | on the shelf tap the tobacco, then "Enter grams" |
+| count your stock (without Larder) | "More → Count the stock" |
 | only see what lies in one place | on the shelf the choice next to "Almost empty" |
 | choose which places count for the mixer | "More → Shelf source" |
 | add prices, flavours or sizes | "More → What is missing" |

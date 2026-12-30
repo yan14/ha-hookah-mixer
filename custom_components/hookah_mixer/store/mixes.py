@@ -110,7 +110,7 @@ class MixStore:
     def smoked_counts(self) -> dict[str, int]:
         """How often each saved mix was smoked: counted here or found in Larder's history, whatever is more."""
         out = {key: m["count"] for key, m in self.mixes.items()}
-        if not self.larder_can("history"):
+        if not self.can("history"):
             return out
         tobaccos = {t.id: f"{t.brand} {t.name}".strip() for t in self.tobaccos()}
         keys: dict[str, str] = {}
@@ -150,7 +150,7 @@ class MixStore:
             if not b["boxed"]:
                 for i in b["items"]:
                     note(i["id"], dt_util.parse_datetime(b["ts"]))
-        if self.larder_can("history"):
+        if self.can("history"):
             bookings, tobacco_of = self.bookings_of()
             for b in bookings:
                 tid = tobacco_of.get((b.product, b.brand))

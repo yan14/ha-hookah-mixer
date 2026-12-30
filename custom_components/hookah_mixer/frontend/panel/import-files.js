@@ -10,6 +10,7 @@ const FIELD_NAMES = {
   origin: ["origin", "herkunft", "land", "country", "herkunftsland"],
   ean: ["ean", "eans", "barcode", "barcodes", "gtin", "upc", "strichcode"],
   pack_grams: ["pack_grams", "pack_g", "grams", "gramm", "packungsgröße", "packung", "pack size"],
+  stock_g: ["stock_g", "left_g", "rest_g", "restmenge", "rest", "left", "grams left", "gramm übrig", "noch da"],
   on_stock: ["on_stock", "onstock", "on stock", "bestand", "vorrat", "imregal", "im regal", "instock", "in stock"],
 };
 const BASE_WORDS = { virginia: "virginia", dark: "dark", "dark blend": "dark", honey: "honey", "honey blend": "honey", other: "other", sonstige: "other" };
@@ -38,6 +39,7 @@ function normalizeEntry(raw) {
   const ean = splitEans(raw.ean);
   if (ean.length) out.ean = ean;
   if (raw.pack_grams) out.pack_grams = String(raw.pack_grams).trim().slice(0, 12);
+  if (raw.stock_g) out.stock_g = String(raw.stock_g).trim().slice(0, 12);
   if (raw.on_stock !== undefined && raw.on_stock !== "") out.on_stock = typeof raw.on_stock === "string" ? raw.on_stock.trim() : raw.on_stock;
   return out;
 }

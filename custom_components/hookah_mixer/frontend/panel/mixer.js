@@ -76,7 +76,7 @@ export const MixerPart = (Base) => class extends Base {
   _restIds(ids) { const s = this._s; return ids.filter((id) => { const x = this._by[id]; return x?.owned && x.stock_g > 0 && !x.stock_estimate && x.stock_g <= s.data.larder.low_g; }); }
   _restWhy() { // why it does nothing right now
     const s = this._s, t = this._t, own = s.data.tobaccos.filter((x) => x.owned);
-    if (s.data.larder.status !== "ok" || !own.some((x) => x.stock_g != null && !x.stock_estimate)) return t.reNoGrams;
+    if (!this._weighed() || !own.some((x) => x.stock_g != null && !x.stock_estimate)) return t.reNoGrams;
     return this._restIds(own.map((x) => x.id)).length ? "" : t.reNone.replace("{g}", this._num(s.data.larder.low_g, 0));
   }
   _restOn() { return !!this._s.useRest && !this._restWhy(); }
@@ -363,7 +363,7 @@ export const MixerPart = (Base) => class extends Base {
     } else list = `<p class="muted">${esc(t.nothingFits)}</p>`;
 
     const L = s.data.larder;
-    const places = L.status === "ok" && L.areas.length ? this._placeChips() : "";
+    const places = L.areas.length ? this._placeChips() : "";
     const mixed = s.selected.length >= 2 && !!s.mix;
     const selCard = `<div class="card">
       ${s.selected.length ? `<div class="row sp"><h2>${esc(mixed ? t.optsTitle : t.selected)}</h2>${mixed ? "" : `<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clear)}</button>`}</div>` : `<p style="margin:0">${esc(shelfCount ? t.wayFirst : t.shelfFirst)}</p>`}
@@ -421,7 +421,7 @@ export const MixerPart = (Base) => class extends Base {
     const s = this._s, t = this._t, L = s.data.larder, w = s.today;
     return [s.useUp ? t.useUp : "", this._restOn() ? t.reTitle : "", ...(w.mood?.words || []).map((x) => this._moodName(x)), ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),
       ...this._here().map((g) => g.name), s.template === "auto" ? t.tplAuto : s.template ? this._tplName(s.template) : "",
-      L.status === "ok" && L.selected.length ? (L.selected.length === 1 ? t.opPlace : t.opPlaces.replace("{n}", L.selected.length)) : ""].filter(Boolean);
+      L.selected.length ? (L.selected.length === 1 ? t.opPlace : t.opPlaces.replace("{n}", L.selected.length)) : ""].filter(Boolean);
   }
   _restBox() {
     const s = this._s, t = this._t, why = this._restWhy();

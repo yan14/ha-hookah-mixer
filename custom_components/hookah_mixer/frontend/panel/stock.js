@@ -5,7 +5,7 @@ export const StockPart = (Base) => class extends Base {
   async _usedUp(id) {
     const s = this._s, t = this._t, x = this._by[id];
     if (!x) return;
-    const larder = s.data.larder.status === "ok";
+    const larder = s.data.larder.status === "ok" || this._ownPacks(id).length;
     if (!window.confirm((larder ? t.usedUpAskLarder : t.usedUpAskOwn).replace("{n}", this._label(id)))) return;
     try {
       await this._ws("used_up", { tobacco_id: id });
@@ -17,11 +17,11 @@ export const StockPart = (Base) => class extends Base {
 
   async _opened(id) {
     const s = this._s, t = this._t;
-    const larder = (s.data.larder.features || []).includes("open");
+    const larder = (s.data.larder.features || []).includes("open") && (this._ownPacks(id).length || !this._ownMode());
     if (!window.confirm((larder ? t.opAskLarder : t.opAskOwn).replace("{n}", this._label(id)))) return;
     try {
       const r = await this._ws("opened", { tobacco_id: id });
-      s.impMsg = `${this._label(id)}: ${r.already_open ? t.opAlready : r.source === "larder" ? `${t.opDone}${r.area ? ` (${r.area})` : ""}` : t.opOwn}`;
+      s.impMsg = `${this._label(id)}: ${r.already_open ? t.opAlready : r.source === "larder" || larder ? `${t.opDone}${r.area ? ` (${r.area})` : ""}` : t.opOwn}`;
     } catch (err) { s.impMsg = `${t.usedUpErr}: ${err?.message || ""}`.trim(); }
     await this._load();
     if (s.cardMore === id) this._loadHist(id);
@@ -30,10 +30,11 @@ export const StockPart = (Base) => class extends Base {
   // ---- deduct the grams of the mix in Larder: only on a confirmed click ----
   _takeItems() {
     const s = this._s;
-    return s.grams ? s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0) : [];
+    if (!s.grams || (this._ownMode() && !s.selected.some((id) => this._ownPacks(id).length))) return [];
+    return s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0);
   }
 
-  _can(f) { return this._s.data.larder.status === "ok" && (this._s.data.larder.features || []).includes(f); }
+  _can(f) { return this._weighed() && (this._s.data.larder.features || []).includes(f); }
   _hoursAgo(ts) { return (Date.now() - new Date(ts).getTime()) / 3600000; }
   // the latest deduction of a mix that Larder can still take back
   _booking(key) { return (this._s.data.bookings || []).find((b) => b.key === key); }
@@ -86,7 +87,8 @@ export const StockPart = (Base) => class extends Base {
     if (s.taking || !items.length) return;
     const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
     const again = (s.took && s.took.key === key && s.took.booked) || (last && this._hoursAgo(last.ts) < 1) ? `${t.tkAgain}\n\n` : "";
-    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${this._num(x.grams)} ${t.g}`).join("\n");
+    const only = (id) => this._ownMode() && !this._ownPacks(id).length; // ticked, but nobody said how much
+    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${only(x.tobacco_id) ? t.owNoGrams : `${this._num(x.grams)} ${t.g}`}`).join("\n");
     if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${strict ? `${t.tkStrictHint} ` : ""}${this._can("undo") ? t.tkCanUndo : t.tkNoUndo}`)) return;
     if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
     s.taking = true; this._render();
@@ -95,7 +97,7 @@ export const StockPart = (Base) => class extends Base {
       const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
       s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,
-        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : `${this._num(x.taken)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${this._num(x.short)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
+        text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : x.unknown ? t.owNoGrams : `${this._num(x.taken)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${this._num(x.short)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,
       })) };
       if (r.diary) { s.took.lines.push({ bad: false, text: t.tkDiaryDone }); this._smokedNow(key); }
       else if (diary && !s.took.booked) s.took.only = true;

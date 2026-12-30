@@ -92,7 +92,7 @@ export const BarcodesPart = (Base) => class extends Base {
       const r = await this._ws("barcode_confirm", { ean, on_shelf: onShelf });
       await this._load();
       s.impMsg = s.addMsg = (onShelf ? t.putDone : t.bcConfirmed).replace("{x}", this._label(r.id));
-      if (onShelf) { s.f.add.q = ""; s.codeFind = {}; }
+      if (onShelf) { if (this._ownMode()) this._owStart(r.id); s.f.add.q = ""; s.codeFind = {}; }
     } catch (err) { s.impMsg = s.addMsg = this._codeError(err); }
     this._render();
   }

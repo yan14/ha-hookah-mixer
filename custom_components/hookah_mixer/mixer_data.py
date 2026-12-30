@@ -65,7 +65,7 @@ def smoked_ids(store: HookahStore) -> set[str]:
     """Every tobacco that was smoked as far as anybody noted it."""
     counts = store.smoked_counts()
     out = {tid for key, m in store.mixes.items() if counts.get(key) or m["diary"] for tid in m["ids"]}
-    if store.larder_can("history"):
+    if store.can("history"):
         bookings, tobacco_of = store.bookings_of()
         out |= {tid for b in bookings if (tid := tobacco_of.get((b.product, b.brand)))}
     return out
@@ -73,7 +73,7 @@ def smoked_ids(store: HookahStore) -> set[str]:
 
 def rests_of(store: HookahStore, tobaccos: Iterable[Tobacco]) -> dict[str, float]:
     """The last grams of what is nearly empty; only amounts Larder really knows, no estimates."""
-    if not store.larder_active():
+    if not store.stock_active():
         return {}
     return {
         t.id: t.stock_g

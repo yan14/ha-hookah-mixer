@@ -110,6 +110,11 @@ class Dashboard:
             f"(a) => {{ const e = document.querySelector('hookah-mixer-panel'); return {code} }}", arg
         )
 
+    def back(self) -> None:
+        """The Back button, as soon as the page of now is in the history: it gets there after it was drawn."""
+        self.until("history.state?.mixmaker?.view === e._viewKey()")
+        self.page.go_back()
+
     def until(self, code: str, arg: Any = None) -> None:
         """Wait until something is true in the dashboard ``e``."""
         self.page.wait_for_function(
@@ -395,7 +400,7 @@ def back_button(d: Dashboard) -> None:
     d.tab("mixes")
     d.tab("shelf")
     for page in ("mixes", "mix"):
-        d.page.go_back()
+        d.back()
         d.until("e._s.tab === a", page)
     assert d.ask("e._s.selected.join()") == chosen
 
@@ -796,7 +801,7 @@ def find_things(d: Dashboard) -> None:
     assert d.ask(spots) == ["backup"]
     d.el("#fiq").press("Enter")
     d.until("e._s.tab === 'backup'")
-    d.page.go_back()
+    d.back()
     d.until("e._s.tab === 'find'")
     d.click("fiClose")
     d.until("e._s.tab === 'mixes'")
@@ -1307,13 +1312,13 @@ def what_if(d: Dashboard) -> None:
     first = d.ask("e._s.wi.id")
     assert not d.ask("e._by[e._s.wi.id].owned")
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
-    d.page.go_back()
+    d.back()
     d.until("e._s.tab === 'shopping'")
     d.click("wiPick")
     d.el("#pq-whatif").fill("kirsch")
     d.click("wiOpen")
     d.until("e._s.wi?.res && e._s.wi.id !== a", first)
-    d.page.go_back()
+    d.back()
     d.until("e._s.tab === 'whatif' && !e._s.wi")
     d.click("wiBack")
     d.until("e._s.tab === 'shopping'")
@@ -1397,7 +1402,7 @@ def diary_by_date(d: Dashboard) -> None:
     d.click("calGo", "[data-v='2026-02']")
     d.click("openMix")
     d.until("e._s.tab === 'mix' && e._s.mix")
-    d.page.go_back()
+    d.back()
     d.until("e._s.tab === 'days' && e._calMonth() === '2026-02'")
     d.click("diaryDel")
     d.until(f"{entries}.length === a", n - 1)
@@ -1485,6 +1490,114 @@ def not_smoked_lately(d: Dashboard) -> None:
     d.click("card")
     assert d.el(".tcard.open .smokedline").inner_text().strip() == d.ask("e._smokedText(e._s.cardOpen)")
     assert d.ask("(e._s.data.smoked.x = '', e._smokedText('x') === e._t.lsNever)")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def _own_shelf(d: Dashboard) -> None:
+    """The stock is no longer read from Larder: the own packs count."""
+    d.ask("(e._change('set_source', { use_larder: false }), 1)")
+    d.until("e._s.data.larder.own")
+
+
+def own_packs(d: Dashboard) -> None:
+    """Grams without Larder: add a pack, change it, move a part, take a mix out of the packs and put it back."""
+    grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    d.tab("shelf")
+    kept = d.ask("e._ownKept()")
+    d.click("shelfMenu")
+    d.click("srcToggle")
+    assert str(kept) in d.el("#source").inner_text(), "the own packs are kept, and it says so"
+    d.el("#usel").uncheck()
+    d.until("e._s.data.larder.own")
+    assert "Larder" not in d.ask("e._t.tkAsk + e._sourceWords()")
+    d.click("card")
+    tid, before = d.ask("e._s.cardOpen"), d.ask(grams)
+    d.click("owAdd")
+    d.el("#owsize").fill("")
+    d.click("owSave")
+    d.el("#owform [role=alert]").wait_for()
+    d.el("#owsize").fill("100")
+    d.el("#owgrams").fill("40,5")
+    d.click("owMore")
+    d.el("#owplace").fill("Keller")
+    d.click("owSave")
+    d.until(f"Math.abs({grams} - a - 40.5) < 0.05", before)
+    pack = d.ask("e._ownPacks(a).find((p) => p.place === 'Keller').id", tid)
+    d.click("owMove", f"[data-p='{pack}']")
+    d.el("#owgrams").fill("500")
+    d.el("#owplace").fill("Tasche")
+    d.click("owSave")
+    d.el("#owform [role=alert]").wait_for()
+    d.el("#owgrams").fill("10")
+    d.click("owSave")
+    d.until("e._ownPacks(a).some((p) => p.place === 'Tasche' && p.grams === 10)", tid)
+    assert abs(d.ask(grams) - before - 40.5) < 0.05, "moving uses nothing up"
+    assert d.el("select[data-k=place] option").count() >= 4
+    d.click("owDel", f"[data-p='{pack}']")
+    d.until("!e._ownPacks(a).some((p) => p.id === b)".replace("b)", f"'{pack}')"), tid)
+    d.click("owUndo")
+    d.until(f"Math.abs({grams} - a - 40.5) < 0.05", before)
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+    # a mix is deducted from the packs, once
+    d.mix()
+    d.until("e._s.grams")
+    total, there = d.ask("e._s.grams.reduce((a, b) => a + b, 0)"), d.ask(grams)
+    d.click("smoke")
+    d.until("e._s.took?.booked && !e._s.taking")
+    assert "Larder" not in d.el("#took").inner_text()
+    d.until(f"Math.abs(a - {grams} - {total}) < 0.05", there)
+    d.click("undoTake")
+    d.until(f"Math.abs({grams} - a) < 0.05", there)
+    # off the shelf with all its packs, and back
+    d.tab("shelf")
+    d.ask("(e._owOff(a), 1)", tid)
+    d.until("!e._by[a].owned && e.shadowRoot.querySelector('[data-a=owUndo]')", tid)
+    d.click("owUndo")
+    d.until(f"Math.abs({grams} - a) < 0.05", there)
+    # a new tobacco: the amount can be given at once or not at all
+    d.ask("(e._change('set_owned', { ids: [a], owned: false }), 1)", tid)
+    d.until("!e._by[a].owned", tid)
+    d.click("put")
+    d.click("putGo", f"[data-id='{tid}']")
+    d.el("#owform").wait_for()
+    d.click("owStop")
+    d.until("e._by[a].owned && e._by[a].stock_g == null", tid)
+
+
+def count_the_stock(d: Dashboard) -> None:
+    """Counting can be interrupted, is booked at the end and can be taken back; the difference is not smoked."""
+    _own_shelf(d)
+    d.more("count")
+    rows = d.ask("e._countRows().map((r) => [r.key, r.p?.grams])")
+    d.click("owcSame")
+    d.click("owcEmpty")
+    d.el("#cntt").fill("30")
+    d.el("#cntg").fill("x")
+    d.click("owcOther")
+    d.el("#cnt [role=alert]").wait_for()
+    d.el("#cntg").fill("77,5")
+    d.el("#cntt").fill("30")
+    d.click("owcOther")
+    d.tab("mix")
+    d.ask("(e._s.cnt = null, 1)")  # as after loading the page again
+    d.more("count")
+    assert d.ask("e._countNow().key") == rows[3][0]
+    d.click("owcBack")
+    assert d.ask("e._countNow().key") == rows[2][0]
+    d.el("#cntg").fill("47.5")
+    d.el("#cntt").fill("")
+    d.click("owcOther")
+    d.click("owcEnd")
+    assert d.el("#cntend .statrow").count() == 2
+    smoked = d.ask("e._s.data.smoked")
+    d.click("owcBook")
+    d.until("!e._countRows().some((r) => r.key === a)", rows[1][0])
+    assert d.ask("e._countRows().find((r) => r.key === a).p.grams", rows[2][0]) == 47.5
+    assert d.ask("e._s.data.smoked") == smoked
+    d.click("owUndo")
+    d.until("e._countRows().find((r) => r.key === a)?.p.grams", rows[1][0])
+    assert d.ask("e._countRows().map((r) => [r.key, r.p?.grams])") == rows
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -1779,6 +1892,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     one_mix_after_the_other,
     the_whole_rest,
     not_smoked_lately,
+    own_packs,
+    count_the_stock,
     dashboard_card,
     demo_tour,
 )
@@ -1805,7 +1920,7 @@ def run(browser: Browser, url: str, name: str, steps: list[Callable[[Dashboard],
             assert not d.foreign, f"asked other sites: {d.foreign[:3]}"
         except Exception as err:  # every kind of failure is reported, the other steps still run
             lines = [x.lineno for x in traceback.extract_tb(err.__traceback__) if x.filename == __file__]
-            what = f"{name}, {step.__name__}, line {lines[-1]}: {type(err).__name__} {str(err).splitlines()[0] if str(err) else ''}"
+            what = f"{name}, {step.__name__}, lines {'/'.join(str(x) for x in lines[1:])}: {type(err).__name__} {str(err).splitlines()[0] if str(err) else ''}"
             failed.append(what)
             OUT.mkdir(exist_ok=True)
             d.page.screenshot(path=OUT / f"{name}-{step.__name__}.png")

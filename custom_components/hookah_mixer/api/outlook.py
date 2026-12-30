@@ -64,7 +64,7 @@ async def ws_year(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     """The year in review."""
     store = _store(hass)
     await async_refresh(hass, store)
-    bookings, tobacco_of = store.bookings_of() if store.larder_can("history") else ([], {})
+    bookings, tobacco_of = store.bookings_of() if store.can("history") else ([], {})
     connection.send_result(
         msg["id"],
         build_year(

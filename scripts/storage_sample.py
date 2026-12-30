@@ -75,6 +75,9 @@ def main(root: str, target: str) -> None:
         do("fill_box", box["id"], ids[:2], [60, 40], 20, key=key)
         do("save_box", None, "Pod 2", "", "")
         do("set_box_notify", False)
+    if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
+        do("own_take", packs, 12, "Mix: Abend")
+        do("move_own_pack", packs[1], "Tasche", 25)
     saved = store._store.async_delay_save.call_args_list[-1].args[0]()
     Path(target).write_text(json.dumps(saved, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
 

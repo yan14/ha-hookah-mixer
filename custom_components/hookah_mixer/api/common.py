@@ -56,7 +56,7 @@ def _tobacco_json(store: HookahStore, tobacco: Tobacco) -> dict[str, Any]:
         "strength": tobacco.strength_level,
         "origin": tobacco.origin,
         "owned": tobacco.available,
-        "stock_g": tobacco.stock_g if store.larder_active() else None,
+        "stock_g": tobacco.stock_g if store.stock_active() else None,
         "from_larder": store.is_placeholder(tobacco.id),
         "stock_estimate": store.is_estimate(tobacco.id),
         "custom": store.is_custom(tobacco.id),
@@ -85,7 +85,8 @@ def _larder_json(store: HookahStore, tobaccos: list[dict[str, Any]]) -> dict[str
         "selected": [a for a in store.areas if a in known],
         "low_g": store.low_g,
         "pack_g": store.pack_g,
-        "features": sorted(store.larder.features) if active and store.larder else [],
+        "features": sorted(source.features) if (source := store.source()) else [],
+        "own": store.own_active(),
         "new": sum(1 for t in tobaccos if t["from_larder"]),
         "no_grams": [t["id"] for t in tobaccos if active and t["owned"] and t["stock_g"] is None],
     }

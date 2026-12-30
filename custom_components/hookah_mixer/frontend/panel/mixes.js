@@ -159,7 +159,7 @@ export const MixesPart = (Base) => class extends Base {
   // how many bowls the stock is good for: the scarcest tobacco counts; null when the grams are not known
   _bowls(ids, shares) {
     const g = this._s.data.bowl_g;
-    if (!g || !shares || shares.length !== ids.length || this._s.data.larder.status !== "ok") return null;
+    if (!g || !shares || shares.length !== ids.length || !this._weighed()) return null;
     let n = Infinity;
     for (let i = 0; i < ids.length; i++) {
       const x = this._by[ids[i]];

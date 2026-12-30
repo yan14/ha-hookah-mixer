@@ -25,7 +25,9 @@ from ..engine import (
     unmatched_tobacco,
 )
 from ..engine.larder import LarderItem
+from ..larder_source import LarderSnapshot
 from .common import MAX_EANS, MAX_LARDER_NAMES
+from .own_packs import FEATURES as OWN_FEATURES, PLACE
 
 
 class ShelfStore:
@@ -42,6 +44,20 @@ class ShelfStore:
     def larder_can(self, feature: str) -> bool:
         """True when the connected Larder offers ``open`` or ``grams`` (see ``engine.larder.stock_features``)."""
         return self.larder_active() and self.larder is not None and feature in self.larder.features
+
+    def source(self) -> LarderSnapshot | None:
+        """Where the grams come from: Larder, else the own packs; ``None`` when tobaccos are only ticked."""
+        if self.larder_active():
+            return self.larder
+        return self.own_snapshot() if self.own_active() else None
+
+    def stock_active(self) -> bool:
+        """True while the amounts are known, from Larder or from the own packs."""
+        return self.larder_active() or self.own_active()
+
+    def can(self, feature: str) -> bool:
+        """Like ``larder_can``, also for the own packs."""
+        return self.larder_can(feature) or (feature in OWN_FEATURES and self.own_active())
 
     def _base_items(self) -> dict[str, Tobacco]:
         """The dataset with own tobaccos and note changes applied (no stock yet)."""
@@ -62,11 +78,12 @@ class ShelfStore:
 
     def larder_areas(self) -> list[dict[str, Any]]:
         """The Larder areas that hold tobacco with their compartments, for the place filter."""
-        if not self.larder_active() or self.larder is None:
+        source = self.source()
+        if source is None:
             return []
         seen: dict[str, str] = {}
         parts: dict[str, set[str]] = {}
-        for item in self.larder.items:
+        for item in source.items:
             for area in item.areas:
                 seen.setdefault(area.area_id, area.name)
                 parts.setdefault(area.area_id, set()).update(area.compartments)
@@ -96,10 +113,7 @@ class ShelfStore:
         items = self._base_items()
         self._placeholders = set()
         if not self.larder_active() or self.larder is None:
-            return sorted(
-                (replace(t, stock_g=None if t.id in self.owned else 0.0) for t in items.values()),
-                key=lambda t: t.sort_key,
-            )
+            return self._read_own(items)
         matched, unmatched = match_items(self.larder.items, list(items.values()), self.eans, self.larder_names)
         lines: dict[str, list] = dict(matched)
         for item in unmatched:
@@ -127,6 +141,20 @@ class ShelfStore:
             result.append(replace(tobacco, stock_g=stock))
         return sorted(result, key=lambda t: t.sort_key)
 
+    def _read_own(self, items: dict[str, Tobacco]) -> list[Tobacco]:
+        """The own shelf: ticked tobaccos, and the grams of those with packs."""
+        grams: dict[str, float] = {}
+        if self.own_active():
+            self._estimates, self._lines = set(), self.own_lines(items)
+            selected = self.selected_places()
+            grams = {p["tobacco"]: 0.0 for p in self.own_stock["packs"]} | {
+                tid: g for tid, (line,) in self._lines.items() if (g := line.amount(selected)[1]) is not None
+            }
+        return sorted(
+            (replace(t, stock_g=grams.get(t.id) if t.id in self.owned else 0.0) for t in items.values()),
+            key=lambda t: t.sort_key,
+        )
+
     def selected_places(self) -> set[str]:
         """The chosen places that exist right now (empty = everything counts)."""
         known = self.known_places()
@@ -138,7 +166,7 @@ class ShelfStore:
         Only the places that count (see ``selected_places``). ``grams`` is ``None`` when the amount is not known;
         ``estimate``: an older Larder only knows that it lies in the area, not how much in the compartment.
         """
-        if not self.larder_active():
+        if not self.stock_active():
             return {}
         self.tobaccos()
         selected = self.selected_places()
@@ -161,7 +189,7 @@ class ShelfStore:
 
     def packs(self) -> dict[str, list[dict[str, Any]]]:
         """The packs per tobacco as Larder lists them (7.13), for the dashboard."""
-        if not self.larder_active():
+        if not self.stock_active():
             return {}
         self.tobaccos()
         selected = self.selected_places()
@@ -207,12 +235,15 @@ class ShelfStore:
     def _read_pack_data(self) -> dict[str, dict[str, Any]]:
         out: dict[str, dict[str, Any]] = {tid: dict(e) for tid, e in self.extras.items()}
         infos = self.infos()
-        for tid, packs in self.packs().items():
+        listed = self.packs()
+        if self.own_active():  # what a tobacco cost is still known when its last pack is empty
+            listed = {**{tid: [] for tid in infos}, **listed}
+        for tid, packs in listed.items():
             found: dict[str, Any] = {}
             days = sorted(p["opened_on"] for p in packs if p["opened_on"])
             if days:
                 found["opened"] = days[0]
-            elif self.larder_can("grams") and not any(p["opened"] for p in packs):
+            elif packs and self.can("grams") and not any(p["opened"] for p in packs):
                 found["opened"] = ""  # Larder knows that all packs are closed: an old own date does not count
             priced = next((p for p in packs if p["price"] and not p["tin"]), None)
             history = [p for p in infos[tid].price_history if p.price] if tid in infos else []
@@ -251,7 +282,7 @@ class ShelfStore:
         """What Larder knows per tobacco as a product: minimum stock, prices (7.16)."""
         self.tobaccos()
         out: dict[str, LarderInfo] = {}
-        for tid, lines in self._lines.items() if self.larder_active() else ():
+        for tid, lines in self._lines.items() if self.stock_active() else ():
             # the same tobacco under two names: the line that says more counts
             out[tid] = max(
                 (line.info for line in lines),
@@ -265,7 +296,7 @@ class ShelfStore:
         A minimum in grams says it all. One in packs does not notice that the last pack is nearly
         empty, so the threshold counts as well.
         """
-        if not self.larder_active() or not tobacco.available:
+        if not self.stock_active() or not tobacco.available:
             return False
         if info is not None and info.min_amount is not None:
             return info.low
@@ -275,13 +306,17 @@ class ShelfStore:
 
     def bookings_of(self) -> tuple[list[Booking], dict[tuple[str, str], str]]:
         """What was taken out of the chosen places, and which tobacco a product (name, brand) is."""
-        if not self.larder_active() or self.larder is None or not self.larder.history:
+        source = self.source()
+        if source is None or not source.history:
             return [], {}
-        state = (self._state(), self.larder.history_fetched, len(self.larder.history))
+        state = (self._state(), source.history_fetched, len(source.history))
         return self._remember("bookings", state, self._read_bookings)
 
     def _read_bookings(self) -> tuple[list[Booking], dict[tuple[str, str], str]]:
-        found = in_places(self.larder.history, self.selected_places())
+        found = in_places(self.source().history, self.selected_places())
+        if not self.larder_active():
+            by_name = {(t.name, t.brand): t.id for t in self._base_items().values()}
+            return found, {k: by_name[k] for b in found if (k := (b.product, b.brand)) in by_name}
         items = {(b.product, b.brand): b.item for b in found}
         matched, _ = match_items(items.values(), self.tobaccos(), self.eans, self.larder_names, past=True)
         return found, {(i.product, i.brand): tid for tid, lines in matched.items() for i in lines}
@@ -348,7 +383,10 @@ class ShelfStore:
         if use_larder is not None:
             self.use_larder = use_larder
         if areas is not None:
-            self.areas = list(dict.fromkeys(areas))
+            # the chosen places of the other source stay as they are
+            own = self.own_active()
+            other = [a for a in self.areas if a.startswith(PLACE) != own]
+            self.areas = list(dict.fromkeys([*other, *(a for a in areas if a.startswith(PLACE) == own)]))
         self.stock_seen = None  # another source: what is "new" in the stock starts from scratch
         self._save()
 
@@ -465,6 +503,8 @@ class ShelfStore:
             if item in known and (item in self.owned) != owned:
                 (self.owned.add if owned else self.owned.discard)(item)
                 changed.append(item)
+        if not owned and self.own_active():
+            self.drop_own_packs(set(changed))
         self.log_event(reason or ("added" if owned else "removed"), changed)
         self._save()
 
@@ -575,6 +615,7 @@ class ShelfStore:
         if entry_id in self.custom:
             del self.custom[entry_id]
             self.owned.discard(entry_id)
+            self.own_stock["packs"] = [p for p in self.own_stock["packs"] if p["tobacco"] != entry_id]
             found = True
         if entry_id in self.overrides:
             del self.overrides[entry_id]

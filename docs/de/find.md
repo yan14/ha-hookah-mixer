@@ -25,6 +25,8 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | wissen, was sich zu kaufen lohnt | „Mehr → Einkaufshinweis“ |
 | für eine Reise packen | „Mehr → Reisetasche“ |
 | neuen Tabak ins Regal legen | „Regal → Tabak ins Regal legen“ |
+| eintragen, wie viel Gramm noch da sind (ohne Larder) | im Regal den Tabak antippen, dann „Gramm eintragen“ |
+| deinen Bestand zählen (ohne Larder) | „Mehr → Bestand zählen“ |
 | nur sehen, was an einem Ort liegt | im Regal die Auswahl neben „Fast leer“ |
 | festlegen, welche Orte für den Mixer zählen | „Mehr → Quelle des Regals“ |
 | Preise, Aromen oder Größen nachtragen | „Mehr → Was noch fehlt“ |

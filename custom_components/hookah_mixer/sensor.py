@@ -77,14 +77,14 @@ class MixSensor(_Base):
 
 
 class AlmostEmptySensor(_Base):
-    """How many tobaccos are almost empty; only with Larder, the own shelf knows no grams."""
+    """How many tobaccos are almost empty; only when the grams are known."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _unrecorded_attributes = frozenset({"tobaccos"})
 
     @property
     def available(self) -> bool:
-        """Only while Larder tells the amounts."""
+        """Only while Larder or the own packs tell the amounts."""
         return super().available and self._value is not None
 
     @property

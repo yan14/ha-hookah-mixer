@@ -76,6 +76,46 @@ CODES = {
 }
 
 
+def own_stock(lang: str, now: datetime, ids: dict[str, str]) -> dict[str, Any]:
+    """Own packs: they count as soon as the demo is told not to read the stock from Larder."""
+    day = (now - timedelta(days=60)).date().isoformat()
+    packs = []
+    for i, (_, name, *_, stock) in enumerate(k for k in KINDS if k[-1]):
+        size, left, days, price, place = stock
+        packs.append(
+            {
+                "id": f"own{i}",
+                "tobacco": ids[name],
+                "grams": left,
+                "size": size,
+                "opened": (now - timedelta(days=days)).date().isoformat() if days is not None else "",
+                "price": price,
+                "place": f"{WORDS[lang]['shelf']} {place}",
+                "tare": 35,
+                "added": day,
+            }
+        )
+    log = [
+        {
+            "id": f"log{n}",
+            "ts": (now - timedelta(days=n)).isoformat(),
+            "how": "taken",
+            "note": f"Mix: {WORDS[lang][key]}",
+            "parts": [
+                {"pack": p, "delta": -round(20 * share / 100, 1)}
+                for name, share in zip(names, shares, strict=True)
+                for p in packs
+                if p["tobacco"] == ids[name]
+            ],
+        }
+        for n, (key, names, shares, *_) in zip((41, 26, 12), MIXES, strict=False)
+    ]
+    prices = [
+        {"tobacco": p["tobacco"], "day": day, "price": p["price"], "size": p["size"]} for p in packs if p["price"]
+    ]
+    return {"packs": packs, "log": log, "prices": prices}
+
+
 def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
     """Saved mixes with ratings, a note, diary entries and a bowl."""
     words = WORDS[lang]
@@ -137,6 +177,7 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
         "boxes": boxes,
+        "own_stock": own_stock(lang, now, ids),
         "codes": CODES,
         "opinions": {
             ids["Mango Tango"]: {"taste": 5, "tolerate": 5, "heat": "little"},

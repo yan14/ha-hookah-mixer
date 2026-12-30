@@ -182,7 +182,11 @@ async def ws_shelf_import(hass: HomeAssistant, connection: websocket_api.ActiveC
     if store.larder_active():
         connection.send_error(msg["id"], websocket_api.ERR_NOT_SUPPORTED, "The shelf comes from Larder")
         return
-    plan = split_shelf(plan_import(msg["items"], {t.id: t for t in store.tobaccos()}, eans=store.eans), store.owned)
+    plan = split_shelf(
+        plan_import(msg["items"], {t.id: t for t in store.tobaccos()}, eans=store.eans),
+        store.owned,
+        {p["tobacco"] for p in store.own_stock["packs"]},
+    )
     if "apply" not in msg:
         connection.send_result(msg["id"], plan)
         return
@@ -196,6 +200,12 @@ async def ws_shelf_import(hass: HomeAssistant, connection: websocket_api.ActiveC
         store.import_entries([{k: e[k] for k in ("brand", "name", "notes")} for e in gaps])
     if create:
         store.import_entries(create)
+    for e in (*plan["put"], *create):
+        if e["key"] in chosen and e["stock_g"]:
+            sizes = set(e["pack_sizes"].values())
+            size = sizes.pop() if len(sizes) == 1 else None
+            # two packs of 200 g with 230 g are one full and one open one, but nobody said so: one entry
+            store.save_own_pack(None, e["key"], grams=e["stock_g"], size=size)
     connection.send_result(msg["id"], {"put": len(put), "created": len(create)})
 
 

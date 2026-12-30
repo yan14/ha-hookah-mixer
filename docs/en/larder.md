@@ -6,19 +6,22 @@ Mixmaker works on its own. If you keep your stock in [Home Assistant Larder](htt
 
 | | With Larder (7.9+) | Without Larder |
 | --- | --- | --- |
-| Your stock | read from Larder (area "Genuss / Hobby", public action `larder.get_stock`); you choose which places count | you tick what you own on the *Shelf* tab, or import it from a file |
-| Grams | checked against the stock | not checked |
-| "Used up" | takes one pack out of Larder (`larder.take`) | takes the tobacco off your shelf |
+| Your stock | read from Larder (area "Genuss / Hobby", public action `larder.get_stock`); you choose which places count | you tick what you own on the *Shelf* tab, or import it from a file; if you like, with [packs and grams](shelf.md#own-packs-without-larder) |
+| Grams | checked against the stock | checked against your own packs, if you entered any |
+| "Used up" | takes one pack out of Larder (`larder.take`) | takes the open pack out of your list, or the tobacco off your shelf |
 | "Opened" | marks the pack as opened in Larder (`larder.mark_opened`) | keeps the date in Mixmaker |
-| Deduct the grams of a mix | on a confirmed click (`larder.take`, Larder 7.15.1+) | not needed |
-| Undo a deduction | yes, up to 30 days (`larder.undo`, Larder 7.16+) | - |
+| Deduct the grams of a mix | on a confirmed click (`larder.take`, Larder 7.15.1+) | on a confirmed click, from your own packs |
+| Undo a deduction | yes, up to 30 days (`larder.undo`, Larder 7.16+) | yes, up to 30 days |
 | Changes in the stock | at once (event `larder_stock_changed`, Larder 7.16+), else every 15 minutes | - |
 | Opened date, price, weights | read from Larder (7.15.1+) | you enter date, price and pack size yourself |
 | Barcodes | those of your packs and Larder's own list (`larder.get_barcodes`, Larder 7.31+), after a preview | from a file or typed in |
 | Shopping list | Larder keeps its own; "To the shopping list" uses a to-do list of Home Assistant | "To the shopping list" uses a to-do list of Home Assistant |
+| Best-before dates, shops, receipts, minimum stock | yes | no, that stays with Larder |
 | If Larder does not answer | your own shelf is used | - |
 
 Everything else (mixing, suggestions, grams, heads and pods, my mixes, taste, statistics, sharing) works the same either way. Mixmaker only uses Larder's public actions and never looks into its internals.
+
+**Only one of the two counts.** While the stock comes from Larder, your own packs rest: they stay saved, are never added to it, and the "Shelf source" says how many there are. Without Larder they count again. If Larder is installed but does not answer for a moment, only the ticks on your own shelf count, not the old grams.
 
 You need Larder 7.9 or newer (action `larder.get_stock`). Larder 7.15.1 adds opened date, prices, weights and the gram deduction, 7.16 undo, live changes, barcodes and pictures.
 

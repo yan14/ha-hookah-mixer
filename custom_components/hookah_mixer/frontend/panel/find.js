@@ -23,6 +23,7 @@ export const FindPart = (Base) => class extends Base {
       ["overview", "year", t.moreYear, ICON.year, page("year")],
       ["overview", "kinds", t.moreKinds, ICON.kinds, page("kinds")],
       ["overview", "gaps", t.moreGaps, ICON.gaps, page("gaps")],
+      ...(larder ? [] : [["overview", "count", t.moreCount, ICON.count, page("count")]]),
       ["overview", "blocked", t.bl_never, ICON.blocked, page("blocked")],
       ["setup", "settings", t.setTitle, ICON.settings, page("settings")],
       ["setup", "source", t.srcTitle, "mdi:database-cog-outline", 'data-a="goSource"'],

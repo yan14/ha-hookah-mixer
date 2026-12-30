@@ -44,6 +44,12 @@ class Booking:
         return LarderItem(self.product, self.brand, ())
 
 
+def mix_of_note(note: Any) -> str:
+    """The name of the mix in the note of a booking, or nothing."""
+    found = MIX_NOTE.match(str(note or ""))
+    return found.group(1) if found else ""
+
+
 def parse_history(response: Any) -> list[Booking]:
     """The bookings of a ``get_history`` answer; lines that do not look right are skipped."""
     out: list[Booking] = []
@@ -58,7 +64,6 @@ def parse_history(response: Any) -> list[Booking]:
         if when.tzinfo is None:
             continue
         grams, packs = number(e.get("grams")), number(e.get("packs"))
-        note = MIX_NOTE.match(str(e.get("note") or ""))
         out.append(
             Booking(
                 when=when,
@@ -67,7 +72,7 @@ def parse_history(response: Any) -> list[Booking]:
                 outcome=str(e.get("outcome") or ""),
                 packs=max(0, int(packs)) if packs is not None else 0,
                 grams=grams if grams is not None and grams >= 0 else None,
-                mix=note.group(1) if note else "",
+                mix=mix_of_note(e.get("note")),
                 area_id=str(e.get("area_id") or ""),
                 compartment=str(e.get("compartment") or "").strip(),
             )

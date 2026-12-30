@@ -13,10 +13,10 @@ export const ShelfPart = (Base) => class extends Base {
   // chips for the Larder places: an area, and below it its compartments (shelf, bag, ...)
   _placeChips() {
     const L = this._s.data.larder, t = this._t;
-    if (L.status !== "ok" || !L.areas.length) return "";
+    if (!L.areas.length || (L.own && L.areas.length < 2)) return "";
     const on = (id) => (L.selected.includes(id) ? "on" : "");
     const rows = L.areas.map((a) => `<div class="row" style="margin-top:4px">
-        <span class="chip pick ${on(a.area_id)}" data-a="area" data-id="${esc(a.area_id)}">${esc(a.name)}</span>
+        <span class="chip pick ${on(a.area_id)}" data-a="area" data-id="${esc(a.area_id)}">${esc(this._placeName(a.area_id))}</span>
         ${a.compartments.map((c) => `<span class="chip pick ${on(`${a.area_id}|${c}`)}" data-a="area" data-id="${esc(`${a.area_id}|${c}`)}">↳ ${esc(c)}</span>`).join("")}</div>`).join("");
     return `<div style="margin-top:8px"><div class="row"><span class="muted">${esc(t.srcPlaces)}:</span>
         <span class="chip pick ${L.selected.length ? "" : "on"}" data-a="area" data-id="">${esc(t.srcAll)}</span></div>${rows}
@@ -32,9 +32,10 @@ export const ShelfPart = (Base) => class extends Base {
     return `<div class="card"><div class="row sp"><h2>${esc(t.srcTitle)}</h2>
         <label class="muted"><input type="checkbox" id="usel" ${L.enabled ? "checked" : ""}> ${esc(t.srcLarder)}</label></div>
       <div class="muted ${L.status === "unavailable" ? "err" : ""}">${esc(status)}</div>${chips}${gaps}${fresh}
-      ${L.status === "ok" ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label><label class="muted" style="display:block;margin-top:8px">${esc(t.packSet)} <input type="number" id="packg" min="1" max="5000" step="1" style="width:70px" value="${esc(L.pack_g)}"> ${esc(t.g)}</label><p class="muted" style="margin:4px 0 0">${esc(t.packHint)}</p>${Object.values(this._s.data.products || {}).some((p) => p.min_g || p.min_packs) ? `<p class="muted" style="margin:4px 0 0">${esc(t.minHint)}</p>` : ""}` : ""}</div>`;
+      ${this._ownMode() || !this._ownKept() ? "" : `<p class="muted">${esc(t.owKept.replace("{n}", this._ownKept()))}</p>`}${this._weighed() ? `<label class="muted" style="display:block;margin-top:8px">${esc(t.lowSet)} <input type="number" id="lowg" min="1" max="1000" step="1" style="width:70px" value="${esc(L.low_g)}"> ${esc(t.g)}</label><label class="muted" style="display:block;margin-top:8px">${esc(t.packSet)} <input type="number" id="packg" min="1" max="5000" step="1" style="width:70px" value="${esc(L.pack_g)}"> ${esc(t.g)}</label><p class="muted" style="margin:4px 0 0">${esc(t.packHint)}</p>${Object.values(this._s.data.products || {}).some((p) => p.min_g || p.min_packs) ? `<p class="muted" style="margin:4px 0 0">${esc(t.minHint)}</p>` : ""}` : ""}</div>`;
   }
 
+  _ownKept() { return Object.values(this._s.data.own.packs).flat().length; }
   async _setOwned(ids, owned) {
     await this._change("set_owned", { ids, owned });
   }
@@ -52,6 +53,7 @@ export const ShelfPart = (Base) => class extends Base {
     s.addMsg = s.addErr = "";
     if (await this._change("set_owned", { ids: [id], owned: true })) {
       s.addMsg = this._t.putDone.replace("{x}", this._label(id));
+      if (this._ownMode()) this._owStart(id);
       if (this._isCode(s.f.add.q)) s.f.add.q = ""; // ready for the next pack
       this._render();
     }
@@ -64,15 +66,23 @@ export const ShelfPart = (Base) => class extends Base {
       ${this._hass?.panels?.larder ? `<div class="row"><button class="btn" data-a="openLarder" data-v="putaway"><ha-icon icon="mdi:barcode-scan"></ha-icon>${esc(t.putScan)}</button><button class="btn sec" data-a="openLarder" data-v="add"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.putHand)}</button></div>` : ""}</div>`;
     const pk = this._picker("add", s.data.tobaccos), q = s.f.add.q.trim();
     const create = (cls, label) => `<button class="btn ${cls}" data-a="new" data-v="shelf"><ha-icon icon="mdi:plus"></ha-icon>${esc(label)}</button>`;
-    const rows = pk.items.map((x) => this._tobaccoRow(x, x.owned ? `<span class="muted"><ha-icon icon="mdi:check"></ha-icon> ${esc(t.putThere)}</span>` : `<button class="btn" data-a="putGo" data-id="${esc(x.id)}"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putGo)}</button>`)).join("");
+    const rows = pk.items.map((x) => this._tobaccoRow(x, x.owned ? `<span class="muted"><ha-icon icon="mdi:check"></ha-icon> ${esc(t.putThere)}</span>${this._ownMode() ? `<button class="btn sec" data-a="owAdd" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.owNew)}</button>` : ""}` : `<button class="btn" data-a="putGo" data-id="${esc(x.id)}"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putGo)}</button>`)).join("");
     const hit = pk.empty ? this._codeBox(q) : "";
     const none = pk.empty ? `<div class="putnone">${hit || `<p>${esc(t.putNone)}</p>`}${hit.includes("codehit") ? "" : create("", t.putNew)}</div>` : "";
     const other = !pk.empty && q ? `<div class="row putother"><span class="muted">${esc(t.putMissing)}</span>${create("sec", t.putNew)}</div>` : "";
     return `${close}<div class="card"><h2>${esc(t.putTitle)}</h2><p class="muted">${esc(t.putHint)}</p>
       ${s.addMsg ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(s.addMsg)}</div>` : ""}
       ${s.addErr ? `<div class="warn" role="alert">${esc(s.addErr)}</div>` : ""}
+      ${this._owAdding()}
       <div class="row" id="eanrow" style="margin-bottom:12px">${this._eanButtons("add")}</div>
       ${pk.controls}${none}${rows}${pk.more}${other}</div>`;
+  }
+
+  // how much was bought: nothing has to be said
+  _owAdding() {
+    const s = this._s, t = this._t;
+    if (!s.ow || s.ow.pack || !this._ownMode()) return s.owSaid ? `<div class="okmsg" role="status"><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(`${this._label(s.owSaid.id)}: ${s.owSaid.text}`)}</div>` : "";
+    return `<div class="why"><b>${esc(this._label(s.ow.id))}</b><p class="muted">${esc(t.owHint)}</p>${this._owForm()}</div>`;
   }
 
   // ---- all kinds of tobacco Mixmaker knows ----
@@ -100,7 +110,7 @@ export const ShelfPart = (Base) => class extends Base {
   _placeNow() { return Object.keys(this._s.data.places || {}).length ? this._s.f.shelf.place : ""; }
   _at(id, key = this._placeNow()) { return (this._s.data.places || {})[id]?.[key]; }
   _placeName(key) {
-    const [area, ...part] = key.split("|"), name = this._s.data.larder.areas.find((a) => a.area_id === area)?.name || area;
+    const [area, ...part] = key.split("|"), name = this._s.data.larder.areas.find((a) => a.area_id === area)?.name || (area === "own:" ? this._t.owNoPlace : area.replace(/^own:/, ""));
     return part.length ? `${name}, ${part.join("|")}` : name;
   }
   // every place with how many of the tobaccos lie there; the chosen one stays in the list, also when it is empty now
@@ -120,7 +130,7 @@ export const ShelfPart = (Base) => class extends Base {
   // the exact places; the area alone only when no compartment is known in it
   _placeLine(id) {
     const keys = Object.keys((this._s.data.places || {})[id] || {}), exact = keys.filter((k) => k.includes("|") || !keys.some((x) => x.startsWith(`${k}|`)));
-    return exact.length ? `<div class="muted placeline"><ha-icon icon="mdi:map-marker-outline"></ha-icon>${esc(exact.map((k) => this._placeName(k)).join("; "))}</div>` : "";
+    return exact.length && exact.join() !== "own:" ? `<div class="muted placeline"><ha-icon icon="mdi:map-marker-outline"></ha-icon>${esc(exact.map((k) => this._placeName(k)).join("; "))}</div>` : "";
   }
 
   _quickNow() { return this._s.f.shelf.status || "own"; }
@@ -150,7 +160,7 @@ export const ShelfPart = (Base) => class extends Base {
 
   _shelfCard(x, fromLarder) {
     const s = this._s, t = this._t, open = s.cardOpen === x.id, low = this._isLow(x), days = x.owned ? this._daysOpen(x.id) : null;
-    const known = fromLarder && x.owned && x.stock_g != null, fill = known ? this._fill(x) : null, pay = this._extra(x.id).price, prices = x.owned && this._usesPrices();
+    const known = this._weighed() && x.owned && x.stock_g != null, fill = known ? this._fill(x) : null, pay = this._extra(x.id).price, prices = x.owned && this._usesPrices();
     const guess = known || prices ? this._sizeWhy(x.id) : "";
     const price = !prices ? "" : `<small>${pay ? esc(this._money(pay)) : `<em>${esc(t.noPrice)}</em>`}${this._packSize(x.id).guess ? ` · <em>${esc(t.noSize)}</em>` : ""}</small>`;
     const hub = known ? `${x.stock_estimate ? `<small>${esc(t.srcUpTo)}</small>` : ""}${esc(this._num(x.stock_g, x.stock_g % 1 && x.stock_g < 100 ? 1 : 0))} ${esc(t.g)}` : `<ha-icon icon="mdi:check"></ha-icon>`;
@@ -159,7 +169,7 @@ export const ShelfPart = (Base) => class extends Base {
         <div class="row" style="margin-top:10px;justify-content:center">
         ${x.owned ? `<button class="btn" data-a="mixWith" data-id="${esc(x.id)}" title="${esc(t.mixWithHint)}"><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mixWith)}</button>` : ""}
         <button class="btn sec" data-a="edit" data-id="${esc(x.id)}"><ha-icon icon="mdi:pencil-outline"></ha-icon>${esc(t.edit)}</button>
-        ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>${this._canTin(x.id) ? `<button class="btn sec" data-a="tnAsk" data-id="${esc(x.id)}" aria-expanded="${s.tin?.id === x.id}" title="${esc(t.tnHint)}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.tnBtn)}</button>` : ""}` : ""}${this._jump(x.id, true)}</div>${this._tinBox(x.id)}${this._cardMore(x.id)}</div>` : "";
+        ${x.owned ? `${this._hasOpen(x.id) ? "" : `<button class="btn sec" data-a="opened" data-id="${esc(x.id)}" title="${esc(t.opHint)}"><ha-icon icon="mdi:package-variant"></ha-icon>${esc(t.opBtn)}</button>`}<button class="btn sec" data-a="usedUp" data-id="${esc(x.id)}" title="${esc(t.usedUpHint)}"><ha-icon icon="mdi:package-variant-closed-remove"></ha-icon>${esc(t.usedUp)}</button>${this._canTin(x.id) ? `<button class="btn sec" data-a="tnAsk" data-id="${esc(x.id)}" aria-expanded="${s.tin?.id === x.id}" title="${esc(t.tnHint)}"><ha-icon icon="mdi:swap-horizontal"></ha-icon>${esc(t.tnBtn)}</button>` : ""}` : ""}${this._jump(x.id, true)}</div>${x.owned ? this._ownBox(x.id) : ""}${this._tinBox(x.id)}${this._cardMore(x.id)}</div>` : "";
     return `<div class="tcard ${open ? "open" : ""}">
       <button class="face" data-a="card" data-id="${esc(x.id)}" aria-expanded="${open}"><span class="ring" title="${esc(known ? guess || t.ringHint : "")}">${ringSvg(this._color(x.id), fill)}<b>${hub}</b></span>
         <strong>${esc(x.name)}</strong><span>${esc(x.brand)}</span>${price}${x.owned && !x.notes.length ? `<small><em>${esc(t.noAroma)}</em></small>` : ""}${line}${x.owned && !open && s.f.shelf[this._sortKey("shelf")] === "smoked" ? `<small>${esc(this._smokedText(x.id))}</small>` : ""}${this._opinionLine(x.id)}</button>
@@ -168,8 +178,8 @@ export const ShelfPart = (Base) => class extends Base {
 
   // packs, prices per shop and the history, without opening the editor
   _cardMore(id) {
-    const s = this._s, t = this._t, on = s.cardMore === id, packs = !!(s.data.packs || {})[id]?.length;
-    const above = on ? this._packsHtml(id) + this._pricesHtml(id) : "";
+    const s = this._s, t = this._t, on = s.cardMore === id, packs = !this._ownMode() && !!(s.data.packs || {})[id]?.length;
+    const above = on ? (packs ? this._packsHtml(id) : "") + this._pricesHtml(id) : "";
     return `<button class="fold" data-a="cardMore" data-id="${esc(id)}" aria-expanded="${on}"><span><b>${esc(packs ? t.cardPacks : t.histTitle)}</b></span><ha-icon icon="${on ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
       ${on ? `<div class="cardmore ${above ? "" : "solo"}">${above}${this._histHtml(id) || `<p class="muted">…</p>`}</div>` : ""}`;
   }
@@ -187,6 +197,7 @@ export const ShelfPart = (Base) => class extends Base {
   // where the stock comes from, in words
   _sourceWords() {
     const L = this._s.data.larder, t = this._t;
+    if (L.own) return `${t.owSource}${L.selected.length ? `: ${L.selected.map((key) => this._placeName(key)).join("; ")}` : ""}`;
     if (L.status !== "ok") return L.status === "unavailable" ? t.srcUnavailable : t.srcOff;
     return `Larder: ${L.selected.length ? L.selected.map((key) => this._placeName(key)).join("; ") : t.srcAllPlaces}`;
   }
@@ -196,6 +207,7 @@ export const ShelfPart = (Base) => class extends Base {
     return `<button class="fold" style="margin-top:0" data-a="shelfMenu" aria-expanded="${open}"><span><b>${esc(t.shMenu)}</b><small>${esc(this._sourceWords())}</small></span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
       ${open ? `<div class="mixmenu" id="shelfmenu"><button class="btn sec" data-a="srcToggle" aria-expanded="${srcOpen}"><ha-icon icon="mdi:database-cog-outline"></ha-icon><span>${esc(t.srcTitle)}</span></button>
         <button class="btn sec" data-a="moreItem" data-v="gaps"><ha-icon icon="mdi:clipboard-check-outline"></ha-icon><span>${esc(t.moreGaps)}</span></button>
+        ${this._ownMode() ? `<button class="btn sec" data-a="moreItem" data-v="count"><ha-icon icon="mdi:clipboard-list-outline"></ha-icon><span>${esc(t.moreCount)}</span></button>` : ""}
         ${fromLarder ? "" : `<button class="btn sec" data-a="impPick" data-v="shelf"><ha-icon icon="mdi:file-import-outline"></ha-icon><span>${esc(t.shelfImp)}</span></button>`}
         <button class="btn sec" data-a="expList" data-v="shelf" title="${esc(t.shelfExpHint)}" ${own.length ? "" : "disabled"}><ha-icon icon="mdi:file-export-outline"></ha-icon><span>${esc(t.shelfExp)}</span></button></div>
         ${srcOpen ? `<div style="margin-top:12px" id="source">${this._sourceCard()}${fromLarder ? `<p class="muted" style="margin:0 6px 10px">${esc(t.shelfImpLarder)}</p>` : ""}</div>` : ""}` : ""}`;
@@ -210,12 +222,12 @@ export const ShelfPart = (Base) => class extends Base {
     const pool = quick === "open" ? own.filter((x) => this._hasOpen(x.id)) : quick === "low" ? own.filter((x) => this._isLow(x)) : quick === "lacks" ? own.filter((x) => this._lacksPack(x.id)) : own;
     const pk = this._picker("shelf", pool.map((x) => this._thereOnly(x))), low = own.filter((x) => this._isLow(x)).length;
     const sub = own.length ? [own.length === 1 ? t.tob1 : t.shelfCount.replace("{n}", own.length), low ? t.shelfLow.replace("{n}", low) : ""].filter(Boolean).join(", ") : t.shelfNone;
-    const quicks = ["own", "open", ...(fromLarder ? ["low"] : []), ...(quick === "lacks" || own.some((x) => this._lacksPack(x.id)) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
+    const quicks = ["own", "open", ...(this._weighed() ? ["low"] : []), ...(quick === "lacks" || own.some((x) => this._lacksPack(x.id)) ? ["lacks"] : [])].map((v) => `<button class="chip pick ${quick === v ? "on" : ""}" data-a="quick" data-v="${v}" aria-pressed="${quick === v}">${esc(t["qk_" + v])}${v === "lacks" ? ` (${own.filter((x) => this._lacksPack(x.id)).length})` : ""}</button>`).join("");
     return `<div class="ptitle"><h1>${esc(t.tabShelf)}</h1><p class="sub">${esc(sub)}</p></div>
       <button class="btn big putbtn" data-a="put"><ha-icon icon="mdi:tray-arrow-down"></ha-icon>${esc(t.putBtn)}</button>
       ${this._shelfMenu(own, fromLarder)}${this._impInput()}
       ${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
-      ${this._unknownCard()}
+      ${this._owSaidHtml()}${this._unknownCard()}
       ${own.length ? `<div class="row quicks">${quicks}${this._placePick(own)}</div>${quick === "lacks" && !pool.length ? `<p class="okmsg" role="status">${esc(t.lacksNone)}</p>` : `${pk.controls}${this._placeNow() ? `<p class="muted" style="margin:4px 0">${esc(t.pkOnlyThere.replace("{x}", this._placeName(this._placeNow())))}</p>` : ""}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}`}<div class="tcards">${pk.items.map((x) => this._shelfCard(x, fromLarder)).join("")}</div>${pk.more}`
         : `<p class="muted" style="margin:16px 6px">${esc(t.shelfHint)}</p>`}`;
   }

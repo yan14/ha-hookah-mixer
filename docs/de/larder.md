@@ -6,19 +6,22 @@ Mixmaker funktioniert für sich allein. Führst du deinen Bestand in [Home Assis
 
 | | Mit Larder (ab 7.9) | Ohne Larder |
 | --- | --- | --- |
-| Dein Bestand | wird aus Larder gelesen (Bereich „Genuss / Hobby“, öffentliche Aktion `larder.get_stock`); du wählst, welche Orte zählen | du hakst im Reiter *Regal* ab, was du hast, oder importierst es aus einer Datei |
-| Gramm | werden gegen den Bestand geprüft | nicht geprüft |
-| „Verbraucht“ | nimmt eine Packung aus Larder (`larder.take`) | nimmt den Tabak aus deinem Regal |
+| Dein Bestand | wird aus Larder gelesen (Bereich „Genuss / Hobby“, öffentliche Aktion `larder.get_stock`); du wählst, welche Orte zählen | du hakst im Reiter *Regal* ab, was du hast, oder importierst es aus einer Datei; wenn du magst, mit [Packungen und Gramm](shelf.md#eigene-packungen-ohne-larder) |
+| Gramm | werden gegen den Bestand geprüft | werden gegen deine eigenen Packungen geprüft, wenn du welche eingetragen hast |
+| „Verbraucht“ | nimmt eine Packung aus Larder (`larder.take`) | nimmt die offene Packung aus deiner Liste oder den Tabak aus deinem Regal |
 | „Angebrochen“ | markiert die Packung in Larder als geöffnet (`larder.mark_opened`) | merkt sich das Datum in Mixmaker |
-| Gramm eines Mixes abbuchen | nach deiner Bestätigung (`larder.take`, ab Larder 7.15.1) | nicht nötig |
-| Abbuchung rückgängig machen | ja, bis zu 30 Tage (`larder.undo`, ab Larder 7.16) | - |
+| Gramm eines Mixes abbuchen | nach deiner Bestätigung (`larder.take`, ab Larder 7.15.1) | nach deiner Bestätigung, aus deinen eigenen Packungen |
+| Abbuchung rückgängig machen | ja, bis zu 30 Tage (`larder.undo`, ab Larder 7.16) | ja, bis zu 30 Tage |
 | Änderungen im Bestand | sofort (Ereignis `larder_stock_changed`, ab Larder 7.16), sonst alle 15 Minuten | - |
 | Öffnungsdatum, Preis, Gewichte | aus Larder (ab 7.15.1) | Datum, Preis und Packungsgröße trägst du selbst ein |
 | Barcodes | die deiner Packungen und die eigene Liste von Larder (`larder.get_barcodes`, ab Larder 7.31), nach einer Vorschau | aus einer Datei oder eingetippt |
 | Einkaufsliste | Larder führt seine eigene; „Auf die Einkaufsliste“ nutzt eine To-do-Liste von Home Assistant | „Auf die Einkaufsliste“ nutzt eine To-do-Liste von Home Assistant |
+| Mindesthaltbarkeit, Läden, Kassenbons, Mindestbestand | ja | nein, das bleibt bei Larder |
 | Wenn Larder nicht antwortet | dein eigenes Regal wird genutzt | - |
 
 Alles andere (Mixen, Vorschläge, Gramm, Köpfe und Pods, Meine Mixe, Geschmack, Statistik, Teilen) funktioniert in beiden Fällen gleich. Mixmaker nutzt nur die öffentlichen Aktionen von Larder und schaut nie in dessen Innenleben.
+
+**Es zählt immer nur eins von beiden.** Solange der Bestand aus Larder kommt, ruhen deine eigenen Packungen: Sie bleiben gespeichert, werden nie dazugezählt, und bei „Quelle des Regals“ steht, wie viele es sind. Ohne Larder gelten sie wieder. Ist Larder installiert, antwortet aber gerade nicht, zählen nur die Haken in deinem Regal, nicht die alten Gramm.
 
 Du brauchst Larder ab 7.9 (Aktion `larder.get_stock`). Mit Larder 7.15.1 kommen Öffnungsdatum, Preise, Gewichte und das Abbuchen dazu, mit 7.16 Rückgängig, sofortige Änderungen, Barcodes und Bilder.
 

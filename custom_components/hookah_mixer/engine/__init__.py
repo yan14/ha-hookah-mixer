@@ -17,9 +17,11 @@ from .catalog import (
 from .classics import CLASSIC_NOTES, CLASSICS
 from .consumption import (
     SMOKED,
+    THROWN,
     Booking,
     in_places,
     lasts_days,
+    mix_of_note,
     parse_history,
     session_times,
     sessions_of,
@@ -91,6 +93,8 @@ from .wishes import (
 
 __all__ = [
     "SMOKED",
+    "THROWN",
+    "mix_of_note",
     "DIRECTIONS",
     "MAX_SAY",
     "Said",

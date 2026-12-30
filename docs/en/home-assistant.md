@@ -30,7 +30,7 @@ The card is visible to everyone who may see the dashboard; the buttons are only 
 | Mix of the day | a daily suggestion from your shelf |
 | Timer: next step | what the running [session](timer.md) is counting towards, with text and temperature |
 | Timer: next step at | when that step is due |
-| Tobaccos almost empty | how many are below your threshold and which ones (only with Larder) |
+| Tobaccos almost empty | how many are below your threshold and which ones (needs grams, from Larder or your own packs) |
 | Open tobaccos | how many have a date of opening, which ones and for how many days |
 
 `hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one. The actions for the timer are described [there](timer.md#in-automations).

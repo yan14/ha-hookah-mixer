@@ -20,6 +20,7 @@ from .events import EventStore
 from .habits import HabitStore
 from .mixes import MixStore
 from .opinions import OpinionStore
+from .own_packs import OwnPackStore
 from .profiles import ProfileStore
 from .saved import SavedData
 from .shelf import ShelfStore
@@ -33,6 +34,7 @@ class HookahStore(
     SavedData,
     BoxStore,
     BarcodeStore,
+    OwnPackStore,
     ShelfStore,
     EventStore,
     MixStore,
@@ -73,6 +75,7 @@ class HookahStore(
         self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
         self.boxes: list[dict[str, Any]] = []  # containers for finished pods, see ``boxes``
+        self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
         self.tags_on = False  # the NFC tags of Home Assistant are listened to
         self.scan: dict[str, Any] | None = None  # the last tag of a container: box, at, seen
@@ -171,6 +174,8 @@ class HookahStore(
             self.habit_data = data["habits"]
         if data["boxes"] is not None:  # new in 1.27
             self.boxes = data["boxes"]
+        if data["own_stock"] is not None:  # new in 1.31
+            self.own_stock = data["own_stock"]
         if data["larder_names"] is not None:  # new in 1.20.1
             self.larder_names = data["larder_names"]
         self.use_larder = data["settings"]["use_larder"]
@@ -203,6 +208,7 @@ class HookahStore(
             "habits": self.habit_data,
             "blocked": self.blocked,
             "boxes": self.boxes,
+            "own_stock": self.own_stock,
             "settings": {
                 "use_larder": self.use_larder,
                 "areas": self.areas,
