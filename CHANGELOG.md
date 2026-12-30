@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.33.0 - 2026-12-30
+
+Block B46 "Guests and labels" (#129, #130).
+
+- **Menu for guests:** choose up to twelve mixes, saved ones, the planned evening or new suggestions, and give them a name for the evening. Guests only ever see name, flavours and strength: no tobaccos, prices, stock, notes, tolerability, diary, other guests or blocked mixes.
+- **On this device:** a full-screen view for a tablet. The question for the age comes first for every guest, then a tap is a wish that shows up in the mixer on all your devices. Who it was is not saved. To leave, the button at the bottom has to be held.
+- **On the guest's phone:** a QR code that holds the whole menu. No account, no server; the guest shows or tells the number.
+- **On paper:** one simple page, printed or as a PDF.
+- **For other users of Home Assistant:** if you release the menu, the card for dashboards shows it with `show: menu`, read only. There is a new sensor for it, which is 0 until then. The dashboard of Mixmaker stays for administrators only.
+- **Labels for containers:** a QR code that opens the container like its NFC tag and stays valid when the content changes, or the content with shares, grams and day. For common sheets (A4 and Letter), label printers and your own size, with several copies and free places for labels already used. Every code is read back before it is printed.
+- **"Scan a label"** on the page of the containers uses the camera that is there for shared mixes already.
+
 ## 1.32.0 - 2026-12-30
 
 Block B45 "Learn from the diary" (#134, #135, #128).
