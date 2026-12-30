@@ -82,6 +82,15 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         content = store.boxes[0]["content"]
         assert (content["key"], content["name"], content["shares"], content["grams"]) == (KEY, "Abend", [60, 40], 20)
         assert store.boxes[1]["content"] is None and store.box_notify is False
+    if version >= (1, 32):
+        waits, gone = store.ready
+        assert (waits["content"]["key"], waits["content"]["grams"], waits["last"]) == (KEY, 18, None)
+        assert gone["content"] is None and gone["last"]["how"] == "smoked"
+        (later,) = store.mixes[f"{SECOND}|{THIRD}"]["diary"]
+        assert later["ts"] == gone["last"]["entry"] and later["later"] and not later["box"]
+        assert (entry["stars"], entry["taste"], entry["later"]) == (4, {"mint": "much"}, False)
+    else:
+        assert store.ready == []
     if version >= (1, 31):
         packs = [(p["tobacco"], p["grams"], p["size"], p["place"], p["price"]) for p in store.own_stock["packs"]]
         assert packs == [
@@ -119,6 +128,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     before["opinions"], before["blocked"] = before["opinions"] or {}, before["blocked"] or []
     before["habits"] = before["habits"] or HookahStore._clean_habits(None)
     before["boxes"] = before["boxes"] or []
+    before["ready"] = before["ready"] or []
     before["own_stock"] = before["own_stock"] or HookahStore._clean_own_stock(None)
     before["larder_names"] = before["larder_names"] or {}
     assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before

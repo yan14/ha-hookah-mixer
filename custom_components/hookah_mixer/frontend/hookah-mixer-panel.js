@@ -19,6 +19,7 @@ import { FindPart } from "./panel/find.js";
 import { HomePart } from "./panel/home.js";
 import { HeadsPart } from "./panel/heads.js";
 import { ImportPagePart } from "./panel/import-page.js";
+import { LearnPart } from "./panel/learn.js";
 import { MixerPart } from "./panel/mixer.js";
 import { MixesPart } from "./panel/mixes.js";
 import { MoodPart } from "./panel/mood.js";
@@ -28,6 +29,7 @@ import { OutlookPart } from "./panel/outlook.js";
 import { OwnPacksPart } from "./panel/own-packs.js";
 import { PacksPart } from "./panel/packs.js";
 import { PickerPart } from "./panel/picker.js";
+import { ReadyPart } from "./panel/ready.js";
 import { ScannerPart } from "./panel/scanner.js";
 import { SharePart } from "./panel/share.js";
 import { ShelfPart } from "./panel/shelf.js";
@@ -41,7 +43,7 @@ import { TimerPart } from "./panel/timer.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -197,6 +199,7 @@ class HookahMixerPanel extends Parts {
     const p = new URLSearchParams(location.search), ids = (p.get("mix") || "").split(",").filter(Boolean), s = this._s;
     if (p.get("page") === "timer") {
       history.replaceState(history.state, "", location.pathname);
+      s.tmMix = ""; s.tmAgain = null;
       s.tab = "timer"; this._timerLoad(); this._timerChoices();
       return;
     }
@@ -319,7 +322,7 @@ class HookahMixerPanel extends Parts {
       if (s.tab === "mixes") this._reloadMixes().then(() => { if (s.tab === "mixes") { s.mixOrder = null; this._render(); } }); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
-    else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
+    else if (a === "moreItem") { s.tab = el.dataset.v; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMix = this._tmRef(el.dataset.for || ""); s.tmAgain = null; s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
     else if (/^ai[A-Z]/.test(a)) this._aiAction(a, el);
@@ -333,6 +336,8 @@ class HookahMixerPanel extends Parts {
     else if (/^yr[A-Z]/.test(a)) this._yearAction(a, el);
     else if (/^ev[A-Z]/.test(a)) this._eveningAction(a, el);
     else if (/^bx[A-Z]/.test(a)) this._boxAction(a, el);
+    else if (/^rd[A-Z]/.test(a)) this._readyAction(a, el);
+    else if (/^ln[A-Z]/.test(a)) this._learnAction(a, el);
     else if (/^go[A-Z]/.test(a)) this._goAction(a);
     else if (/^ow(c?)[A-Z]/.test(a)) this._owAction(a, el);
     else if (/^cal[A-Z]/.test(a)) this._calAction(a, el);
@@ -530,6 +535,7 @@ class HookahMixerPanel extends Parts {
     if (t.dataset.a === "rhead" || t.dataset.a === "rcount" || t.dataset.a === "rg") this._roundChange(t);
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.dataset.a === "wishAdd") { if (t.value) this._wishSet(t.dataset.f, [...this._wishList(t.dataset.f), t.value]); }
+    else if (t.dataset.a === "lnPick") { s.learn[t.dataset.f] = t.value; this._render(); }
     else if (t.dataset.a === "tmf") this._timerChange(t);
     else if (t.dataset?.a === "nmPick") { if (t.value) this._nameSet(t.dataset.p, t.dataset.b, t.value); }
     else if (t.dataset.a === "tnf") this._tinChange(t);

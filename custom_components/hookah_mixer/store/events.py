@@ -54,7 +54,7 @@ class EventStore:
                 if not written and not b["boxed"]:
                     self._smoked(mix, -1)
             if len(items) < len(b["items"]):
-                for box in self.boxes:  # it is in there still, but no longer deducted
+                for box in self.held():  # it is in there still, but no longer deducted
                     if self._booked_id(box) == b["id"]:
                         box["content"]["booked"] = None
                 for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):

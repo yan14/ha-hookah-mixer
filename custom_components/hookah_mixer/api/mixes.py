@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
-from ..engine import summarize_history
+from ..engine import TASTES, best_setup, default_shares, other_shares, summarize_history, tasted
 from ..larder_source import async_refresh
 from ..stats import RANGE_DAYS, build_stats
 from ..store.common import DIARY_DEVICES, DIARY_HEADS, MAX_NAME, MAX_NOTE
@@ -195,6 +195,8 @@ _SESSION = {
     vol.Optional("start"): _PHASE,
     vol.Optional("smoke"): _PHASE,
     vol.Optional("result", default=""): vol.All(str, vol.Length(max=200)),
+    vol.Optional("stars", default=0): vol.All(int, vol.Range(min=0, max=5)),
+    vol.Optional("taste"): {vol.All(str, vol.Length(max=40)): vol.In(TASTES)},
     vol.Optional("day"): vol.All(str, vol.Match(r"^\d{4}-\d{2}-\d{2}$")),
 }
 
@@ -209,6 +211,8 @@ def _session(msg: dict[str, Any]) -> dict[str, Any]:
         "start": msg.get("start"),
         "smoke": msg.get("smoke"),
         "result": msg["result"],
+        "stars": msg["stars"],
+        "taste": msg.get("taste"),
         "day": day,
     }
 
@@ -250,6 +254,31 @@ def ws_diary_edit(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Unknown or empty entry")
         return
     connection.send_result(msg["id"], {"mix": _entry_json(entry), "hints": store.diary_hints()})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/learn",
+        vol.Exclusive("key", "of"): vol.All(str, vol.Length(max=1000)),
+        vol.Exclusive("tobacco_id", "of"): str,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_learn(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Which set-up worked for a mix or a tobacco, how the mix tasted, and shares to try. Changes nothing."""
+    store, tid = _store(hass), msg.get("tobacco_id")
+    mix = store.mixes.get(msg.get("key", ""))
+    if mix is None and tid is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown mix")
+        return
+    mixes = [mix] if mix else [m for m in store.mixes.values() if tid in m["ids"]]
+    sessions = [e for m in mixes for e in m["diary"]]
+    out = {**best_setup(sessions), "taste": {}, "shares": None}
+    if mix and (taste := tasted(sessions)) and (chosen := _pick(store, mix["ids"])):
+        shares = mix["shares"] or default_shares(chosen)
+        out |= {"taste": taste, "shares": other_shares(chosen, shares, taste), "now": list(shares)}
+    connection.send_result(msg["id"], out)
 
 
 @websocket_api.websocket_command(

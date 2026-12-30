@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from typing import Any
 
 import voluptuous as vol
@@ -137,6 +138,10 @@ def _note_booking(
         vol.Optional("diary", default=False): bool,
         vol.Optional("key"): str,
         vol.Optional("for_box", default=False): bool,
+        vol.Optional("ready"): {
+            vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+            vol.Required("grams"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=500)),
+        },
     }
 )
 @websocket_api.require_admin
@@ -146,7 +151,7 @@ async def ws_take_grams(hass: HomeAssistant, connection: websocket_api.ActiveCon
 
     The tobaccos are taken one after the other, so the answer says for every one what really happened. With
     ``strict`` (7.16) it is all or nothing: if one is short, what was booked before is taken back. ``for_box``: the mix is
-    in a container and counts as a session when it is smoked.
+    in a container and counts as a session when it is smoked. ``ready``: the same without a container.
     """
     async with _store(hass).busy:  # one booking after the other, also from two open dashboards
         await _take_grams(hass, connection, msg)
@@ -156,7 +161,11 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     store = _store(hass)
     await async_refresh(hass, store)
     ids = [i["tobacco_id"] for i in msg["items"]]
-    if _pick(store, ids) is None or len(set(ids)) != len(ids):
+    if (
+        _pick(store, ids) is None
+        or len(set(ids)) != len(ids)
+        or len(msg.get("ready", {}).get("shares", ids)) != len(ids)
+    ):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "unknown tobacco")
         return
     if not store.can("grams"):
@@ -204,7 +213,8 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
                 result.update(taken=0, short=0)
         booked = left[::-1]
     store.log_event("taken", [b["id"] for b in booked if b["grams"] > 0])
-    boxed = msg["for_box"]
+    ready = msg.get("ready")
+    boxed = msg["for_box"] or ready is not None
     booking = store.add_booking(key, booked, fresh=not boxed and (saved is None or saved_as_suggestion), boxed=boxed)
     noted = (
         not boxed
@@ -213,10 +223,16 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     )
     if not noted and not boxed and any(b["grams"] > 0 for b in booked):
         store.count_booking(key)
+    item = None
+    if ready is not None and any(b["grams"] > 0 for b in booked):
+        mix = (ids, ready["shares"], ready["grams"], key, booking["id"] if booking else "", booking is None)
+        with suppress(ValueError):  # the list is full; the grams are taken all the same
+            item = store.add_ready(*mix)
     await async_refresh(hass, store, force=True)
     connection.send_result(
         msg["id"],
         {
+            "ready": item["id"] if item else None,
             "results": results,
             "nothing_booked": rolled_back and not booked,
             "booking": booking["id"] if booking else None,
@@ -243,6 +259,7 @@ async def _undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         return
     results: list[dict[str, Any]] = []
     done: list[dict[str, Any]] = []
+    waiting = store.ready_of(booking["id"])  # before: Larder tells about it while it happens
     for item in reversed(booking["items"]):
         try:
             await async_undo(hass, store, item["undo_id"], connection.context(msg))
@@ -251,6 +268,8 @@ async def _undo_take(hass: HomeAssistant, connection: websocket_api.ActiveConnec
             continue
         results.append({"id": item["id"], "grams": item["grams"]})
         done.append(item)
+    if len(done) == len(booking["items"]):  # made and taken back: it does not wait to be smoked
+        store.drop_ready(waiting)
     store.drop_undone({i["undo_id"] for i in done})
     store.log_event("undone", [i["id"] for i in done])
     await async_refresh(hass, store, force=True)

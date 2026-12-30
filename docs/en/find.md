@@ -13,7 +13,9 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | share a mix, discard it or never see it again | in the mixer "More for this mix" |
 | start all over | in the mixer "Clear" next to the amount |
 | use up an almost empty tobacco | in the mixer "Wishes and options", there "Use up the whole rest" |
-| deduct what you smoked and write the diary | in the mixer "Smoked" |
+| deduct a finished mix and smoke it later | in the mixer "Mixed" |
+| deduct and write the diary at once | in the mixer "More for this mix", then "Smoked" |
+| know which set-up was best | "My mixes", tap the mix, then "What worked best?" |
 | look up how a mix was | "My mixes", tap the mix there |
 | see what you smoked on a certain day | "More → Diary by date" |
 | keep pods or tobacco that is mixed already | "More → Containers" |

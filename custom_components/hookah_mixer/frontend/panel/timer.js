@@ -75,8 +75,43 @@ export const TimerPart = (Base) => class extends Base {
   }
 
   _tmStart() {
-    const s = this._s, mix = s.tmMix !== false && s.selected.length >= 2;
-    this._tmDo("timer_start", { plan: s.tmd, ...(mix ? { ids: s.selected, key: this._curKey() || "", ...(s.shares?.length === s.selected.length ? { shares: s.shares } : {}) } : {}) }, () => { s.tmEdit = false; window.scrollTo(0, 0); });
+    const s = this._s;
+    this._tmDo("timer_start", { plan: s.tmd, ...this._tmPayload(s.tmMix), ...(s.tmAgain ? { setup: s.tmAgain } : {}) }, () => { s.tmEdit = false; s.tmMix = ""; s.tmAgain = null; window.scrollTo(0, 0); });
+  }
+
+  // ---- the mix of a session is only what you chose: "" is none, box:<id> one that is ready, now the mixer, key:<key> a saved one ----
+  _timerOpen(ref) {
+    const s = this._s;
+    Object.assign(s, { tab: "timer", tmMix: this._tmRef(ref), tmAgain: null, tmMsg: "", tmNoted: "", tmEnd: false, editing: null });
+    this._render();
+    window.scrollTo(0, 0);
+    this._timerChoices();
+    return this._timerLoad();
+  }
+  _tmRef(ref) {
+    if (ref !== "now") return ref;
+    const ready = !this._s.vd && this._readyOf(this._curKey());
+    return ready ? `box:${ready.id}` : "now";
+  }
+  _tmPayload(ref) {
+    const s = this._s, [kind, id] = [(ref || "").split(":")[0], (ref || "").slice(4)];
+    if (kind === "box") return this._box(id)?.content ? { box: id } : {};
+    if (kind === "now" && s.selected.length >= 2) return { ids: s.selected, key: s.vd ? "" : this._curKey(), ...(s.shares?.length === s.selected.length ? { shares: s.shares } : {}) };
+    const m = kind === "key" && (s.data.mixes || []).find((x) => x.key === id);
+    return m ? { ids: m.ids, key: m.key, ...(m.shares?.length === m.ids.length ? { shares: m.shares } : {}) } : {};
+  }
+  // what a session has: the choice that stands for it
+  _tmRefOf(mix) {
+    if (!mix) return "";
+    if (mix.box && this._box(mix.box)?.content) return `box:${mix.box}`;
+    return (this._s.data.mixes || []).some((m) => m.key === mix.key) ? `key:${mix.key}` : "its";
+  }
+  _tmMixPick(ref, f, mix = null) {
+    const s = this._s, t = this._t, opt = (v, label) => `<option value="${esc(v)}" ${v === ref ? "selected" : ""}>${esc(label)}</option>`, group = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.join("")}</optgroup>` : "");
+    const ready = this._ready().map((r) => opt(`box:${r.id}`, `${this._boxMix(r.content)} (${this._madeWhen(r.content)})`)), boxes = (s.data.boxes || []).filter((b) => b.content).map((b) => opt(`box:${b.id}`, `${b.name}: ${this._boxMix(b.content)}`));
+    const now = s.selected.length >= 2 ? [opt("now", this._tmMixName({ ids: s.selected }))] : [], when = (m) => m.diary?.at(-1)?.ts || m.ts || "";
+    const saved = (s.data.mixes || []).filter((m) => !m.suggested || ref === `key:${m.key}`).sort((a, b) => (when(a) < when(b) ? 1 : -1)).map((m) => opt(`key:${m.key}`, this._tmKeyName(m.key)));
+    return `<label class="tmwhat"><span>${esc(t.tmMix)}</span><select class="full" data-a="tmf" data-f="${f}" id="tmmix"><option value="">${esc(t.tmNoMix)}</option>${ref === "its" ? opt("its", this._tmMixName(mix)) : ""}${group(t.rdBtn, ready)}${group(t.tmInBoxes, boxes)}${group(t.tmInMixer, now)}${group(t.tmLately, saved)}</select></label>`;
   }
 
   _tmSave(asNew) {
@@ -114,6 +149,7 @@ export const TimerPart = (Base) => class extends Base {
       this._tmDo("timer_plan_save", { plan }, (r) => { this._tmPick(r.plans.find((p) => p.id === plan.id)); s.tmMsg = this._t.tmSaved; });
       return;
     }
+    else if (a === "tmStar") { const n = Number(el.dataset.n); (s.tmn ||= {}).stars = s.tmn?.stars === n ? 0 : n; }
     else if (a === "tmNote") { this._tmNote(el.dataset.v === "yes"); return; }
     else if (a === "tmTest") { this._tmTest(el.dataset.id); return; }
     this._render();
@@ -133,9 +169,9 @@ export const TimerPart = (Base) => class extends Base {
     else if (f === "default") { this._tmDo("timer_settings", { default: el.checked ? d.id : "" }); return; }
     else if (f === "coals" || f === "layout") d[f] = el.value.trim();
     else if (f === "result") { (s.tmn ||= {}).result = el.value; return; }
-    else if (f === "noteMix") (s.tmn ||= {}).key = el.value;
+    else if (f === "runMix" || f === "noteMix") { const x = f === "runMix" ? this._session() : this._tmOpenEnd(); if (x) this._tmDo("timer_mix", { session_id: x.id, ...this._tmPayload(el.value) }); return; }
     else if (f === "helper" || f === "until") { this._tmHelper(el.dataset.kind, f, el.value); return; }
-    else if (f === "mix") s.tmMix = el.checked;
+    else if (f === "mix") { s.tmMix = el.value; s.tmAgain = null; }
     else if (f === "speaker") { this._tmTargets(s.tm.targets.map((x) => (x.id === el.dataset.id ? { ...x, speaker: el.checked } : x))); return; }
     else if (f === "add" || f === "voice") {
       if (f === "voice") s.tmVoice = el.value;
@@ -183,7 +219,7 @@ export const TimerPart = (Base) => class extends Base {
     const facts = [x.temp ? `<span class="tmtemp"><ha-icon icon="mdi:thermometer"></ha-icon>${esc(t.tmTemp.replace("{t}", x.temp))}</span>` : "", `<span>${esc(t.tmTotal)} ${val("total")}</span>`].filter(Boolean).join("");
     const end = s.tmEnd ? `<div class="why" id="tmend"><p style="margin:4px 0">${esc(t.tmEndAsk)}</p><div class="row">${btn("end", "mdi:stop", t.tmEndYes, "danger")}<button class="btn sec" data-a="tmEndAsk">${esc(t.tmEndNo)}</button></div></div>`
       : `<button class="btn danger" data-a="tmEndAsk"><ha-icon icon="mdi:stop"></ha-icon>${esc(t.tmEnd)}</button>`;
-    return `<div class="card tmrun">${x.mix ? `<p class="muted" style="margin:0">${esc(this._tmMixName(x.mix))}</p>` : ""}${head}<div class="tmfacts">${facts}</div><div class="row tmbtns">${buttons}</div>${this._tmSteps(x.plan, x)}<div class="row" style="margin-top:12px">${end}</div></div>`;
+    return `<div class="card tmrun">${x.mix ? `<p class="muted" style="margin:0">${esc(this._tmMixName(x.mix))}</p>` : ""}${head}<div class="tmfacts">${facts}</div><div class="row tmbtns">${buttons}</div>${this._tmSteps(x.plan, x)}<div class="row" style="margin-top:12px">${end}</div>${this._tmMixPick(this._tmRefOf(x.mix), "runMix", x.mix)}${this._tmCool(x.mix?.ids)}</div>`;
   }
 
   // the plan as a list; while a session runs the steps that are done have a tick
@@ -207,7 +243,9 @@ export const TimerPart = (Base) => class extends Base {
   _tmIdle() {
     const s = this._s, t = this._t, d = s.tmd, last = s.tm.last;
     const chips = s.tm.plans.map((p) => `<button class="chip pick ${p.id === d.id ? "on" : ""}" aria-pressed="${p.id === d.id}" data-a="tmPick" data-id="${esc(p.id)}">${esc(this._planName(p))}</button>`).join("");
-    const mix = s.selected.length >= 2 ? `<label class="now"><input type="checkbox" data-a="tmf" data-f="mix" id="tmmix" ${s.tmMix === false ? "" : "checked"}> <span>${esc(t.tmFor)} ${esc(this._tmMixName({ ids: s.selected }))}</span></label>` : "";
+    const chosen = this._tmPayload(s.tmMix), ids = chosen.box ? this._box(chosen.box).content.ids : chosen.ids;
+    if (!ids) s.tmMix = ""; // smoked meanwhile
+    const mix = `${this._tmMixPick(s.tmMix, "mix")}${this._tmCool(ids)}${s.tmAgain ? `<div class="why" id="tmagain">${esc(t.lnAgainNote.replace("{x}", this._diaryLines({ setup: s.tmAgain }).join(", ") || "–"))}</div>` : ""}`;
     const changed = this._tmChanged();
     return `<div class="card"><h2>${esc(t.tmChoose)}</h2><div class="chips" style="gap:8px">${chips}</div>
       ${s.tmEdit ? this._tmEditor() : `${this._tmSteps(d)}${this._tmBetter(d)}${changed ? `<div class="warn">${esc(t.tmToday)}</div>` : ""}${mix}
@@ -268,6 +306,7 @@ export const TimerPart = (Base) => class extends Base {
   // device and bowl as in the latest entry; the name of the bowl profile when the plan has one
   _tmSetup(x) {
     const d = this._diaryDraft(), head = (this._s.data.heads || []).find((h) => h.id === x.plan.head_id);
+    if (x.setup) return { ...x.setup, device: x.diary.device || x.setup.device };
     return { device: x.diary.device || (d.device === "ehmd" ? "" : d.device), head: d.head, head_desc: head ? head.name : d.head_desc };
   }
   _tmOffer() {
@@ -275,11 +314,11 @@ export const TimerPart = (Base) => class extends Base {
     if (s.tmNoted) return `<div class="card" id="tmoffer"><div class="okmsg" role="status">${esc(t.tmNoted.replace("{x}", this._tmKeyName(s.tmNoted)))}</div><div class="row"><button class="btn sec" data-a="openMix" data-k="${esc(s.tmNoted)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.tmNoteOpen)}</button></div></div>`;
     if (!x) return "";
     const mixes = (s.data.mixes || []).filter((m) => !m.suggested), lines = this._diaryLines({ setup: this._tmSetup(x), ...x.diary });
-    const mix = x.mix ? `<p><b>${esc(this._tmMixName(x.mix))}</b></p>`
-      : mixes.length ? `<label class="setrow"><span>${esc(t.tmNoteMix)}</span><select data-a="tmf" data-f="noteMix" id="tmnotemix"><option value="">${esc(t.tmNoteChoose)}</option>${mixes.map((m) => `<option value="${esc(m.key)}" ${m.key === n.key ? "selected" : ""}>${esc(this._tmKeyName(m.key))}</option>`).join("")}</select></label>` : `<p class="muted">${esc(t.tmNoteNoMix)}</p>`;
-    return `<div class="card" id="tmoffer"><h2>${esc(t.tmNoteTitle)}</h2>${mix}<div class="why">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>
+    const mix = x.mix || mixes.length || this._held().some((b) => b.content) ? `${x.mix ? "" : `<p>${esc(t.tmNoteMix)}</p>`}${this._tmMixPick(this._tmRefOf(x.mix), "noteMix", x.mix)}` : `<p class="muted">${esc(t.tmNoteNoMix)}</p>`;
+    const stars = `<div class="row"><span class="muted">${esc(t.lnStars)}</span><span class="stars" role="group" aria-label="${esc(t.lnStars)}">${[1, 2, 3, 4, 5].map((i) => `<button class="star ${i <= (n.stars || 0) ? "on" : ""}" data-a="tmStar" data-n="${i}" aria-label="${i}" aria-pressed="${i === n.stars}"><ha-icon icon="${i <= (n.stars || 0) ? "mdi:star" : "mdi:star-outline"}"></ha-icon></button>`).join("")}</span></div>`;
+    return `<div class="card" id="tmoffer"><h2>${esc(t.tmNoteTitle)}</h2>${mix}<div class="why">${lines.map((l) => `<div>${esc(l)}</div>`).join("")}</div>${stars}
       <input type="text" class="full" style="margin-top:10px" maxlength="200" data-a="tmf" data-f="result" id="tmresult" placeholder="${esc(t.tmNoteResult)}" aria-label="${esc(t.dResult)}" value="${esc(n.result || "")}">
-      <div class="row" style="margin-top:12px"><button class="btn" data-a="tmNote" data-v="yes" ${x.mix || n.key ? "" : "disabled"}><ha-icon icon="mdi:notebook-plus-outline"></ha-icon>${esc(t.tmNoteYes)}</button><button class="btn sec" data-a="tmNote" data-v="no">${esc(t.tmNoteNo)}</button></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn" data-a="tmNote" data-v="yes" ${x.mix ? "" : "disabled"}><ha-icon icon="mdi:notebook-plus-outline"></ha-icon>${esc(t.tmNoteYes)}</button><button class="btn sec" data-a="tmNote" data-v="no">${esc(t.tmNoteNo)}</button></div></div>`;
   }
   _tmKeyName(key) { const m = (this._s.data.mixes || []).find((x) => x.key === key); return m ? this._mixName(m) || m.ids.map((id) => this._label(id)).join(" + ") : ""; }
 
@@ -289,10 +328,10 @@ export const TimerPart = (Base) => class extends Base {
     const { head, head_desc, device } = this._tmSetup(x), result = (this.shadowRoot.getElementById("tmresult")?.value || "").trim();
     s.tmMsg = "";
     try {
-      const r = await this._ws("timer_diary", yes ? { session_id: x.id, key: x.mix ? "" : n.key || "", head, head_desc, device, result } : { session_id: x.id, save: false });
+      const r = await this._ws("timer_diary", yes ? { session_id: x.id, stars: n.stars || 0, head, head_desc, device, result } : { session_id: x.id, save: false });
       this._tmTake(r);
       s.tmn = null; s.tmNoted = r.key;
-      if (yes) await this._reloadMixes();
+      if (yes) await this._load();
     } catch (err) { s.tmMsg = `${this._t.saveErr} ${err?.message || ""}`.trim(); }
     this._render();
   }

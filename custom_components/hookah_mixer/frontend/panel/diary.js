@@ -18,7 +18,7 @@ export const DiaryPart = (Base) => class extends Base {
     let last = null;
     for (const m of this._s.data.mixes || []) for (const e of m.diary || []) if (!last || e.ts > last.ts) last = e;
     const su = last?.setup || {};
-    return { device: su.device || "", head: su.head || "", head_desc: su.head_desc || "", st: {}, sm: {}, result: "", day: this._today() };
+    return { device: su.device || "", head: su.head || "", head_desc: su.head_desc || "", st: {}, sm: {}, result: "", stars: 0, taste: {}, day: this._today() };
   }
   _today() { return new Date().toLocaleDateString("sv-SE"); }
 
@@ -26,7 +26,7 @@ export const DiaryPart = (Base) => class extends Base {
   _diaryEdit(key, ts) {
     const s = this._s, m = (s.data.mixes || []).find((x) => x.key === key), e = m?.diary?.find((x) => x.ts === ts);
     if (!e) return;
-    s.dd[key] = { ...e.setup, st: JSON.parse(JSON.stringify(e.start || {})), sm: JSON.parse(JSON.stringify(e.smoke || {})), result: e.result || "", day: new Date(ts).toLocaleDateString("sv-SE"), edit: ts };
+    s.dd[key] = { ...e.setup, st: JSON.parse(JSON.stringify(e.start || {})), sm: JSON.parse(JSON.stringify(e.smoke || {})), result: e.result || "", stars: e.stars || 0, taste: { ...e.taste }, day: new Date(ts).toLocaleDateString("sv-SE"), edit: ts };
     s.dDone = ""; s.dMore[key] = true;
     this._render();
     this.shadowRoot.getElementById("dform")?.scrollIntoView({ block: "start" });
@@ -60,14 +60,15 @@ export const DiaryPart = (Base) => class extends Base {
   // the last entry says no more than "smoked" or "deducted": what is entered now goes into it (the backend decides the same way)
   _fillsBooked(m) {
     const e = (m.diary || [])[(m.diary || []).length - 1], su = e?.setup || {};
-    return !!e && !e.result && !su.device && !su.head && !su.head_desc && !this._phaseText(e.start || {}) && !this._phaseText(e.smoke || {}) && this._hoursAgo(e.ts) < 24;
+    return !!e && !e.result && !e.stars && !Object.keys(e.taste || {}).length && !su.device && !su.head && !su.head_desc && !this._phaseText(e.start || {}) && !this._phaseText(e.smoke || {}) && this._hoursAgo(e.ts) < 24;
   }
 
   // what was written down about a session, one line per part
   _diaryLines(e) {
     const t = this._t, su = e.setup || {}, start = this._phaseText(e.start || {}), smoke = this._phaseText(e.smoke || {});
     const setup = [su.device ? t["dev_" + su.device] : "", su.head ? t["head_" + su.head] : "", su.head_desc].filter(Boolean).join(" · ");
-    return [setup, start ? `${t.dStart}: ${start}` : "", smoke ? `${t.dSmoke}: ${smoke}` : "", e.result].filter(Boolean);
+    const taste = Object.entries(e.taste || {}).map(([n, how]) => `${this._noteName(n)}: ${t[`ln_${how}`]}`).join(", ");
+    return [e.stars ? this._sessionStars(e.stars) : "", setup, start ? `${t.dStart}: ${start}` : "", smoke ? `${t.dSmoke}: ${smoke}` : "", taste, e.result].filter(Boolean);
   }
 
   // result and minutes; everything else opens with "More details"
@@ -79,7 +80,7 @@ export const DiaryPart = (Base) => class extends Base {
     const setup = this._diaryLines({ setup: d, start: this._phasePayload(d.st) }), now = [d.day && d.day !== this._today() ? new Date(`${d.day}T12:00`).toLocaleDateString(this._lang) : "", ...setup].filter(Boolean).join(", ");
     return `${d.edit ? `<p class="muted" style="margin:0 0 6px"><b>${esc(t.dEditing)}</b></p>` : ""}${!d.edit && this._fillsBooked(m) ? `<p class="muted" style="margin:0 0 6px">${esc(t.dFill)}</p>` : ""}
       <div class="row dshort"><label class="muted dres">${esc(t.dResult)} <input type="text" maxlength="200" placeholder="${esc(t.tmNoteResult)}" data-a="dfield" data-k="${k}" data-f="result" value="${esc(d.result || "")}"></label>
-        ${steps ? "" : `<label class="muted">${esc(t.dMinF)} <input type="number" min="0" max="600" inputmode="numeric" data-a="dfield" data-k="${k}" data-f="${minutes}" value="${esc(this._getPath(d, minutes) ?? "")}"></label>`}</div>
+        ${steps ? "" : `<label class="muted">${esc(t.dMinF)} <input type="number" min="0" max="600" inputmode="numeric" data-a="dfield" data-k="${k}" data-f="${minutes}" value="${esc(this._getPath(d, minutes) ?? "")}"></label>`}</div>${this._starsForm(m, d)}${this._tasteForm(m, d)}
       <button class="fold" data-a="dMore" data-k="${k}" aria-expanded="${more}"><span><b>${esc(t.dMore)}</b>${more || !now ? "" : `<small>${esc(now)}</small>`}</span><ha-icon icon="${more ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
       ${more ? `<div class="dmore"><div class="row"><label class="muted">${esc(t.dDay)} <input type="date" max="${this._today()}" data-a="dfield" data-k="${k}" data-f="day" value="${esc(d.day || this._today())}"></label></div>
         <b>${esc(t.dSetup)}</b><div class="row"><span class="muted">${esc(t.dDevice)}</span>${chips("device", ["hmd", "chimney", "foil", "ehmd"], "dev_")}</div>
@@ -123,7 +124,7 @@ export const DiaryPart = (Base) => class extends Base {
     const s = this._s, d = s.dd[key] || this._diaryDraft(), ehmd = d.device === "ehmd";
     if (ehmd && d.sm.minutes && !(d.sm.steps || []).length) d.sm = { steps: [{ minutes: d.sm.minutes }] }; // typed before the device was chosen
     const clean = (ph) => { const p = this._phasePayload(ph || {}); if (ehmd) { delete p.coals; delete p.layout; delete p.minutes; } else delete p.steps; return p; };
-    const p = { key, setup: { device: d.device || "", head: d.head || "", head_desc: (d.head_desc || "").trim() }, start: clean(d.st), smoke: clean(d.sm), result: (d.result || "").trim() };
+    const p = { key, setup: { device: d.device || "", head: d.head || "", head_desc: (d.head_desc || "").trim() }, start: clean(d.st), smoke: clean(d.sm), result: (d.result || "").trim(), stars: d.stars || 0, taste: d.taste || {} };
     if (d.day && (d.edit || d.day !== this._today())) p.day = d.day;
     if (d.day > this._today()) { s.dBad = key; this._render(); return; }
     s.dBad = "";
@@ -139,7 +140,7 @@ export const DiaryPart = (Base) => class extends Base {
       if (s.tab === "days") { s.calDay = p.day || this._today(); s.calMonth = s.calDay.slice(0, 7); }
       s.dDone = key; s.dMore[key] = false;
       if (s.smoked === key) s.smoked = "";
-      s.dd[key] = { ...d, st: {}, sm: {}, result: "", day: this._today(), edit: undefined }; // the setup stays for the next entry
+      s.dd[key] = { ...d, st: {}, sm: {}, result: "", stars: 0, taste: {}, day: this._today(), edit: undefined }; // the setup stays for the next entry
       await this._reloadMixes();
     } catch (err) { if (err?.code !== "invalid_format") this._failed(err); } // an empty entry: nothing to add
   }

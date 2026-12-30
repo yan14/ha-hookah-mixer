@@ -181,8 +181,8 @@ export const MixerPart = (Base) => class extends Base {
     const keep = s.vd ? "" : saved && !this._changed(m) ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.mxKept)}</span>`
       : `<button class="btn sec" data-a="keepMix"><ha-icon icon="mdi:content-save-outline"></ha-icon><span>${esc(saved ? t.mxKeepNew : t.mxKeep)}</span></button>`;
     return `<div class="mainsteps"><button class="btn" data-a="match" ${shelfCount ? "" : "disabled"}><ha-icon icon="mdi:shuffle-variant"></ha-icon><span>${esc(t.again)}</span></button>
-      <button class="btn sec" data-a="smoke" title="${esc(can ? t.smHint : t.smHintOwn)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:check-circle-outline"></ha-icon><span>${esc(t.smBtn)}</span></button>${keep}</div>
-      ${shelfCount && !s.vd && ((saved && !this._changed(m)) || (s.took?.booked && s.took.key === this._curKey())) ? `<button class="btn sec nextmix" data-a="nextMix" title="${esc(t.nxHint)}"><ha-icon icon="mdi:skip-next-outline"></ha-icon>${esc(t.nxBtn)}</button>` : ""}`;
+      <button class="btn sec" data-a="rdMix" title="${esc(can ? t.rdHint : t.rdHintOwn)}" ${s.taking ? "disabled" : ""}><ha-icon icon="mdi:bowl-mix-outline"></ha-icon><span>${esc(t.rdBtn)}</span></button>${keep}</div>
+      ${shelfCount && !s.vd && ((saved && !this._changed(m)) || (s.took?.booked && s.took.key === this._curKey())) ? `<button class="btn sec nextmix" data-a="nextMix" title="${esc(t.nxHint)}"><ha-icon icon="mdi:skip-next-outline"></ha-icon>${esc(t.nxBtn)}</button>` : ""}${this._readyLine()}`;
   }
   _mixMenu(ids, key) {
     const s = this._s, t = this._t, m = this._mixEntry(ids), can = this._can("grams") && !!this._takeItems().length, open = !!s.mixMenu, off = s.taking ? "disabled" : "";
@@ -190,7 +190,7 @@ export const MixerPart = (Base) => class extends Base {
     const strict = can && this._can("strict") && this._can("undo");
     return `<button class="fold" data-a="mixMenu" aria-expanded="${open}"><span><b>${esc(t.mmTitle)}</b>${open ? "" : `<small>${esc(strict && s.strict ? t.tkStrict : t.mmWhat)}</small>`}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${open ? `<div class="mixmenu" id="mixmenu">
       ${item("matchNew", "mdi:refresh", t.allNew, `title="${esc(t.allNewHint)}"`)}${item("resetShares", "mdi:restore", t.resetShares)}
-      ${item("moreItem", "mdi:timer-outline", t.moreTimer, 'data-v="timer"')}${item("bxMix", "mdi:archive-arrow-down-outline", t.bxMixBtn, `title="${esc(t.bxMixHint)}" ${off}`)}
+      ${item("smoke", "mdi:check-circle-outline", t.smBtn, `title="${esc(this._readyOf(key) ? t.rdSmokeHint : can ? t.smHint : t.smHintOwn)}" ${off}`)}${item("moreItem", "mdi:timer-outline", t.moreTimer, 'data-v="timer" data-for="now"')}${item("bxMix", "mdi:archive-arrow-down-outline", t.bxMixBtn, `title="${esc(t.bxMixHint)}" ${off}`)}
       ${can ? item("takeGrams", "mdi:scale", t.tkBtn, `title="${esc(t.tkHint)}" ${off}`) : ""}${item("shareMix", "mdi:share-variant-outline", t.shShare, `data-k="${esc(key)}"`)}
       ${m ? item("varTry", "mdi:source-branch", t.varTry, `data-k="${esc(key)}"`) : ""}${item("tplFromMix", "mdi:playlist-plus", t.tplFromMix)}
       ${item("blAsk", "mdi:cancel", t.bl_never)}<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>
@@ -410,7 +410,7 @@ export const MixerPart = (Base) => class extends Base {
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${selCard}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${this._readyCard(true)}${selCard}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
     return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._waysFold()}${fitsCard}</div></div>`;
   }
 

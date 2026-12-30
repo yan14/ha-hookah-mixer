@@ -75,6 +75,7 @@ class HookahStore(
         self.opinions: dict[str, dict[str, Any]] = {}  # per tobacco: taste, tolerate, heat, note
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
         self.boxes: list[dict[str, Any]] = []  # containers for finished pods, see ``boxes``
+        self.ready: list[dict[str, Any]] = []  # mixed, not smoked yet, and in no container
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
         self.tags_on = False  # the NFC tags of Home Assistant are listened to
@@ -174,6 +175,8 @@ class HookahStore(
             self.habit_data = data["habits"]
         if data["boxes"] is not None:  # new in 1.27
             self.boxes = data["boxes"]
+        if data["ready"] is not None:  # new in 1.32
+            self.ready = data["ready"]
         if data["own_stock"] is not None:  # new in 1.31
             self.own_stock = data["own_stock"]
         if data["larder_names"] is not None:  # new in 1.20.1
@@ -208,6 +211,7 @@ class HookahStore(
             "habits": self.habit_data,
             "blocked": self.blocked,
             "boxes": self.boxes,
+            "ready": self.ready,
             "own_stock": self.own_stock,
             "settings": {
                 "use_larder": self.use_larder,

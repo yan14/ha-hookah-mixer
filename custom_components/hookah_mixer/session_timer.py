@@ -145,14 +145,15 @@ class SessionTimer:
         async_dispatcher_send(self.hass, SIGNAL_TIMER)
 
     @callback
-    def start(self, plan: dict[str, Any], mix: dict[str, Any] | None) -> None:
+    def start(self, plan: dict[str, Any], mix: dict[str, Any] | None, setup: dict[str, Any] | None = None) -> None:
         """Start a session; ``ValueError`` when one is running."""
         self.tick()
         if self.store.session is not None:
             raise ValueError("A session is running")
         self.problems = {}
         self.store.timer["last"] = plan["id"]
-        self.store.set_session(new_session(uuid.uuid4().hex[:8], plan, mix, dt_util.utcnow().timestamp()))
+        session = new_session(uuid.uuid4().hex[:8], plan, mix, dt_util.utcnow().timestamp())
+        self.store.set_session({**session, "setup": setup} if setup else session)
         self._changed()
         self._fire("session_started")
         self._fire_next()

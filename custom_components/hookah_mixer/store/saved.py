@@ -9,7 +9,16 @@ import uuid
 
 from homeassistant.util import dt as dt_util
 
-from ..engine import BASES, clean_notes, clean_origin, clean_strength, clean_wishes, parse_template, template_json
+from ..engine import (
+    BASES,
+    TASTES,
+    clean_notes,
+    clean_origin,
+    clean_strength,
+    clean_wishes,
+    parse_template,
+    template_json,
+)
 from .common import (
     BOOKING_DAYS,
     DEFAULT_LOW_G,
@@ -33,6 +42,7 @@ from .common import (
     MAX_NAME,
     MAX_NOTE,
     MAX_STEPS,
+    MAX_TASTES,
     MAX_TEMPLATE_NAME,
     MAX_TEMPLATES,
     MAX_VARIANTS,
@@ -174,6 +184,7 @@ class SavedData:
             "habits": cls._clean_habits(data["habits"]) if "habits" in data else None,  # nor before 1.16
             "blocked": cls._clean_blocked(data["blocked"]) if "blocked" in data else None,
             "boxes": cls._clean_boxes(data["boxes"]) if "boxes" in data else None,  # nor before 1.27
+            "ready": cls._clean_boxes(data["ready"], names=False) if "ready" in data else None,  # nor before 1.32
             "own_stock": cls._clean_own_stock(data["own_stock"]) if "own_stock" in data else None,  # nor before 1.31
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
@@ -359,12 +370,20 @@ class SavedData:
         setup = entry["setup"]
         return not (
             entry["result"]
+            or entry["stars"]
+            or entry["taste"]
             or setup["device"]
             or setup["head"]
             or setup["head_desc"]
             or not cls._phase_empty(entry["start"])
             or not cls._phase_empty(entry["smoke"])
         )
+
+    @staticmethod
+    def _clean_taste(raw: Any) -> dict[str, str]:
+        """Which flavours came through (``yes``), or were too ``much`` or too ``little``."""
+        found = raw.items() if isinstance(raw, dict) else ()
+        return {str(n)[:40]: how for n, how in list(found)[:MAX_TASTES] if n and how in TASTES}
 
     @classmethod
     def _clean_diary(cls, raw: Any) -> list[dict[str, Any]]:
@@ -400,6 +419,9 @@ class SavedData:
                     "result": result[:MAX_DIARY_RESULT],
                     "booked": cls._clean_booked(e.get("booked")),
                     "box": " ".join(str(e.get("box") or "").split())[:MAX_BOX_NAME],  # smoked from this container
+                    "later": e.get("later") is True,  # mixed before, so a deduction was no session yet
+                    "stars": e["stars"] if type(e.get("stars")) is int and 1 <= e["stars"] <= 5 else 0,
+                    "taste": cls._clean_taste(e.get("taste")),
                 }
             )
         return out[-MAX_DIARY:]

@@ -42,6 +42,7 @@ from .larder import (
     stock_features,
     unmatched_tobacco,
 )
+from .learn import TASTES, best_setup, other_shares, tasted
 from .matchmaker import DEFAULT_MIN_SCORE, mix_and_match
 from .mix import build_mix
 from .model import Mix, MixScore, PairResult, Reason, Tobacco
@@ -92,6 +93,10 @@ from .wishes import (
 )
 
 __all__ = [
+    "TASTES",
+    "best_setup",
+    "other_shares",
+    "tasted",
     "SMOKED",
     "THROWN",
     "mix_of_note",

@@ -181,7 +181,7 @@ export const ShelfPart = (Base) => class extends Base {
     const s = this._s, t = this._t, on = s.cardMore === id, packs = !this._ownMode() && !!(s.data.packs || {})[id]?.length;
     const above = on ? (packs ? this._packsHtml(id) : "") + this._pricesHtml(id) : "";
     return `<button class="fold" data-a="cardMore" data-id="${esc(id)}" aria-expanded="${on}"><span><b>${esc(packs ? t.cardPacks : t.histTitle)}</b></span><ha-icon icon="${on ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
-      ${on ? `<div class="cardmore ${above ? "" : "solo"}">${above}${this._histHtml(id) || `<p class="muted">…</p>`}</div>` : ""}`;
+      ${on ? `<div class="cardmore ${above ? "" : "solo"}">${above}${this._histHtml(id) || `<p class="muted">…</p>`}${(s.data.mixes || []).some((m) => m.ids.includes(id) && m.diary?.length) ? this._learnHtml({ tobacco_id: id }) : ""}</div>` : ""}`;
   }
 
   // the mixer starts with this tobacco and mixes at once

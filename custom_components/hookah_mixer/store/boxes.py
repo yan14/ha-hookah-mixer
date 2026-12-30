@@ -10,10 +10,11 @@ import uuid
 
 from homeassistant.util import dt as dt_util
 
-from .common import MAX_BOX_NAME, MAX_BOX_PLACE, MAX_BOXES, MAX_DIARY, MAX_NAME, _number, entry_key, mix_key
+from .common import MAX_BOX_NAME, MAX_BOX_PLACE, MAX_BOXES, MAX_DIARY, MAX_NAME, MAX_READY, _number, entry_key, mix_key
 
 SCAN_SECONDS = 45
 UNDO_HOURS = 24  # so long emptying a container can be taken back
+REST_G = 0.5  # what is left of a ready mix below this is nothing
 _HOW = ("smoked", "emptied", "replaced")
 
 
@@ -41,13 +42,14 @@ class BoxStore:
         }
 
     @classmethod
-    def _clean_boxes(cls, raw: Any) -> list[dict[str, Any]]:
+    def _clean_boxes(cls, raw: Any, names: bool = True) -> list[dict[str, Any]]:
+        """Containers; without ``names`` the mixes that are ready and in none."""
         out: list[dict[str, Any]] = []
         for e in raw if isinstance(raw, list) else []:
             if not isinstance(e, dict):
                 continue
             bid, name = str(e.get("id") or ""), " ".join(str(e.get("name") or "").split())[:MAX_BOX_NAME]
-            if not re.fullmatch(r"[0-9a-z]{1,20}", bid) or not name or any(b["id"] == bid for b in out):
+            if not re.fullmatch(r"[0-9a-z]{1,20}", bid) or bool(name) != names or any(b["id"] == bid for b in out):
                 continue
             tag, last = str(e.get("tag") or "").strip()[:200], e.get("last")
             before = cls._clean_content(last.get("content")) if isinstance(last, dict) else None
@@ -63,16 +65,21 @@ class BoxStore:
                         "ts": str(last.get("ts") or ""),
                         "entry": str(last.get("entry") or ""),
                         "content": before,
+                        "ready": last.get("ready") is True,
                     }
                     if before and last.get("how") in _HOW
                     else None,
                 }
             )
-        return out[:MAX_BOXES]
+        return [b for b in out if names or b["content"] or b["last"]][: MAX_BOXES if names else 2 * MAX_READY]
+
+    def held(self) -> list[dict[str, Any]]:
+        """Everything a finished mix can be in: the containers, and the ready mixes, which are in none."""
+        return [*self.boxes, *self.ready]
 
     def box(self, box_id: str) -> dict[str, Any]:
-        """One container; ``LookupError`` when there is no such one."""
-        found = next((b for b in self.boxes if b["id"] == box_id), None)
+        """One container or one mix that is ready; ``LookupError`` when there is no such one."""
+        found = next((b for b in self.held() if b["id"] == box_id), None)
         if found is None:
             raise LookupError("Unknown container")
         return found
@@ -126,6 +133,77 @@ class BoxStore:
         old = box["content"]
         if old is not None and not replace:
             raise ValueError("full")
+        content = self._mixed(ids, shares, grams, key)
+        now = content["ts"]
+        box["last"] = {"how": "replaced", "ts": now, "entry": "", "content": old, "ready": False} if old else None
+        box["content"] = content
+        self._claim(content, booking, deducted)
+        self._save(shelf=False)
+        return box
+
+    def add_ready(
+        self,
+        ids: list[str],
+        shares: list[float],
+        grams: float,
+        key: str = "",
+        booking: str = "",
+        deducted: bool = False,
+    ) -> dict[str, Any]:
+        """A mix is made and will be smoked later. The same mix can be there several times."""
+        self._tidy_ready()
+        if sum(1 for r in self.ready if r["content"]) >= MAX_READY:
+            raise ValueError("too_many_ready")
+        content = self._mixed(ids, shares, grams, key)
+        item = {"id": f"r{uuid.uuid4().hex[:9]}", "name": "", "place": "", "tag": "", "content": content, "last": None}
+        self.ready.append(item)
+        self._claim(content, booking, deducted)
+        self._save(shelf=False)
+        return item
+
+    def _tidy_ready(self) -> None:
+        """Smoked or taken out, and too long ago to take that back."""
+        self.ready = [r for r in self.ready if r["content"] or self._undoable(r)]
+
+    def ready_of(self, booking_id: str) -> list[str]:
+        """The ready mixes this deduction was made for."""
+        return [r["id"] for r in self.ready if self._booked_id(r) == booking_id]
+
+    def drop_ready(self, ready_ids: list[str]) -> None:
+        """Mixing was taken back: these were never there."""
+        self.ready = [r for r in self.ready if r["id"] not in ready_ids]
+        self._save(shelf=False)
+
+    def ready_to_box(self, ready_id: str, box_id: str, grams: float, replace: bool = False) -> dict[str, Any]:
+        """A ready mix or a part of it goes into a container; what was deducted goes along."""
+        item, box = self.box(ready_id), self.box(box_id)
+        content, old = item["content"], box["content"]
+        if content is None or item not in self.ready or box not in self.boxes:
+            raise ValueError("empty")
+        if old is not None and not replace:
+            raise ValueError("full")
+        rest = round(content["grams"] - grams, 1)
+        part = {**content, "grams": round(min(grams, content["grams"]), 1)}
+        if rest > REST_G and content["booked"]:
+            booked = content["booked"]
+            gone = round(booked["grams"] * part["grams"] / content["grams"], 1)
+            cost = booked["cost"]
+            paid = round(cost * part["grams"] / content["grams"], 2) if cost is not None else None
+            part["booked"] = {**booked, "grams": gone, "cost": paid}
+            left = round(cost - paid, 2) if cost is not None and paid is not None else None
+            content["booked"] = {**booked, "grams": round(booked["grams"] - gone, 1), "cost": left}
+        now = dt_util.utcnow().isoformat()
+        box["last"] = {"how": "replaced", "ts": now, "entry": "", "content": old, "ready": True} if old else None
+        box["content"] = self._clean_content(part)
+        if rest > REST_G:
+            content["grams"] = rest
+        else:
+            self.ready.remove(item)
+        self._save(shelf=False)
+        return box
+
+    def _mixed(self, ids: list[str], shares: list[float], grams: float, key: str | None) -> dict[str, Any]:
+        """The content for a mix of now; the mix is saved for it."""
         saved = self.mixes.get(key or "") or self.mixes.get(mix_key(ids))
         if saved is not None and mix_key(saved["ids"]) != mix_key(ids):
             saved = None
@@ -136,11 +214,7 @@ class BoxStore:
             saved = self.save_mix(ids, shares=shares, total_g=total, key=known)
         now = dt_util.utcnow().isoformat()
         content = {"ids": ids, "shares": shares, "grams": grams, "key": entry_key(saved), "name": saved["name"]}
-        box["last"] = {"how": "replaced", "ts": now, "entry": "", "content": old} if old else None
-        box["content"] = self._clean_content({**content, "ts": now})
-        self._claim(box["content"], booking, deducted)
-        self._save(shelf=False)
-        return box
+        return self._clean_content({**content, "ts": now})
 
     def book_box(self, box_id: str, booking: str = "", deducted: bool = False) -> dict[str, Any]:
         """What is in there was deducted now."""
@@ -163,7 +237,7 @@ class BoxStore:
             return
         items = booking["items"]
         total = sum(i["grams"] for i in items)
-        used = sum(b["content"]["booked"]["grams"] for b in self.boxes if self._booked_id(b) == booking_id)
+        used = sum(b["content"]["booked"]["grams"] for b in self.held() if self._booked_id(b) == booking_id)
         grams = min(content["grams"], round(total - used, 1))
         if grams <= 0:
             return
@@ -188,25 +262,27 @@ class BoxStore:
     def _booked_id(box: dict[str, Any]) -> str:
         return ((box["content"] or {}).get("booked") or {}).get("id") or ""
 
-    def empty_box(self, box_id: str, smoked: bool) -> dict[str, Any]:
-        """Take out what is in there. ``smoked`` writes it into the diary, with the day of now; nothing is deducted."""
+    def empty_box(self, box_id: str, smoked: bool, when: float | None = None) -> dict[str, Any]:
+        """Take out what is in there. ``smoked`` writes it into the diary, with the time of now or ``when``; nothing is deducted."""
         box = self.box(box_id)
         content = box["content"]
         if content is None:
             raise ValueError("empty")
         now = dt_util.utcnow().isoformat()
         box["last"] = {"how": "smoked" if smoked else "emptied", "ts": now, "entry": "", "content": content}
+        box["last"]["ready"] = False
         box["content"] = None
         if smoked:
             mix = self.mixes.get(content["key"])
             if mix is None or mix_key(mix["ids"]) != mix_key(content["ids"]):
                 mix = self.save_mix(content["ids"], shares=content["shares"], total_g=content["grams"])
                 content["key"] = entry_key(mix)
-            new = self._clean_diary([{"ts": now, "booked": content["booked"], "box": box["name"]}])[0]
-            mix["diary"] = [*mix["diary"], new][-MAX_DIARY:]
+            entry = (dt_util.utc_from_timestamp(when) if when else dt_util.utcnow()).isoformat()
+            new = self._clean_diary([{"ts": entry, "booked": content["booked"], "box": box["name"], "later": True}])[0]
+            mix["diary"] = sorted([*mix["diary"], new], key=lambda e: e["ts"])[-MAX_DIARY:]
             mix["ts"] = now
             self._smoked(mix)
-            box["last"]["entry"] = now
+            box["last"]["entry"] = entry
         self._save(shelf=False)
         return box
 
@@ -216,6 +292,10 @@ class BoxStore:
         last = self._undoable(box)
         if last is None:
             raise ValueError("nothing")
+        if last["ready"] and box["content"]:  # what was put in came from the ready mixes and goes back there
+            self.ready.append(
+                {**box, "id": f"r{uuid.uuid4().hex[:9]}", "name": "", "place": "", "tag": "", "last": None}
+            )
         box["content"], box["last"] = last["content"], None
         if last["entry"]:
             self.delete_diary(last["content"]["key"], last["entry"])
@@ -257,6 +337,11 @@ class BoxStore:
         by_name = sorted(self.boxes, key=lambda b: [int(p) if p.isdigit() else p for p in self._parts(b["name"])])
         return [{**b, "last": self._undoable(b)} for b in by_name]
 
+    def ready_json(self) -> list[dict[str, Any]]:
+        """The mixes that wait to be smoked, the oldest first, and those that can still be brought back."""
+        items = [{**r, "last": self._undoable(r)} for r in self.ready]
+        return sorted((r for r in items if r["content"] or r["last"]), key=lambda r: (r["content"] or r["last"])["ts"])
+
     @staticmethod
     def _parts(name: str) -> list[str]:
         """Text and numbers in turn, so "Box 10" comes after "Box 9"."""
@@ -265,7 +350,7 @@ class BoxStore:
     def waiting_in_boxes(self) -> dict[str, int]:
         """Per mix the deductions that are still in a container: deducted, but not smoked."""
         found: dict[str, set[str]] = {}
-        for box in self.boxes:
+        for box in self.held():
             if box["content"] and (bid := self._booked_id(box)):
                 found.setdefault(box["content"]["key"], set()).add(bid)
         return {key: len(ids) for key, ids in found.items()}

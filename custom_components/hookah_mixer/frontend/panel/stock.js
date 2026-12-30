@@ -45,9 +45,10 @@ export const StockPart = (Base) => class extends Base {
   _takeNotes() {
     const s = this._s, t = this._t, L = s.data.larder.status === "ok";
     const key = this._curKey(), b = this._booking(key), m = this._mixEntry(s.selected), note = s.took && s.took.key === key ? s.took : null, off = s.taking ? "disabled" : "";
-    return `${L && !this._can("grams") ? `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>` : ""}
+    const n = s.bxNote, was = n?.box && this._isReady(n.box) ? this._box(n.box) : null; // smoked or taken out right here
+    return `${was && (was.content || was.last?.content)?.key === key ? `<div class="why">${this._boxNote(n)}</div>` : ""}${L && !this._can("grams") ? `<p class="muted" style="margin:8px 0 0">${esc(t.tkOld)}</p>` : ""}
       ${note ? `<div class="why" id="took">${note.booked ? `<div class="glad"><ha-icon icon="mdi:check-circle-outline"></ha-icon><strong>${esc(note.title)}</strong></div>` : `<b>${esc(note.title)}</b>`}${this._lines(note.lines)}
-        ${note.only ? `<button class="btn sec" style="margin-top:8px" data-a="smokeOnly"><ha-icon icon="mdi:notebook-plus-outline"></ha-icon>${esc(t.smOnly)}</button>` : ""}
+        ${note.only ? `<button class="btn sec" style="margin-top:8px" data-a="smokeOnly"><ha-icon icon="mdi:notebook-plus-outline"></ha-icon>${esc(t.smOnly)}</button>` : ""}${note.keep ? `<button class="btn sec" style="margin-top:8px" data-a="rdOnly"><ha-icon icon="mdi:check"></ha-icon>${esc(t.rdOnly)}</button>` : ""}${note.ready ? this._mixedNext(note.ready) : ""}
         ${note.entry ? `<button class="btn sec" style="margin-top:8px" data-a="smokeUndo"><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button>` : ""}
         ${s.smoked === key && m && this._fillsBooked(m) ? `<div class="how"><h3>${esc(t.smHow)}</h3>${this._diaryForm(m)}</div>` : s.dDone === key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}</div>` : ""}
       ${b ? `<div class="row" id="booked" style="margin:4px 0 0"><span class="muted">${esc(this._bookingText(t.tkBooked, b))}</span><button class="btn sec" data-a="undoTake" data-v="${esc(b.id)}" ${off}><ha-icon icon="mdi:undo"></ha-icon>${esc(t.tkUndo)}</button></div>` : ""}`;
@@ -56,6 +57,8 @@ export const StockPart = (Base) => class extends Base {
   async _smokeMix(only = false) {
     const s = this._s, t = this._t;
     if (s.taking) return;
+    const ready = only || s.vd ? null : this._readyOf(this._curKey()); // deducted already when it was mixed
+    if (ready) { await this._boxEmpty(ready.id, true); return; }
     if (!only && this._can("grams") && this._takeItems().length) { await this._takeGrams(true); return; }
     if (s.vd && !(await this._draftSave())) return;
     const key = this._curKey(), m = (s.data.mixes || []).find((x) => x.key === key), last = (m?.diary || []).at(-1);
@@ -81,7 +84,7 @@ export const StockPart = (Base) => class extends Base {
     await this._diaryDel(x.key, x.entry);
   }
 
-  async _takeGrams(diary = false) {
+  async _takeGrams(diary = false, ready = false) {
     const s = this._s, t = this._t, items = this._takeItems();
     let key = this._curKey();
     if (s.taking || !items.length) return;
@@ -93,7 +96,7 @@ export const StockPart = (Base) => class extends Base {
     if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
     s.taking = true; this._render();
     try {
-      const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(diary ? { diary: true } : {}) });
+      const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(diary ? { diary: true } : {}), ...(ready ? { ready: { shares: s.shares || s.mix.shares, grams: Number(this._amount()) || 20 } } : {}) });
       const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
       s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,
@@ -101,6 +104,8 @@ export const StockPart = (Base) => class extends Base {
       })) };
       if (r.diary) { s.took.lines.push({ bad: false, text: t.tkDiaryDone }); this._smokedNow(key); }
       else if (diary && !s.took.booked) s.took.only = true;
+      if (r.ready) { s.took.ready = r.ready; s.bxNote = null; s.took.title = t.rdDone; }
+      else if (ready) s.took.keep = !s.took.booked;
     } catch (err) { s.took = { key, title: t.usedUpErr, lines: [{ bad: true, text: err?.message || "" }] }; }
     s.taking = false;
     await this._load();

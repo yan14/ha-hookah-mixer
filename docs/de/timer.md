@@ -42,9 +42,13 @@ Unter „Wo soll ich mich melden?“ wählst du ein oder mehrere Ziele. Am Anfan
 
 „Testen“ schickt eine kurze Meldung. Ein Ziel, das fehlt oder nicht antwortet, hält den Timer nie auf, die Seite zeigt, was los ist. Für Lautsprecher gibt es eine Ruhezeit, das Handy bekommt die Meldung trotzdem. Die Meldungen sind in der Sprache von Home Assistant und nennen nie einen Mix oder Gäste.
 
+## Der Mix
+
+**Welcher Mix es ist, wählst du.** Aus „Mehr“ geöffnet startet der Timer ohne Mix. Von einem bestimmten Mix aus geöffnet ist dieser gewählt. Ändern oder weglassen kannst du ihn vor dem Start, während der Sitzung und danach; oben stehen die Mixe, die schon gemixt sind. Steht bei einem Tabak in deiner Notiz, dass er wenig Hitze braucht, sagt der Timer es.
+
 ## Nach der Sitzung
 
-Eine Sitzung ab zehn Minuten bietet Mixmaker für das Tagebuch ihres Mixes an: mit den echten Zeiten für Anrauchen und Rauchen, beim E-HMD mit den Grad, bei Kohle mit dem, was im Plan steht. „Eintragen“ speichert sie, „Nicht eintragen“ vergisst sie. Ohne deinen Tipp wird nichts gespeichert, und der Mix zählt nur einmal als geraucht, auch wenn du die Gramm abbuchst oder schon „Geraucht“ getippt hast: Dann ergänzt die Sitzung den vorhandenen Eintrag. Eine Sitzung ohne Mix fragt, welcher es war. Korrigieren kannst du den Eintrag im Tagebuch des Mixes.
+Eine Sitzung ab zehn Minuten bietet Mixmaker für das Tagebuch ihres Mixes an: mit den echten Zeiten für Anrauchen und Rauchen, beim E-HMD mit den Grad, bei Kohle mit dem, was im Plan steht. „Eintragen“ speichert sie, „Nicht eintragen“ vergisst sie. Ohne deinen Tipp wird nichts gespeichert, und der Mix zählt nur einmal als geraucht, auch wenn du die Gramm abbuchst oder schon „Geraucht“ getippt hast: Dann ergänzt die Sitzung den vorhandenen Eintrag. Eine Sitzung ohne Mix fragt, welcher es war. War er schon gemixt, verschwindet er damit aus der Liste, und nichts wird noch einmal abgebucht. Korrigieren kannst du den Eintrag im Tagebuch des Mixes.
 
 Hat ein Schritt in mindestens drei Sitzungen deutlich länger oder kürzer gedauert als geplant, schlägt der Plan die bessere Zeit vor. Dafür zählen mehr Minuten, Überspringen und spätere Erinnerungen.
 

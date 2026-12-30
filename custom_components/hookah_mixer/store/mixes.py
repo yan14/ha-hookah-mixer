@@ -8,7 +8,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from ..engine import SMOKED, sessions_of
+from ..engine import SMOKED, Booking, sessions_of
 from .common import (
     MAX_DIARY,
     MAX_DIARY_RESULT,
@@ -145,7 +145,7 @@ class MixStore:
                     note(tid, dt_util.parse_datetime(e["ts"]))
         # what was deducted for a container was not smoked then
         boxed = [w for b in self.bookings if b["boxed"] and (w := dt_util.parse_datetime(b["ts"]))]
-        boxed += [w for box in self.boxes if (w := self._booked_at(box))]
+        boxed += [w for box in self.held() if (w := self._booked_at(box))]
         for b in self.bookings:
             if not b["boxed"]:
                 for i in b["items"]:
@@ -167,6 +167,16 @@ class MixStore:
                 if tid not in out and tid not in used and kind in ("added", "stock_in") and not seen[tid] & GOES:
                     out[tid] = ""
         return out
+
+    def sessions(self) -> list[Booking]:
+        """What was deducted and smoked: without what is mixed and still waits."""
+        waiting = [(w, box["content"]) for box in self.held() if (w := self._booked_at(box))]
+        names = {id(c): c["name"] or self.names_of(c["ids"]) for _, c in waiting}
+        return [
+            b
+            for b in self.bookings_of()[0]
+            if not any(abs(b.when - w) < BOOKED_WITHIN and b.mix == names[id(c)] for w, c in waiting)
+        ]
 
     @staticmethod
     def _booked_at(box: dict[str, Any]) -> datetime | None:
@@ -198,6 +208,8 @@ class MixStore:
         result: str = "",
         booked: dict[str, Any] | None = None,
         day: date | None = None,
+        stars: int = 0,
+        taste: dict[str, str] | None = None,
         smoked: bool = False,
         since: float | None = None,
     ) -> dict[str, Any] | None:
@@ -217,7 +229,10 @@ class MixStore:
         past = day is not None and day != dt_util.now().date()
         when = self._diary_ts(entry, day) if past else now
         new = self._clean_diary(
-            [{"ts": when, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}]
+            [
+                {"ts": when, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}
+                | {"stars": stars, "taste": taste}
+            ]
         )[0]
         empty = self._entry_empty(new)
         if empty and new["booked"] is None and not smoked:
@@ -232,6 +247,8 @@ class MixStore:
                 "start": new["start"],
                 "smoke": new["smoke"],
                 "result": " · ".join(x for x in (last["result"], new["result"]) if x)[:MAX_DIARY_RESULT],
+                "stars": new["stars"] or last["stars"],
+                "taste": new["taste"] or last["taste"],
             }
             diary = diary[:-1]
         elif past:
@@ -242,7 +259,7 @@ class MixStore:
             new = {**last, "booked": new["booked"]}  # noted first, by the timer for example: the same session
             diary = diary[:-1]
         elif not empty and last and self._entry_empty(last) and last["ts"] > yesterday:
-            new = {**new, "ts": last["ts"], "booked": last["booked"], "box": last["box"]}
+            new = {**new, "ts": last["ts"], **{k: last[k] for k in ("booked", "box", "later")}}
             diary = diary[:-1]
         elif new["booked"] or not self._just_booked(key, diary):
             self._smoked(entry)
@@ -270,6 +287,8 @@ class MixStore:
         start: dict[str, Any] | None = None,
         smoke: dict[str, Any] | None = None,
         result: str = "",
+        stars: int = 0,
+        taste: dict[str, str] | None = None,
         day: date | None = None,
     ) -> dict[str, Any] | None:
         """Correct an entry; what was deducted stays. ``None`` if there is no such entry or nothing would be left."""
@@ -279,7 +298,7 @@ class MixStore:
             return None
         moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
         raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result}
-        raw |= {"booked": old["booked"], "box": old["box"]}
+        raw |= {"stars": stars, "taste": taste} | {k: old[k] for k in ("booked", "box", "later")}
         new = self._clean_diary([raw])[0]
         if self._entry_empty(new) and new["booked"] is None and not self._entry_empty(old):
             return None
@@ -323,7 +342,7 @@ class MixStore:
             return None
         gone = [e for e in entry.get("diary", []) if e["ts"] == ts]
         entry["diary"] = [e for e in entry.get("diary", []) if e["ts"] != ts]
-        self._smoked(entry, -sum(1 for e in gone if not e["booked"] or e["box"]))
+        self._smoked(entry, -sum(1 for e in gone if not e["booked"] or e["box"] or e["later"]))
         self._save(shelf=False)
         return entry
 

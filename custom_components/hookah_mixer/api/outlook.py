@@ -72,6 +72,7 @@ async def ws_year(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
             mixes=store.mixes,
             tobaccos=store.tobaccos(),
             bookings=bookings,
+            sessions=store.sessions(),
             tobacco_of=tobacco_of,
             packs=store.pack_data(),
             infos=store.infos(),

@@ -75,6 +75,20 @@ def main(root: str, target: str) -> None:
         do("fill_box", box["id"], ids[:2], [60, 40], 20, key=key)
         do("save_box", None, "Pod 2", "", "")
         do("set_box_notify", False)
+    # new in 1.32: mixed and not smoked yet, stars and flavours of a session
+    if hasattr(store, "add_ready"):
+        store.add_ready(ids[:2], [60, 40], 18, key)
+        store.add_ready(ids[1:3], [50, 50], 20)
+        store.empty_box(store.ready[1]["id"], True)
+        store.edit_diary(
+            key,
+            store.mixes[key]["diary"][0]["ts"],
+            setup=setup,
+            result="fein",
+            stars=4,
+            taste={"mint": "much"},
+            **phases,
+        )
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
         do("own_take", packs, 12, "Mix: Abend")
         do("move_own_pack", packs[1], "Tasche", 25)

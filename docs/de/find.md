@@ -13,7 +13,9 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | einen Mix teilen, verwerfen oder nie wieder sehen | im Mixer „Mehr zu diesem Mix“ |
 | ganz von vorn anfangen | im Mixer „Leeren“ neben der Menge |
 | einen fast leeren Tabak aufbrauchen | im Mixer „Wünsche und Optionen“, dort „Rest ganz aufbrauchen“ |
-| Gerauchtes abbuchen und ins Tagebuch schreiben | im Mixer „Geraucht“ |
+| einen fertigen Mix abbuchen und später rauchen | im Mixer „Gemixt“ |
+| sofort Gerauchtes abbuchen und ins Tagebuch schreiben | im Mixer „Mehr zu diesem Mix“, dort „Geraucht“ |
+| wissen, welches Setup am besten war | „Meine Mixe“, den Mix antippen, dann „Was hat am besten funktioniert?“ |
 | nachsehen, wie ein Mix war | „Meine Mixe“, dort den Mix antippen |
 | sehen, was du an einem Tag geraucht hast | „Mehr → Tagebuch nach Datum“ |
 | Pods oder fertigen Tabak aufbewahren | „Mehr → Behälter“ |

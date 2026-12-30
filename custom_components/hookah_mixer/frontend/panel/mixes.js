@@ -22,6 +22,7 @@ export const MixesPart = (Base) => class extends Base {
   async _reloadMixes() {
     try { await this._fetchMixes(); } catch { return; } // the list stays as it was
     this._render();
+    if (this._s.learn?.data) this._lnFetch(this._s.learn);
   }
 
   // ---- stand-ins for a tobacco of a saved mix that is missing ----
@@ -216,7 +217,7 @@ export const MixesPart = (Base) => class extends Base {
       ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}
       <div class="row">${this._stars(m.rating || 0, k)}<button class="heart ${m.favorite ? "on" : ""}" data-a="fav" ${k} title="${esc(t.mxFav)}" aria-label="${esc(t.mxFav)}" aria-pressed="${!!m.favorite}"><ha-icon icon="${m.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></button></div>
       <p class="muted">${[m.total_g ? `${esc(this._num(m.total_g))} ${esc(t.g)}` : "", this._usedText(m)].filter(Boolean).join(" · ")}</p>${this._bowlsHtml(m.ids, m.shares)}${this._mixRowCost(m)}
-      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._diaryHtml(m)}</div>`;
+      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._diaryHtml(m)}${this._learnHtml({ key: m.key })}</div>`;
   }
 
   _renderMixes() {

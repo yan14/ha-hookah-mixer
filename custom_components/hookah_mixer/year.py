@@ -74,6 +74,7 @@ def build_year(
     mixes: Mapping[str, dict[str, Any]],
     tobaccos: Sequence[Tobacco],
     bookings: Sequence[Booking],
+    sessions: Sequence[Booking] | None = None,
     tobacco_of: Mapping[tuple[str, str], str],
     packs: Mapping[str, Mapping[str, Any]],
     infos: Mapping[str, LarderInfo],
@@ -83,10 +84,16 @@ def build_year(
     usual_g: float,
     bowl_g: float,
 ) -> dict[str, Any]:
-    """One year; without ``year`` this one, or the last one as long as this one is still empty."""
+    """One year; without ``year`` this one, or the last one as long as this one is still empty.
+
+    ``sessions``: the bookings without what is mixed and still waits to be smoked.
+    """
     by_id = {t.id: t for t in tobaccos}
     labels = {t.id: f"{t.brand} {t.name}".strip() for t in tobaccos}
-    times = {k: [t.astimezone(zone) for t in ts] for k, ts in _times(mixes, bookings, labels).items()}
+    times = {
+        k: [t.astimezone(zone) for t in ts]
+        for k, ts in _times(mixes, bookings if sessions is None else sessions, labels).items()
+    }
     smoked = [b for b in bookings if b.outcome != "thrown"]
     known = Counter(t.year for ts in times.values() for t in ts)
     years = sorted({*known, *(b.when.astimezone(zone).year for b in smoked), now.astimezone(zone).year}, reverse=True)

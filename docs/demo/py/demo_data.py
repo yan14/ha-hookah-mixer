@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 # brand, name, flavours, leaf, strength, stock: (pack size, grams left, days open or None, price, compartment) or None
@@ -56,6 +56,11 @@ MIXES = [
 ]
 SESSIONS = {"evening": (47, 24, 9), "cinema": (24, 4), "breakfast": (38,)}  # days ago, the oldest first
 SESSION = {"setup": {"device": "hmd", "head": "phunnel"}, "smoke": {"coals": "2x 27", "minutes": 70}}
+RATED = {  # sessions with another set-up, stars and flavours, by days ago
+    47: {"setup": {"device": "foil", "head": "vortex"}, "smoke": {"coals": "3x 26", "minutes": 50}, "stars": 3},
+    24: {"start": {"minutes": 7}, "stars": 5, "taste": {"mango": "yes", "mint": "much"}},
+    9: {"start": {"minutes": 8}, "stars": 5, "taste": {"mint": "much"}},
+}
 PAST = (1, 4, 8, 15, 19, 27, 33, 41, 52, 60, 75, 88, 101, 120, 133, 150)
 
 
@@ -137,7 +142,14 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 "name": words[key],
                 "note": words["note"] if key == "roses" else "",
                 "diary": [
-                    *({"ts": (now - timedelta(days=d, hours=2)).isoformat(), **SESSION} for d in SESSIONS.get(key, ())),
+                    *(
+                        {
+                            "ts": (now - timedelta(days=d, hours=2)).isoformat(),
+                            **SESSION,
+                            **(RATED.get(d, {}) if key == "evening" else {}),
+                        }
+                        for d in SESSIONS.get(key, ())
+                    ),
                     *([{"ts": ts, "result": words["good"]}] if key == "evening" else []),
                 ],
             }
@@ -154,6 +166,15 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
     boxes = [
         {"id": "pod1", "name": f"{words['pod']} 1", "place": words["drawer"], "content": content},
         {"id": "pod2", "name": f"{words['pod']} 2", "place": words["drawer"]},
+    ]
+    # mixed for tonight, not smoked yet
+    other = mixes[0]
+    waits = {**{k: other[k] for k in ("ids", "shares", "name")}, "key": "|".join(sorted(other["ids"])), "grams": 15}
+    ready = [
+        {
+            "id": "r1",
+            "content": {**waits, "ts": (now - timedelta(minutes=50)).astimezone(UTC).isoformat(), "booked": booked},
+        }
     ]
     first = mixes[0]
     mixes.append(
@@ -177,6 +198,7 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         "owned": [ids[name] for _, name, *_, stock in KINDS if stock],
         "mixes": mixes,
         "boxes": boxes,
+        "ready": ready,
         "own_stock": own_stock(lang, now, ids),
         "codes": CODES,
         "opinions": {

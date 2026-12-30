@@ -159,12 +159,16 @@ class Dashboard:
         self.until("e.shadowRoot.querySelector('.mxmore') && (!a || e._s.mixOpen === a)", key)
 
     def mix(self) -> str:
-        """Let Mixmaker make a mix; its key."""
+        """Let Mixmaker make a mix; its key. Not one that waits to be smoked: "Smoked" would take that one."""
         self.tab("mix")
-        turn = self.ask("e._turn || 0")
-        self.click("match")
-        self.until("e._turn > a && e._s.mix && e._s.grams && e._mixEntry(e._s.selected)", turn)
-        return self.ask("e._curKey()")
+        for _ in range(12):
+            turn = self.ask("e._turn || 0")
+            self.click("match")
+            self.until("e._turn > a && e._s.mix && e._s.grams && e._mixEntry(e._s.selected)", turn)
+            if not self.ask("e._readyOf(e._curKey())"):
+                return self.ask("e._curKey()")
+            self.ask("(e._s.selected = [], e._s.locks = null, e._refresh(), 1)")
+        raise AssertionError("only mixes that are ready")
 
     def suggestion(self) -> str:
         """A mix that is not among the saved ones; now and then Mixmaker draws one of those again."""
@@ -1051,9 +1055,13 @@ def session_timer(d: Dashboard) -> None:
     d.click("tmPick", "[data-id=ehmd]")
     d.click("tmStart")
     d.until("e._session()")
+    assert d.ask("e._session().mix") is None, "nothing is chosen by itself"
     count = d.ask("e._s.data.mixes.reduce((n, m) => n + m.diary.length, 0)")
     d.ask("e._tmDo('timer_do', { what: 'end' })")
     d.until("e.shadowRoot.getElementById('tmoffer')")
+    assert d.el("#tmoffer #tmmix").input_value() == "" and d.el("[data-a=tmNote][data-v=yes]").is_disabled()
+    d.el("#tmoffer #tmmix").select_option("now")
+    d.until("e._s.data.timer.last.mix")
     d.tab("shelf")
     d.el(".tmbar").click()
     d.el("#tmresult").fill("Rund")
@@ -1413,6 +1421,7 @@ def one_mix_after_the_other(d: Dashboard) -> None:
     """Clear at the top with a way back; smoked, next mix, smoked: each has its own entry, nothing is deducted twice."""
     grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
     entries = "e._s.data.mixes.flatMap((m) => m.diary || [])"
+    d.ask("e._boxDo('ready_drop', { ready_id: 'r1' }).then(() => 1)")  # "Next mix" could draw this one
     d.mix()
     d.click("ingOpen", f"[data-id='{d.ask('e._s.selected[1]')}']")
     d.click("lock")
@@ -1435,7 +1444,7 @@ def one_mix_after_the_other(d: Dashboard) -> None:
     d.until("e._s.grams")
     for _ in range(2):
         before, n, turn = d.ask(grams), d.ask(f"{entries}.length"), d.ask("e._turn")
-        d.click("smoke")
+        d.menu("smoke")
         d.until("e._s.took?.booked && !e._s.taking")
         d.until(f"Math.abs(a - {grams} - 10) < 0.05", before)
         assert d.ask(f"{entries}.length") == n + 1
@@ -1543,7 +1552,7 @@ def own_packs(d: Dashboard) -> None:
     d.mix()
     d.until("e._s.grams")
     total, there = d.ask("e._s.grams.reduce((a, b) => a + b, 0)"), d.ask(grams)
-    d.click("smoke")
+    d.menu("smoke")
     d.until("e._s.took?.booked && !e._s.taking")
     assert "Larder" not in d.el("#took").inner_text()
     d.until(f"Math.abs(a - {grams} - {total}) < 0.05", there)
@@ -1672,7 +1681,7 @@ def smoked_button(d: Dashboard) -> None:
     d.ask("(e._s.selected = [], e._refresh(), 1)")
     d.mix()
     before, n = d.ask(grams), d.ask(f"{entries}.length")
-    d.click("smoke")
+    d.menu("smoke")
     d.until(f"{grams} < a && !e._s.taking", before)
     assert d.ask(f"{entries}.length") == n + 1
     d.el("#took [data-f=result]").fill("Einfach rund")
@@ -1737,6 +1746,131 @@ def containers(d: Dashboard) -> None:
     d.el("#bxname").fill("Balkon")
     d.click("bxSave")
     d.until("e._s.data.boxes.length === 3")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def mixed_not_smoked(d: Dashboard) -> None:
+    """ "Mixed" deducts and remembers; several can wait, the same mix twice too; smoking deducts nothing again."""
+    grams = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    entries = "e._s.data.mixes.flatMap((m) => m.diary || []).length"
+    ready = "e._ready()"
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    before, n, waiting = d.ask(grams), d.ask(entries), d.ask(f"{ready}.length")
+    assert waiting == 1 and d.el("#ready .rdrow").count() == 2, "one in the list and one in a container"
+    d.mix()
+    d.ask("(e._s.rounds = [{ headId: null, count: 1, g: 6 }], e._refresh(), 1)")
+    d.until("e._s.grams")
+    for i in (1, 2):
+        d.click("rdMix")
+        d.until(f"{ready}.length === a && !e._s.taking && e._s.took?.ready", waiting + i)
+    after = d.ask(grams)
+    assert after < before and d.ask(entries) == n
+    key = d.ask("e._curKey()")
+    # undo right there takes the last one back
+    d.click("undoTake")
+    d.until(f"{ready}.length === a && !e._s.taking", waiting + 1)
+    half = d.ask(grams)
+    assert abs((before - half) * 2 - (before - after)) < 0.1
+    # "Smoked" in the menu uses the one that waits
+    d.menu("smoke")
+    d.until(f"{ready}.length === a && !e._s.bxBusy", waiting)
+    assert d.ask(entries) == n + 1 and abs(d.ask(grams) - half) < 0.01
+    d.until("e.shadowRoot.querySelector('#bxnote')")
+    d.click("bxUndo")
+    d.until(f"{ready}.length === a", waiting + 1)
+    assert d.ask(entries) == n
+    # from the list: into a container, out of the list with the grams
+    d.ask("(e._clearMix(), 1)")
+    d.until("e.shadowRoot.querySelectorAll('#ready .rdrow').length === 3")
+    own = d.ask("e._readyOf(a).id", key)
+    d.click("rdOpen", f"[data-id='{own}']")
+    d.click("rdBox", f"[data-id='{own}']")
+    d.el("#bxg").fill("2")
+    d.el("#bxg").press("Tab")
+    d.until("e._s.bxPut.grams === 2")
+    d.click("bxFill", "[data-id=pod2]")
+    d.until("e._box('pod2').content?.grams === 2")
+    assert d.ask("e._box(a).content.grams", own) > 1 and abs(d.ask(grams) - half) < 0.01
+    d.click("rdAsk", f"[data-id='{own}']")
+    assert d.el("[data-a=rdGrams]").count() == 0, "a part of it is somewhere else"
+    d.click("rdDrop", f"[data-id='{own}']")
+    d.until("!e._box(a).content", own)
+    d.click("bxUndo", f"[data-id='{own}']")
+    d.until("!!e._box(a).content", own)
+    assert d.ask(entries) == n and abs(d.ask(grams) - half) < 0.01
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def timer_without_a_guess(d: Dashboard) -> None:
+    """Opened from "More" no mix is chosen; from a certain mix it is that one, and it can be changed any time."""
+    entries = "e._s.data.mixes.flatMap((m) => m.diary || []).length"
+    d.mix()
+    d.more("timer")
+    d.until("e._s.tm && e._s.tmc")
+    assert d.el("#tmmix").input_value() == ""
+    d.tab("mix")
+    d.ask("(e._s.selected = [], e._refresh(), 1)")
+    d.click("rdOpen", "[data-id=r1]")
+    d.click("rdTimer", "[data-id=r1]")
+    d.until("e._s.tab === 'timer' && e.shadowRoot.querySelector('#tmmix')?.value === 'box:r1'")
+    d.click("tmStart")
+    d.until("e._session()?.mix?.box === 'r1'")
+    d.el("#tmmix").select_option("")
+    d.until("e._session() && !e._session().mix")
+    d.el("#tmmix").select_option("box:pod1")
+    d.until("e._session().mix?.box === 'pod1'")
+    d.el("#tmmix").select_option("box:r1")
+    d.until("e._session().mix?.box === 'r1'")
+    d.ask("""(() => { const ws = e._ws.bind(e); e._ws = async (type, extra) => {
+        const r = await ws(type, extra);
+        if (r?.last && !r.last.noted) r.last.started -= 3600;
+        return r; }; })()""")
+    n = d.ask(entries)
+    d.ask("e._tmDo('timer_do', { what: 'end' })")
+    d.until("e.shadowRoot.getElementById('tmoffer')")
+    assert d.el("#tmoffer #tmmix").input_value() == "box:r1"
+    d.click("tmStar", "[data-n='4']")
+    d.click("tmNote", "[data-v=yes]")
+    d.until("e._s.tmNoted && !e._box('r1')?.content")
+    assert d.ask(entries) == n + 1
+    assert d.ask("e._s.data.mixes.flatMap((m) => m.diary || []).filter((x) => x.later && x.stars === 4).length") == 1
+
+
+def learn_from_the_diary(d: Dashboard) -> None:
+    """What worked best, again like that, two sessions side by side, and other shares only as something to look at."""
+    key = d.ask("e._s.data.mixes.find((m) => m.diary.filter((x) => x.stars).length === 3).key")
+    shares = d.ask("e._s.data.mixes.find((m) => m.key === a).shares", key)
+    d.tab("mixes")
+    d.details(key)
+    d.click("lnOpen")
+    d.until("e._s.learn?.data?.verdict === 'clear'")
+    text = d.el("#learn").inner_text()
+    assert "undefined" not in text and "{" not in text and d.el("#lncmp tr").count() > 2
+    d.click("lnShares")
+    d.until("e._s.tab === 'mix' && e._s.grams")
+    assert d.ask("e._s.shares") != shares
+    assert d.ask("e._s.data.mixes.find((m) => m.key === a).shares", key) == shares, "nothing changes by itself"
+    text = d.ask("e._lnText(e._s.data.mixes.find((m) => m.key === a), e._s.learn.data)", key)
+    assert d.ask("e._s.data.mixes.find((m) => m.key === a).name", key) not in text and "%" in text
+    # stars and flavours of an entry
+    d.tab("mixes")
+    if not d.el("#learn").count():
+        d.details(key)
+    d.click("diaryToggle")
+    d.el("#dform [data-a=diaryEdit]").first.click()
+    d.click("lnTaste")
+    d.el("#dform [data-a=lnNote][data-v=little]").first.click()
+    d.el("#dform [data-a=lnStar][data-n='2']").click()
+    d.click("diaryAdd")
+    d.until(
+        "e._s.data.mixes.find((m) => m.key === a).diary.some((x) => x.stars === 2 && Object.values(x.taste).includes('little'))",
+        key,
+    )
+    d.el("[data-a=lnAgain]").first.click()
+    d.until("e._s.tab === 'timer' && e._s.tmd && e.shadowRoot.querySelector('#tmagain')")
+    assert not d.ask("e._session()"), "it starts only when tapped"
+    assert d.ask("e._s.tmd.coals") and d.el("#tmcool").count() == 1
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -1857,6 +1991,9 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     stock,
     smoked_button,
     containers,
+    mixed_not_smoked,
+    timer_without_a_guess,
+    learn_from_the_diary,
     into_a_tin,
     shelf_extras,
     shelf_by_place,

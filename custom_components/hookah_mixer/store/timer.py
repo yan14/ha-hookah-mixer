@@ -150,6 +150,11 @@ class TimerStore:
             self.session = session
         self._save(notify=False, shelf=False)
 
+    def set_session_mix(self, session: dict[str, Any], mix: dict[str, Any] | None) -> None:
+        """What is smoked in this session, chosen later or changed."""
+        session["mix"] = mix
+        self._save(notify=False, shelf=False)
+
     def _note_times(self, session: Mapping[str, Any]) -> None:
         """Remember how long the steps really took, if they are the ones of the saved plan."""
         plan = next((p for p in self.plans() if p["id"] == session["plan"]["id"]), None)

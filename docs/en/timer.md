@@ -42,9 +42,13 @@ Under "Where shall I tell you?" choose one or more targets. Nothing is chosen at
 
 "Test" sends a short message. A target that is missing or fails never stops the timer, the page shows what went wrong. For speakers there are quiet hours, phones still get the message then. The messages are in the language of Home Assistant and never name a mix or guests.
 
+## The mix
+
+**You choose the mix.** Opened from "More", the timer starts without one. Opened from a certain mix, that one is chosen. You can change it or leave it out before the start, during the session and afterwards; the mixes that are mixed already come first. If your own note says that a tobacco needs little heat, the timer tells you.
+
 ## After the session
 
-A session of ten minutes or more is offered for the diary of its mix: with the real times of heating up and smoking, for an e-HMD with the degrees, for coals with what you entered in the plan. "Add it" saves it, "Leave it out" forgets it. Nothing is saved without your tap, and the mix counts as smoked once, also when you deduct the grams or tapped "Smoked" already: then the session completes that entry. A session without a mix asks which one it was. You can correct the entry in the diary of the mix.
+A session of ten minutes or more is offered for the diary of its mix: with the real times of heating up and smoking, for an e-HMD with the degrees, for coals with what you entered in the plan. "Add it" saves it, "Leave it out" forgets it. Nothing is saved without your tap, and the mix counts as smoked once, also when you deduct the grams or tapped "Smoked" already: then the session completes that entry. A session without a mix asks which one it was. If it was mixed already, it leaves the list with that, and nothing is deducted again. You can correct the entry in the diary of the mix.
 
 If a step took clearly longer or shorter than planned in at least three sessions, the plan suggests the better time. More time, skipping and being reminded later count for that.
 

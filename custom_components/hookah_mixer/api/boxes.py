@@ -34,7 +34,12 @@ def _change(
     except ValueError as err:
         connection.send_error(msg["id"], str(err), str(err))
         return
-    answer = {"boxes": store.boxes_json(), "mixes": _mixes_json(store), "bookings": store.bookings_json()}
+    answer = {
+        "boxes": store.boxes_json(),
+        "ready": store.ready_json(),
+        "mixes": _mixes_json(store),
+        "bookings": store.bookings_json(),
+    }
     connection.send_result(msg["id"], {**answer, "box": box["id"] if box else None})
 
 
@@ -151,6 +156,52 @@ def ws_box_seen(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     if scan := _store(hass).scan:
         scan["seen"] = True
     connection.send_result(msg["id"], {})
+
+
+# ---- mixed, not smoked yet ----
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/ready_add",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION), vol.Unique()),
+        vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
+        vol.Required("grams"): _GRAMS,
+        vol.Optional("key", default=""): vol.All(str, vol.Length(max=1000)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_ready_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Remember a mix as made. Nothing is deducted by that (``take_grams`` does both)."""
+    store = _store(hass)
+    if _pick(store, msg["ids"]) is None or len(msg["shares"]) != len(msg["ids"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    _change(hass, connection, msg, lambda: store.add_ready(msg["ids"], msg["shares"], msg["grams"], msg["key"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/ready_drop", vol.Required("ready_id"): str})
+@websocket_api.require_admin
+@callback
+def ws_ready_drop(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Take "Mixed" back when nothing was deducted for it."""
+    _change(hass, connection, msg, lambda: _store(hass).drop_ready([msg["ready_id"]]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/ready_to_box",
+        vol.Required("ready_id"): str,
+        **_BOX,
+        vol.Required("grams"): _GRAMS,
+        vol.Optional("replace", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_ready_to_box(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A ready mix, or a part of it, goes into a container."""
+    move = (msg["ready_id"], msg["box_id"], msg["grams"], msg["replace"])
+    _change(hass, connection, msg, lambda: _store(hass).ready_to_box(*move))
 
 
 # ---- tins of Larder ----
