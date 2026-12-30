@@ -51,7 +51,7 @@ export const MorePart = (Base) => class extends Base {
 
   _renderBackup() {
     const s = this._s, t = this._t, b = s.bk, p = b?.prev;
-    const keys = ["shelf", "custom", "overrides", "mixes", "diary", "guests", "templates", "heads", "plans", "bag", "boxes", "ready", "opinions", "blocked", "extras", "events"];
+    const keys = ["shelf", "custom", "overrides", "mixes", "diary", "guests", "templates", "heads", "plans", "bag", "boxes", "ready", "menu", "opinions", "blocked", "extras", "events"];
     const prev = p ? `<div class="why" style="margin-top:10px"><b>${p.created ? `${esc(t.bkFrom)} ${esc(this._date(p.created))}` : esc(t.bkFile)}</b>${p.app_version ? ` <span class="muted">Mixmaker ${esc(p.app_version)}</span>` : ""}
         <div class="bkrow muted"><span></span><span>${esc(t.bkNow)}</span><span>${esc(t.bkFile)}</span></div>
         ${keys.map((k) => `<div class="bkrow"><span>${esc(t["bk_" + k])}</span><span class="muted">${esc(p.now[k])}</span><b>${esc(p.file[k] ?? t.bkStays)}</b></div>`).join("")}

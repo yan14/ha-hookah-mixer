@@ -19,7 +19,9 @@ import { FindPart } from "./panel/find.js";
 import { HomePart } from "./panel/home.js";
 import { HeadsPart } from "./panel/heads.js";
 import { ImportPagePart } from "./panel/import-page.js";
+import { LabelsPart } from "./panel/labels.js";
 import { LearnPart } from "./panel/learn.js";
+import { MenuPart } from "./panel/menu.js";
 import { MixerPart } from "./panel/mixer.js";
 import { MixesPart } from "./panel/mixes.js";
 import { MoodPart } from "./panel/mood.js";
@@ -29,6 +31,7 @@ import { OutlookPart } from "./panel/outlook.js";
 import { OwnPacksPart } from "./panel/own-packs.js";
 import { PacksPart } from "./panel/packs.js";
 import { PickerPart } from "./panel/picker.js";
+import { PrintPart } from "./panel/print.js";
 import { ReadyPart } from "./panel/ready.js";
 import { ScannerPart } from "./panel/scanner.js";
 import { SharePart } from "./panel/share.js";
@@ -43,7 +46,7 @@ import { TimerPart } from "./panel/timer.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -168,6 +171,7 @@ class HookahMixerPanel extends Parts {
   disconnectedCallback() {
     clearTimeout(this._liveTimer);
     this._scanStop?.();
+    this._mnClose(false);
     this._unsub?.then((off) => off()).catch(() => {});
     this._unsub = null;
     this._unsubTm?.then((off) => off()).catch(() => {});
@@ -240,6 +244,7 @@ class HookahMixerPanel extends Parts {
     }
     await this._refresh(false);
     this._render();
+    this._mnMaybe();
     if (this._fromScan) { const id = this._fromScan; this._fromScan = ""; this._boxOpen(id); }
   }
 
@@ -338,6 +343,8 @@ class HookahMixerPanel extends Parts {
     else if (/^bx[A-Z]/.test(a)) this._boxAction(a, el);
     else if (/^rd[A-Z]/.test(a)) this._readyAction(a, el);
     else if (/^ln[A-Z]/.test(a)) this._learnAction(a, el);
+    else if (/^lb[A-Z]/.test(a)) this._labelsAction(a, el);
+    else if (/^mn[A-Z]/.test(a)) this._menuAction(a, el);
     else if (/^go[A-Z]/.test(a)) this._goAction(a);
     else if (/^ow(c?)[A-Z]/.test(a)) this._owAction(a, el);
     else if (/^cal[A-Z]/.test(a)) this._calAction(a, el);
@@ -536,6 +543,8 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "hdraft") this._draftChange(t);
     else if (t.dataset.a === "wishAdd") { if (t.value) this._wishSet(t.dataset.f, [...this._wishList(t.dataset.f), t.value]); }
     else if (t.dataset.a === "lnPick") { s.learn[t.dataset.f] = t.value; this._render(); }
+    else if (/^mn(n-|title|card)/.test(t.id)) this._menuChange(t);
+    else if (/^lb(size|qr|copies|skip|w|h)$/.test(t.id)) this._labelsChange(t);
     else if (t.dataset.a === "tmf") this._timerChange(t);
     else if (t.dataset?.a === "nmPick") { if (t.value) this._nameSet(t.dataset.p, t.dataset.b, t.value); }
     else if (t.dataset.a === "tnf") this._tinChange(t);
@@ -640,6 +649,7 @@ class HookahMixerPanel extends Parts {
   }
   _popped(state) {
     if (this._skipPop) { this._skipPop -= 1; return; }
+    if (this._mnBox) { this._mnGuard(); return; }
     const at = state?.mixmaker, s = this._s;
     if (!at || !this._views || !s.data) return;
     if (s.editing && this._edited() && !window.confirm(this._t.edDrop)) {
@@ -707,7 +717,7 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "find" ? this._renderFind() : s.tab === "gaps" ? this._renderGaps() : s.tab === "days" ? this._renderCalendar() : s.tab === "count" ? this._renderCount() : s.tab === "view" || s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    else body = s.tab === "menu" ? this._renderMenu() : s.tab === "labels" ? this._renderLabels() : s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "find" ? this._renderFind() : s.tab === "gaps" ? this._renderGaps() : s.tab === "days" ? this._renderCalendar() : s.tab === "count" ? this._renderCount() : s.tab === "view" || s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
     const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && (s.tab === "ask" || s.tab === "swipe")) ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const moreTab = `<button class="tab ${this._moreOn() ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
     const menu = this._narrow

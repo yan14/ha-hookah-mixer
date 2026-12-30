@@ -46,6 +46,10 @@
       "open_tobaccos": {
         "name": "Open tobaccos",
         "unit_of_measurement": "tobaccos"
+      },
+      "guest_menu": {
+        "name": "Menu for guests",
+        "unit_of_measurement": "mixes"
       }
     }
   },

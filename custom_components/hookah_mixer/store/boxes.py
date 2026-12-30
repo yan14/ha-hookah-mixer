@@ -14,6 +14,7 @@ from .common import MAX_BOX_NAME, MAX_BOX_PLACE, MAX_BOXES, MAX_DIARY, MAX_NAME,
 
 SCAN_SECONDS = 45
 UNDO_HOURS = 24  # so long emptying a container can be taken back
+LABEL_TAG = "mixmaker-"  # the id of a container after this is what the QR code on its label says
 REST_G = 0.5  # what is left of a ready mix below this is nothing
 _HOW = ("smoked", "emptied", "replaced")
 
@@ -86,7 +87,8 @@ class BoxStore:
 
     def box_by_tag(self, tag: str) -> dict[str, Any] | None:
         """The container this NFC tag is on."""
-        return next((b for b in self.boxes if tag and b["tag"] == tag), None)
+        printed = tag.removeprefix(LABEL_TAG) if tag.startswith(LABEL_TAG) else None  # the QR code of its label
+        return next((b for b in self.boxes if tag and (b["tag"] == tag or b["id"] == printed)), None)
 
     def save_box(self, box_id: str | None, name: str, place: str, tag: str) -> dict[str, Any]:
         """Add or change a container. ``ValueError``: no name, too many, or the name or the tag is taken."""

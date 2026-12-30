@@ -16,6 +16,7 @@ export const FindPart = (Base) => class extends Base {
       ["everyday", "evening", t.moreEvening, ICON.evening, page("evening")],
       ["everyday", "boxes", t.moreBoxes, ICON.boxes, page("boxes")],
       ["everyday", "guests", t.moreGuests, ICON.guests, page("guests")],
+      ["everyday", "menu", t.moreMenu, ICON.menu, page("menu")],
       ["everyday", "shopping", t.moreShopping, ICON.shopping, page("shopping")],
       ["everyday", "bag", t.moreBag, ICON.bag, page("bag")],
       ["overview", "stats", t.moreStats, ICON.stats, page("stats")],
@@ -45,6 +46,7 @@ export const FindPart = (Base) => class extends Base {
       ["", "swipe", t.swTitle, "mdi:gesture-swipe-horizontal", 'data-a="swOpen"'],
       ["", "mood", t.mdTitle, "mdi:emoticon-outline", 'data-a="goMood"'],
       ["", "view", t.moreView, ICON.view, 'data-a="goView"'],
+      ["", "labels", t.moreLabels, ICON.labels, 'data-a="lbOpen"'],
       ["", "newKind", t.kindNew, "mdi:plus", 'data-a="goNew"'],
     ];
   }

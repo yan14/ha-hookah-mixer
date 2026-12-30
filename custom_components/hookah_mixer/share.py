@@ -12,6 +12,7 @@ import re
 from typing import Any
 
 PREFIX = "mxm1."
+MENU_PREFIX = "mxg1."  # a menu for guests; only the page for guests reads it
 _CODE = re.compile(r"mxm1\.[A-Za-z0-9_-]{8,3000}")
 MAX_TEXT = 6000
 MAX_ITEMS = 6
@@ -63,6 +64,15 @@ def share_text(
         lines.append(note)
     lines.append(f"{words['code']}: {encode(items, name, note, total_g)}")
     return "\n".join(lines)
+
+
+def encode_menu(title: str, mixes: list[dict[str, Any]]) -> str:
+    """The compact code of a menu: names, flavours and strength, nothing else."""
+    strengths = {"light": 1, "medium": 2, "strong": 3}
+    rows = [[m["name"], " ".join(m["notes"]), strengths.get(m["strength"], 0)] for m in mixes]
+    payload: dict[str, Any] = {"m": rows, **({"n": title} if title else {})}
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return MENU_PREFIX + base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
 def _text(value: Any, limit: int) -> str:

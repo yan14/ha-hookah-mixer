@@ -185,6 +185,7 @@ class SavedData:
             "blocked": cls._clean_blocked(data["blocked"]) if "blocked" in data else None,
             "boxes": cls._clean_boxes(data["boxes"]) if "boxes" in data else None,  # nor before 1.27
             "ready": cls._clean_boxes(data["ready"], names=False) if "ready" in data else None,  # nor before 1.32
+            "menu": cls._clean_menu(data["menu"]) if "menu" in data else None,  # nor before 1.33
             "own_stock": cls._clean_own_stock(data["own_stock"]) if "own_stock" in data else None,  # nor before 1.31
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),

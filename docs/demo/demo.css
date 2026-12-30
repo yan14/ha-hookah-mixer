@@ -46,3 +46,8 @@ button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline
 .tour.up { top:calc(12px + env(safe-area-inset-top)); bottom:auto; }
 @media (max-width:600px) { .strip span { flex-basis:100%; } }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+.menulist { list-style:none; margin:20px 0; padding:0; display:grid; gap:12px; }
+.menulist button { width:100%; display:flex; align-items:center; gap:16px; padding:16px 18px; border:0; border-radius:24px; background:var(--card); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.menulist i { flex:none; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:20px; font-weight:600; color:#1A1026; }
+.menulist button > span { min-width:0; overflow-wrap:anywhere; } .menulist b, .menulist span span { display:block; } .menulist b { font-size:20px; font-weight:600; line-height:1.2; } .menulist em { font-style:normal; color:var(--mute); font-size:15px; }
+.number { width:132px; height:132px; border-radius:50%; display:grid; place-items:center; font-size:64px; font-weight:600; color:#1A1026; margin-bottom:20px; }

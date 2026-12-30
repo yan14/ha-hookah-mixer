@@ -199,6 +199,12 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
         "mixes": mixes,
         "boxes": boxes,
         "ready": ready,
+        "menu": {
+            "items": [
+                {"id": f"menu{i}", "ids": m["ids"], "shares": m["shares"], "name": m["name"]}
+                for i, m in enumerate(mixes[:3])
+            ]
+        },
         "own_stock": own_stock(lang, now, ids),
         "codes": CODES,
         "opinions": {

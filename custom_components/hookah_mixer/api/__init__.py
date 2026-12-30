@@ -57,6 +57,7 @@ from .common import (
     _tobacco_json,
 )
 from .evening import ws_evening
+from .menu import menu_state, ws_menu_save, ws_menu_wish, ws_menu_wish_done
 from .mixer import (
     ws_grams,
     ws_habits_set,
@@ -212,6 +213,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_diary_edit,
         ws_stats,
         ws_mix_share,
+        ws_menu_save,
+        ws_menu_wish,
+        ws_menu_wish_done,
         ws_mix_decode,
         ws_mix_import,
         ws_opinion_save,
@@ -284,6 +288,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "bag": store.bag,
             "boxes": store.boxes_json(),
             "ready": store.ready_json(),
+            "menu": menu_state(store),
             "box_notify": store.box_notify,
             "tags": store.tags_on,
             "scan": store.recent_scan(),

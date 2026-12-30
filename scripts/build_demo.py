@@ -33,6 +33,9 @@ PAGES = (
     "common.js",
     "mix.js",
     "mix-code.js",
+    "menu.html",
+    "menu.js",
+    "menu-code.js",
 )
 PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 MODULES = (
@@ -108,6 +111,15 @@ def icons(mdi: Path) -> str:
     return ICON_JS % json.dumps(paths, indent=1)
 
 
+def notes_js() -> str:
+    """The flavours for the page of a menu: key -> German, English, family. The link only holds the keys."""
+    sys.path.insert(0, str(SOURCE))
+    from engine.taxonomy import NOTES, family_of, label_of
+
+    rows = {n: [label_of(n, "de"), label_of(n, "en"), family_of(n)] for n in NOTES}
+    return f"export const NOTES = {json.dumps(rows, ensure_ascii=False)};\n"
+
+
 def engine(target: Path, wheel: Path) -> None:
     """The Python code of the integration with the dataset of the demo."""
     sys.path.insert(0, str(DEMO / "py"))
@@ -147,6 +159,7 @@ def build(site: Path) -> None:
         shutil.copyfile(mdi / "LICENSE", site / "icons-LICENSE.txt")
     shutil.copytree(SOURCE / "frontend", site / "app")
     shutil.copyfile(SOURCE / "brand" / "icon.png", site / "app" / "icon.png")
+    (site / "notes.js").write_text(notes_js(), "utf-8")
     for name in PAGES:
         shutil.copyfile(DEMO / name, site / name)
     # the version at the address of every module: a browser that knows the last demo does not mix old and new ones

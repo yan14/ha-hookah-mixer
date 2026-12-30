@@ -1,5 +1,6 @@
 // Containers for finished pods: what is in which one, and since when. An NFC tag opens the right one.
 import { esc } from "./common.js";
+import { hasCamera } from "./scanner.js";
 
 export const BoxesPart = (Base) => class extends Base {
   _box(id) { return this._held().find((b) => b.id === id); }
@@ -208,7 +209,7 @@ export const BoxesPart = (Base) => class extends Base {
       <datalist id="bxplaces">${[...places].map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist>${tag}
       ${d.msg ? `<div class="warn" role="alert">${esc(d.msg)}</div>` : ""}
       <div class="row" style="margin-top:14px"><button class="btn" data-a="bxSave"><ha-icon icon="mdi:check"></ha-icon>${esc(t.save)}</button><button class="btn sec" data-a="bxCancel">${esc(t.cancel)}</button>
-        ${d.id ? `<button class="btn sec" data-a="bxDelete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.bxDelete)}</button>` : ""}</div></div>`;
+        ${d.id ? `<button class="btn sec" data-a="lbOpen" data-id="${esc(d.id)}"><ha-icon icon="mdi:label-outline"></ha-icon>${esc(t.lbPrintOne)}</button><button class="btn sec" data-a="bxDelete"><ha-icon icon="mdi:delete-outline"></ha-icon>${esc(t.bxDelete)}</button>` : ""}</div></div>`;
   }
 
   _boxNote(n) {
@@ -249,7 +250,7 @@ export const BoxesPart = (Base) => class extends Base {
         <button class="fold" data-a="bxHow" aria-expanded="${!!s.bxHow}"><span><b>${esc(t.bxHowTitle)}</b></span><ha-icon icon="${s.bxHow ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.bxHow ? `<ol class="bxhow">${[t.bxHow1, t.bxHow2, t.bxHow3].map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}</div>` : "";
     return `${this._back()}<div class="ptitle"><h1>${esc(t.moreBoxes)}</h1><p class="sub">${esc(list.length ? t.bxCount.replace("{n}", full).replace("{m}", list.length) : t.bxIntro)}</p></div>
       ${s.bxNote?.bad ? `<div class="card"><div class="warn" role="alert">${esc(s.bxNote.bad)}</div></div>` : ""}${put}
-      ${s.bxEdit ? this._boxForm() : `<div class="row" style="margin-bottom:14px"><button class="btn ${list.length ? "sec" : ""}" data-a="bxNew"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.bxNew)}</button></div>`}${put ? "" : this._readyCard(false)}
+      ${s.bxEdit ? this._boxForm() : `<div class="row" style="margin-bottom:14px"><button class="btn ${list.length ? "sec" : ""}" data-a="bxNew"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.bxNew)}</button>${list.length ? `${hasCamera() ? `<button class="btn sec" data-a="scanLive"><ha-icon icon="mdi:qrcode-scan"></ha-icon>${esc(t.lbScan)}</button>` : `<button class="btn sec" data-a="scanPick"><ha-icon icon="mdi:qrcode"></ha-icon>${esc(t.scanPick)}</button><input type="file" id="scanfile" accept="image/*" hidden>`}<button class="btn sec" data-a="lbOpen"><ha-icon icon="mdi:label-outline"></ha-icon>${esc(t.moreLabels)}</button>` : ""}</div>`}${put ? "" : this._readyCard(false)}
       <div class="bxlist">${list.map((b) => this._boxCard(b)).join("")}</div>${nfc}`;
   }
 };

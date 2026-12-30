@@ -26,6 +26,15 @@ Für fertige Pods oder schon gemischten Tabak: „Mehr → Behälter“ zeigt, w
 - **Rauchen:** „Geraucht“ leert den Behälter und schreibt das Tagebuch, mit dem Tag des Rauchens und dem Namen des Behälters. „Leeren“ nimmt den Inhalt ohne Eintrag heraus. Beides kannst du einen Tag lang rückgängig machen.
 - **Backup:** Behälter und Inhalt sind im Backup enthalten.
 
+### Etiketten
+
+„Etiketten drucken“ macht Etiketten für gängige Bögen (A4 und Letter), für Etikettendrucker oder in eigener Größe. Schon benutzte Etiketten auf dem Bogen lässt du aus. Alles entsteht auf deinem Gerät. Drucke in tatsächlicher Größe.
+
+- **QR-Code:** Er öffnet den Behälter wie ein NFC-Tag und gilt weiter, wenn du etwas anderes einfüllst. Scannen kannst du ihn mit der Kamera des Handys, wenn dort die App von Home Assistant installiert ist, oder mit „Etikett scannen“. Der Code hat das Format der Tags von Home Assistant. Ohne die App öffnet das Handy eine Seite von home-assistant.io; darin steht nur die Nummer des Behälters.
+- **Inhalt:** Name des Mixes, Tabake mit Anteilen, Gramm und Tag, auf Wunsch mit dem QR-Code. Das geht auch für fertige Mixe, die in keinem Behälter sind.
+
+Jeder Code wird vor dem Drucken zur Probe gelesen. Etiketten für Dosen von Larder machst du in Larder.
+
 ### NFC-Tags
 
 1. Beschreibe den Tag einmal in der Home-Assistant-App unter *Einstellungen → Tags*. Ein leerer Tag allein löst nichts aus.

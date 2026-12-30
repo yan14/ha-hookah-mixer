@@ -46,6 +46,10 @@
       "open_tobaccos": {
         "name": "Offene Tabake",
         "unit_of_measurement": "Tabake"
+      },
+      "guest_menu": {
+        "name": "Karte für Gäste",
+        "unit_of_measurement": "Mixe"
       }
     }
   },

@@ -26,6 +26,15 @@ For finished pods or tobacco that is mixed already: "More → Containers" shows 
 - **Smoke:** "Smoked" empties the container and writes the diary, with the day of smoking and the name of the container. "Empty it" takes the mix out without an entry. Both can be undone for a day.
 - **Backup:** containers and what is in them are part of the backup.
 
+### Labels
+
+"Print labels" makes labels for common sheets (A4 and Letter), for label printers or in your own size. Labels already used on the sheet are skipped. Everything is made on your device. Print in actual size.
+
+- **QR code:** it opens the container like an NFC tag and stays valid when you fill in something else. Scan it with the camera of a phone that has the Home Assistant app, or with "Scan a label". The code has the format of Home Assistant's own tags. Without the app the phone opens a page of home-assistant.io; it only holds the number of the container.
+- **Content:** name of the mix, tobaccos with shares, grams and day, with the QR code if you like. This also works for mixes that are ready and in no container.
+
+Every code is read back before it is printed. Labels for tins of Larder are made in Larder.
+
 ### NFC tags
 
 1. Write the tag once in the Home Assistant app under *Settings → Tags*. A blank tag does nothing by itself.

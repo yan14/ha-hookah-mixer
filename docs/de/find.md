@@ -21,6 +21,8 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | Pods oder fertigen Tabak aufbewahren | „Mehr → Behälter“ |
 | an Kohle und Hitze erinnert werden | „Mehr → Timer“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |
+| Freunde aus deinen Mixen wählen lassen | „Mehr → Karte für Gäste“ |
+| einen Behälter beschriften | „Mehr → Behälter“, dort „Etiketten drucken“ |
 | für Freunde mischen | „Mehr → Gäste und Abneigungen“ |
 | ein Aroma nie wieder im Mix haben | „Mehr → Gäste und Abneigungen“ |
 | einen gesperrten Mix wieder erlauben | „Mehr → Nie wieder vorschlagen“ |

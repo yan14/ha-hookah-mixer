@@ -31,6 +31,7 @@ SCREENS = {
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
 PAGES = (
+    "menu",
     "timer",
     "evening",
     "home",
@@ -1644,6 +1645,16 @@ def dashboard_card(d: Dashboard) -> None:
         == 0
     )
     assert "No session" in d.ask("show('idle', {})")
+    # the menu for guests: the same for everybody, nothing to press
+    text = d.ask(
+        """(() => { card.setConfig({ show: 'menu' });
+        card.hass = { language: 'en', user: { is_admin: true }, entities: { a: { platform: 'hookah_mixer', translation_key: 'guest_menu', entity_id: 'sensor.m' } },
+          states: { 'sensor.m': { state: '1', attributes: { title: 'Tonight', mixes: a } } } };
+        return card.shadowRoot.textContent; })()""",
+        [{"name": "", "notes": ["mango", "mint"], "flavours": ["Mango", "Mint"], "strength": "light"}],
+    )
+    assert "Tonight" in text and "Mango + Mint" in text and "light" in text and "adults" in text, text
+    assert d.ask("card.shadowRoot.querySelectorAll('button').length") == 0
     d.ask("card.remove()")
 
 
@@ -1874,6 +1885,110 @@ def learn_from_the_diary(d: Dashboard) -> None:
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
+def menu_for_guests(d: Dashboard) -> None:
+    """Chosen mixes on this device, on a phone and on paper; guests see nothing private, and the wish arrives."""
+    d.more("menu")
+    names = d.ask("e._mn().shown.map((x) => e._mnTitle(x))")
+    assert len(names) == 3 and d.el(".mnlist li").count() == 3
+    d.click("mnMake")
+    d.until("e._s.mnNew?.length && !e._s.mnBusy")
+    d.click("mnAdd", "[data-v=new]")
+    d.until("e._mn().items.length === 4")
+    d.el(".mnlist input").nth(3).fill("Überraschung")
+    d.el(".mnlist input").nth(3).press("Tab")
+    d.until("e._mn().shown[3]?.name === 'Überraschung'")
+    d.click("mnUp", f"[data-id='{d.ask('e._mn().items[3].id')}']")
+    d.until("e._mn().shown[2].name === 'Überraschung'")
+    # what goes out: no tobacco, brand, gram, price, note or guest
+    secret = d.ask("""e._s.data.tobaccos.flatMap((x) => [x.name, x.brand]).concat(e._s.data.guests.map((x) => x.name),
+        e._s.data.mixes.map((m) => m.note)).filter(Boolean)""")
+    code = d.ask("e._mn().link").split("#", 1)[1]
+    d.click("mnQr")
+    d.until("e._s.mnQr")
+    read = d.ask(
+        """(async () => { const img = new Image(); img.src = e._s.mnQr.url; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0); await import(e._static + '/qr/jsQR.js');
+        return jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height)?.data === e._mn().link })()"""
+    )
+    assert read, "the QR code of the menu cannot be read"
+    page = d.page.context.new_page()
+    page.on("pageerror", lambda err: d.errors.append(str(err)))
+    page.goto(f"{d.url}menu.html#{code}")
+    assert "Überraschung" not in page.inner_text("body"), "the question for the age comes first"
+    page.click("button")
+    page.wait_for_selector(".menulist li")
+    text = page.inner_text("body")
+    assert "Überraschung" in text and not [x for x in secret if x in text]
+    page.click(".menulist li:nth-child(3) button")
+    assert page.inner_text(".number") == "3" and page.inner_text("h1") == "Überraschung"
+    page.close()
+    # on this device: the question, the list, the wish; Back does not leave it
+    host = d.page.locator("body > div .all")
+    d.click("mnShow")
+    host.locator(".btn").first.click()
+    text = host.inner_text()
+    assert "Überraschung" in text and not [x for x in secret if x in text]
+    d.page.go_back()
+    d.page.wait_for_timeout(300)
+    assert host.count() == 1 and d.ask("e._s.tab") == "menu"
+    host.locator(".mix").nth(2).click()
+    d.until("e._mn().wished.length === 1")
+    host.locator(".btn").click()
+    assert host.locator(".mix").count() == 0, "the next guest starts with the question"
+    host.locator(".end").click()
+    assert host.count() == 1, "a short tap does not leave it"
+    box = host.locator(".end").bounding_box()
+    d.page.mouse.move(box["x"] + 20, box["y"] + 20)
+    d.page.mouse.down()
+    d.until("!e._mnBox")
+    d.page.mouse.up()
+    d.until("e.shadowRoot.querySelector('#wished')")
+    d.click("mnOpen")
+    d.until("e._s.tab === 'mix' && e._s.grams && e.shadowRoot.querySelector('.rdline')")
+    d.more("menu")
+    d.click("mnDone")
+    d.until("!e._mn().wished.length && !e.shadowRoot.querySelector('#wished')")
+    assert d.ask("e._mnPages()[0].canvas.height") > 3000
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
+def labels_for_containers(d: Dashboard) -> None:
+    """Labels in every size: the codes are read back out of the finished page, and open the container."""
+    d.more("boxes")
+    d.click("lbOpen")
+    d.until("e._s.lbPic")
+    for size in d.ask("[...e.shadowRoot.querySelectorAll('#lbsize option')].map((o) => o.value)"):
+        for kind in ("code", "content"):
+            d.ask(
+                "(Object.assign(e._labels(), { size: a[0], kind: a[1], skip: 1, copies: 2, pick: null }), 1)",
+                [size, kind],
+            )
+            pages = d.ask(
+                "e._lbPages(300).then((p) => p.map((x) => [x.w, x.h, x.canvas.width]))"
+            )  # throws when unreadable
+            assert pages and all(abs(w / 25.4 * 300 - px) < 1 for w, _, px in pages), (size, kind)
+    d.ask("(Object.assign(e._labels(), { size: 'a70x36', kind: 'code' }), 1)")
+    link = d.ask("e._lbData(e._box('pod2')).link")
+    head = d.ask(
+        """(async () => { let blob; e._saveFile = (b) => { blob = b; }; await e._lbOut('save');
+        return (await blob.text()).slice(0, 8) })()"""
+    )
+    assert head == "%PDF-1.4"
+    # the camera reads it: the container opens; one that is gone and other codes are explained
+    d.more("boxes")
+    d.ask("(e._scanned(a), 1)", link)
+    d.until("e._s.bxOn && e._s.tab === 'boxes'")
+    d.ask("(e._scanned('https://www.home-assistant.io/tag/mixmaker-gone'), 1)")
+    d.until("e._s.bxNote?.bad")
+    d.ask("(e._scanned('https://example.org'), 1)")
+    assert d.el("[role=alert]").count() == 1
+    d.click("bxEdit")
+    d.click("lbOpen")
+    d.until("e._s.tab === 'labels' && e._lbPicked().length === 1 && e._s.lbPic")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
 def into_a_tin(d: Dashboard) -> None:
     """Part of a pack goes into the travel tin: the total stays, and it can be taken back."""
     total = "e._s.data.tobaccos.filter((x) => x.owned).reduce((n, x) => n + (x.stock_g || 0), 0)"
@@ -1994,6 +2109,8 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     mixed_not_smoked,
     timer_without_a_guess,
     learn_from_the_diary,
+    menu_for_guests,
+    labels_for_containers,
     into_a_tin,
     shelf_extras,
     shelf_by_place,

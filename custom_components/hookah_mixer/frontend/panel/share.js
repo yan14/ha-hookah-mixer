@@ -53,23 +53,26 @@ export const SharePart = (Base) => class extends Base {
         <button class="btn sec" data-a="shClose"><ha-icon icon="mdi:close"></ha-icon>${esc(t.shClose)}</button></div></div>`;
   }
 
+  // a code that was read again before anybody gets it; with the logo only if that works
+  async _qrCanvas(text, title, strict = false) {
+    const make = await qrMaker(this._static), read = await qrReader(this._static);
+    try { await document.fonts?.load("600 40px Outfit"); } catch { /* any other font does as well */ }
+    let canvas = null;
+    for (const logo of text.length > 700 ? [false] : [true, false]) {
+      canvas = qrPicture(make, text, title, logo);
+      const w = canvas.width, img = canvas.getContext("2d").getImageData(0, 0, w, w);
+      if (read(img.data, w, w)?.data === text) return canvas;
+    }
+    if (strict) throw new Error("unreadable");
+    return canvas;
+  }
+
   // the QR code as a picture with the name of the mix (or the tobaccos) below it
   async _qrMake(kind) {
     const s = this._s, x = s.sharing;
     if (!x) return;
     try {
-      const make = await qrMaker(this._static);
-      try { await document.fonts?.load("600 40px Outfit"); } catch { /* any other font does as well */ }
-      const text = kind === "code" ? x.qr_code : x.qr_link, title = x.name ? [x.name] : x.labels;
-      // with the logo only if it can be read again
-      let canvas = text.length > 700 ? null : qrPicture(make, text, title);
-      if (canvas) {
-        try {
-          const read = await qrReader(this._static), w = canvas.width, img = canvas.getContext("2d").getImageData(0, 0, w, w);
-          if (read(img.data, w, w)?.data !== text) canvas = null;
-        } catch { canvas = null; }
-      }
-      canvas ||= qrPicture(make, text, title, false);
+      const canvas = await this._qrCanvas(kind === "code" ? x.qr_code : x.qr_link, x.name ? [x.name] : x.labels);
       x.qr = { kind, url: canvas.toDataURL("image/png"), blob: await new Promise((ok) => canvas.toBlob(ok, "image/png")) };
       s.shMsg = "";
     } catch { s.shMsg = this._t.qrErr; }
@@ -99,7 +102,12 @@ export const SharePart = (Base) => class extends Base {
 
   // ---- reading a QR code: a photo, a saved picture or the camera; it stays on this device ----
   _scanned(text) {
+    if (this._labelScanned(text)) return;
     const s = this._s, code = String(text || "").match(MIX_CODE);
+    if (s.tab === "boxes") { // here only labels are expected, but a shared mix is welcome as well
+      if (!code) { s.bxNote = { bad: this._t[text ? "lbOther" : "scanNone"] }; this._render(); return; }
+      this._goTo("mixes", { imOpen: true });
+    }
     if (!code) { s.shPrev = null; s.shMsg = this._t[text ? "scanOther" : "scanNone"]; this._render(); return; }
     this._shRead(code[0]);
   }
@@ -121,7 +129,7 @@ export const SharePart = (Base) => class extends Base {
     this._camera(t.scanLive, t.scanHint, async () => {
       const read = await qrReader(this._static);
       return (video) => qrText(read, video, video.videoWidth, video.videoHeight, [900]);
-    }, (text) => { s.sharing = null; this._scanned(text); }, () => { s.sharing = null; s.shMsg = t.scanCam; this._render(); });
+    }, (text) => { s.sharing = null; this._scanned(text); }, () => { s.sharing = null; if (s.tab === "boxes") s.bxNote = { bad: t.scanCam }; else s.shMsg = t.scanCam; this._render(); });
   }
 
   async _copy(text) {

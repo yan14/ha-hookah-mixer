@@ -18,6 +18,7 @@ from .boxes import BoxStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .habits import HabitStore
+from .menu import MenuStore
 from .mixes import MixStore
 from .opinions import OpinionStore
 from .own_packs import OwnPackStore
@@ -34,6 +35,7 @@ class HookahStore(
     SavedData,
     BoxStore,
     BarcodeStore,
+    MenuStore,
     OwnPackStore,
     ShelfStore,
     EventStore,
@@ -76,6 +78,8 @@ class HookahStore(
         self.blocked: list[dict[str, Any]] = []  # mixes and pairs that are not suggested again
         self.boxes: list[dict[str, Any]] = []  # containers for finished pods, see ``boxes``
         self.ready: list[dict[str, Any]] = []  # mixed, not smoked yet, and in no container
+        self.menu: dict[str, Any] = self._clean_menu(None)  # for guests, see ``menu``
+        self.wished: list[dict[str, str]] = []  # what guests tapped on it, the oldest first
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
         self.tags_on = False  # the NFC tags of Home Assistant are listened to
@@ -142,6 +146,7 @@ class HookahStore(
         del self.recent[MAX_RECENT:]
         self._set_user_data({**self.clean_user_data({**data, "mixes": []}), "mixes": mixes})
         self.bookings = self._clean_bookings(data.get("bookings"))
+        self.wished = self._clean_wished(data.get("wished"))
         for b in self.bookings:  # what was deducted was no mere suggestion
             if (mix := self.mixes.get(b["key"])) and mix["suggested"]:
                 mix.update(suggested=False, count=1, mixed_ts=b["ts"])
@@ -177,6 +182,8 @@ class HookahStore(
             self.boxes = data["boxes"]
         if data["ready"] is not None:  # new in 1.32
             self.ready = data["ready"]
+        if data["menu"] is not None:  # new in 1.33
+            self.menu = data["menu"]
         if data["own_stock"] is not None:  # new in 1.31
             self.own_stock = data["own_stock"]
         if data["larder_names"] is not None:  # new in 1.20.1
@@ -212,6 +219,7 @@ class HookahStore(
             "blocked": self.blocked,
             "boxes": self.boxes,
             "ready": self.ready,
+            "menu": self.menu,
             "own_stock": self.own_stock,
             "settings": {
                 "use_larder": self.use_larder,
@@ -256,6 +264,7 @@ class HookahStore(
                 **self.user_data(),
                 "recent": self.recent,
                 "bookings": self.bookings,
+                "wished": self.wished,
                 "stock_seen": sorted(self.stock_seen) if self.stock_seen is not None else None,
                 "daily": self.daily,
                 "session": self.session,

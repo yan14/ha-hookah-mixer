@@ -21,6 +21,8 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | keep pods or tobacco that is mixed already | "More → Containers" |
 | be reminded of coal and heat | "More → Timer" |
 | plan several bowls | "More → Plan an evening" |
+| let friends choose from your mixes | "More → Menu for guests" |
+| label a container | "More → Containers", there "Print labels" |
 | mix for friends | "More → Guests and dislikes" |
 | never have a flavour in a mix again | "More → Guests and dislikes" |
 | allow a blocked mix again | "More → Never suggest again" |

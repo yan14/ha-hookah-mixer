@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, SIGNAL_TIMER
 from .coordinator import MAX_LOW, MixmakerCoordinator
 from .engine.session import SAYS, step_text, temperature
+from .engine.taxonomy import label_of
 from .session_notify import language
 from .store import HookahStore
 
@@ -32,6 +33,7 @@ async def async_setup_entry(
             MixSensor(coordinator, "mix_of_the_day"),
             AlmostEmptySensor(coordinator, "almost_empty"),
             OpenSensor(coordinator, "open_tobaccos"),
+            MenuSensor(coordinator, "guest_menu"),
             SessionStepSensor(coordinator.store, "session_step"),
             SessionEndSensor(coordinator.store, "session_end"),
         ]
@@ -117,6 +119,29 @@ class OpenSensor(_Base):
         if self._value is None:
             return None
         return {"tobaccos": self._value[:MAX_LOW], "longest_days": self._value[0]["days"] if self._value else None}
+
+
+class MenuSensor(_Base):
+    """How many mixes are on the menu for guests; 0 as long as it is not released for other users."""
+
+    _unrecorded_attributes = frozenset({"title", "mixes"})
+
+    @property
+    def native_value(self) -> int | None:
+        """The number of mixes."""
+        return None if self._value is None else len(self._value["mixes"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Name, flavours and strength in the language of Home Assistant; nothing else of the mixes."""
+        if self._value is None:
+            return None
+        lang = language(self.hass)
+        mixes = [
+            {**{k: m[k] for k in ("name", "notes", "strength")}, "flavours": [label_of(n, lang) for n in m["notes"]]}
+            for m in self._value["mixes"]
+        ]
+        return {"title": self._value["title"] if mixes else "", "mixes": mixes}
 
 
 class _SessionBase(SensorEntity):
