@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.34:** **🌡️ Tipps zu jedem Mix** – wie heiß, wie füllen, was tun, wenn es kratzt: nach Blatt und Anteil, für dein Gerät, und deine guten Sitzungen gehen vor.
+>
 > **1.33:** **📖 Eine Karte für deine Gäste** – sie wählen nach Aroma, auf deinem Tablet, ihrem Handy oder auf Papier. Dazu Etiketten mit QR-Code für deine Behälter.
 >
 > **1.32:** **🥣 Erst gemixt, später geraucht** – mehrere fertige Mixe können warten, der Timer rät nichts mehr, und das Tagebuch zeigt, was am besten war.
->
-> **1.31:** **⚖️ Gramm ohne Larder** – Packungen, Orte, Abbuchen und Zählen gehen jetzt auch ohne Larder. Alles davon ist freiwillig.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

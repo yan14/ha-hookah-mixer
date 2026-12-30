@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.34.0 - 2026-12-30
+
+Block B48 "Tips for a mix" (#133).
+
+- **Tips for a mix:** in the mixer and at saved mixes one line says which heat to start with. Behind it are heating up, filling, and what helps with too hot and too weak. It is worked out from the leaf and the share of each tobacco and follows the sliders.
+- **For your device:** choose once what you heat with, at the tips or under "Heads and pods". Degrees are only given where a source has numbers: Xkah Lite and Pro, ShishaX Volta, and for part of the values Enso Diamond and shii. For every other e-HMD and for coals it stays with words. You can add your own difference in degrees.
+- **Your experience comes first:** from two sessions with four or five stars on, their degrees (or coals) count. Your note on the heat of a tobacco moves the value.
+- **Honest:** it says where the values come from, that working them out by shares is a rule of thumb, and for which tobacco the leaf is missing. The sources are listed in the docs.
+- **"Set the timer to this"** fills the timer for today. It starts when you tap, and your saved plan stays as it is.
+
 ## 1.33.0 - 2026-12-30
 
 Block B46 "Guests and labels" (#129, #130).

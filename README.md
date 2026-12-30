@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.34:** **🌡️ Tips for every mix** – how hot, how to fill, what to do when it scratches: by leaf and share, for your device, and your own good sessions come first.
+>
 > **1.33:** **📖 A menu for your guests** – they choose by flavour on your tablet, on their phone or on paper. And labels with a QR code for your containers.
 >
 > **1.32:** **🥣 Mixed first, smoked later** – several finished mixes can wait, the timer guesses nothing, and the diary shows what worked best.
->
-> **1.31:** **⚖️ Grams without Larder** – packs, places, deducting and counting your stock now work on their own. All of it is optional.
 
 All versions: [changelog](CHANGELOG.md).
 
