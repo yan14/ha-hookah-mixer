@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.32.0 - 2026-12-30
+
+Block B45 "Learn from the diary" (#134, #135, #128).
+
+- **Mixed and smoked are two steps:** "Mixed" is now the button below a mix. It deducts the grams after the usual question and remembers the mix; the diary is written when you smoke it, and nothing is deducted a second time. "Smoked" is under "More for this mix" and still does both at once.
+- **Mixed, not smoked yet:** a list on the start page of the mixer and on the page of the containers, with amount and time. Several mixes can wait, also the same one twice. From there: smoked, timer, into a container (all or a part), remove, where Mixmaker asks whether the grams go back. Every step can be undone, and the list is in the backup.
+- **The timer no longer guesses a mix:** opened from "More" it starts without one, opened from a certain mix it has that one. You can choose, change or leave out the mix before, during and after the session. A mix that was ready leaves the list when its session goes into the diary.
+- **What worked best?** For a mix and for a tobacco your set-ups are compared by the new stars of a session. With few sessions it says so and claims nothing. "Again like that" prepares the timer and the diary; it starts only when you tap. Two sessions can be put side by side.
+- **How did it really taste?** Tap which flavour came through, was too much or too little. The mix shows expected next to tasted and shares for the next time. Nothing changes by itself. A text for the tuning can be copied, without name, notes and stock.
+- **Little heat:** the timer reminds you of your own note that a tobacco needs little heat.
+- Consumption and costs count from the deduction; the diary, "last smoked" and the number of sessions only when a mix is smoked. Existing entries stay as they are.
+
 ## 1.31.0 - 2026-12-30
 
 Block B44 "Grams without Larder" (#126, #127).

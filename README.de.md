@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.32:** **🥣 Erst gemixt, später geraucht** – mehrere fertige Mixe können warten, der Timer rät nichts mehr, und das Tagebuch zeigt, was am besten war.
+>
 > **1.31:** **⚖️ Gramm ohne Larder** – Packungen, Orte, Abbuchen und Zählen gehen jetzt auch ohne Larder. Alles davon ist freiwillig.
 >
 > **1.30:** **📅 Tagebuch nach Datum** – alle Sitzungen in einem Kalender, ein Mix nach dem anderen ohne Scrollen, und der letzte Rest eines Tabaks geht wirklich auf.
->
-> **1.29:** **🔎 Schneller finden** – eine Suche auf jeder Seite, „Mehr“ aufgeräumt und eine Seite mit allem, was noch fehlt.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
