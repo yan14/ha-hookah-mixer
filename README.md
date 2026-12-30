@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.31:** **⚖️ Grams without Larder** – packs, places, deducting and counting your stock now work on their own. All of it is optional.
+>
 > **1.30:** **📅 Diary by date** – all sessions in one calendar, one mix after the other without scrolling, and the last rest of a tobacco really used up.
 >
 > **1.29:** **🔎 Find things faster** – one search on every page, "More" in order, and one page with everything that is still missing.
->
-> **1.28:** **✨ A tidier mixer** – the whole mix on one phone screen, three clear steps below it, everything else one tap away.
 
 All versions: [changelog](CHANGELOG.md).
 

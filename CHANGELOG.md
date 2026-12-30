@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.31.0 - 2026-12-30
+
+Block B44 "Grams without Larder" (#126, #127).
+
+- **Own packs with grams, without Larder:** on the card of a tobacco or right after putting it on the shelf you can say how much is left, for one or several packs, with size, price, opened date, place and empty weight. All of it is optional: whoever only ticks tobaccos notices nothing.
+- **The same numbers everywhere:** rings, "Almost empty", how long it lasts, for how many bowls it is enough, "Use up", costs, travel bag, planned evening, statistics, year in review and the sensor for almost empty tobaccos.
+- **Deduct what you smoked:** "Smoked" and "Only deduct" take the grams out of the packs after asking, the open one first, with undo. A tobacco without an amount does not stop the rest.
+- **Places:** any name per pack, the filter on the shelf, and the choice which places count for the mixer. Move a pack or a part of it. Containers offer the same places.
+- **Count the stock:** pack by pack, also weighed with the pack. It can be interrupted; the differences are booked together at the end and can be undone.
+- **Price history** from the own packs, "Import shelf" with grams, and all of it in the backup.
+- **With Larder nothing changes.** Your own packs rest while the stock comes from there, are kept, and are never added to it.
+- Fixed: an entry in the diary by date could not be saved without a day.
+
 ## 1.30.0 - 2026-12-29
 
 Block B41 "Diary by date and the last rest" (#123, #132).
