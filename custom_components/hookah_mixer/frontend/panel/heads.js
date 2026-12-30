@@ -134,6 +134,6 @@ export const HeadsPart = (Base) => class extends Base {
 
   _renderProfiles() {
     const t = this._t;
-    return `${this._back()}<div class="card"><h2>${esc(t.profilesTitle)}</h2><p class="muted" style="margin:4px 0 8px">${esc(t.profilesIntro)}</p>${this._headsEditor(true)}</div>`;
+    return `${this._back()}<div class="card"><h2>${esc(t.profilesTitle)}</h2><p class="muted" style="margin:4px 0 8px">${esc(t.profilesIntro)}</p>${this._headsEditor(true)}</div><div class="card"><h2>${esc(t.tiHeatWith)}</h2><p class="muted">${esc(t.tiHeatWithHint)}</p>${this._tipPick("p")}${this._tipOffset()}</div>`;
   }
 };

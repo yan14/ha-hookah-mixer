@@ -65,6 +65,7 @@ class HookahStore(
         self.use_larder = True  # read the stock from Larder when it is there
         self.areas: list[str] = []  # Larder areas to use; empty = all
         self.low_g = DEFAULT_LOW_G
+        self.tips: dict[str, Any] = self._clean_tips(None)
         self.pack_g = DEFAULT_PACK_G
         self.mixer_view = MIXER_VIEWS[0]  # how the panel draws a mix
         self.ai_entity = ""  # AI Task entity the user switched on; empty: no AI
@@ -191,6 +192,7 @@ class HookahStore(
         self.use_larder = data["settings"]["use_larder"]
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
+        self.tips = data["settings"]["tips"]
         self.pack_g = data["settings"]["pack_g"]
         self.todo_list = data["settings"]["todo_list"]
         self.box_notify = data["settings"]["box_notify"]
@@ -225,6 +227,7 @@ class HookahStore(
                 "use_larder": self.use_larder,
                 "areas": self.areas,
                 "low_g": self.low_g,
+                "tips": self.tips,
                 "pack_g": self.pack_g,
                 "todo_list": self.todo_list,
                 "box_notify": self.box_notify,

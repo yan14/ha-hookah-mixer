@@ -121,6 +121,7 @@ from .timer import (
     ws_timer_targets,
     ws_timer_test,
 )
+from .tips import ws_tips_save
 from .words import ws_ai_mix, ws_say, ws_set_ai
 
 
@@ -214,6 +215,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_stats,
         ws_mix_share,
         ws_menu_save,
+        ws_tips_save,
         ws_menu_wish,
         ws_menu_wish_done,
         ws_mix_decode,
@@ -289,6 +291,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "boxes": store.boxes_json(),
             "ready": store.ready_json(),
             "menu": menu_state(store),
+            "tips": store.tips,
             "box_notify": store.box_notify,
             "tags": store.tags_on,
             "scan": store.recent_scan(),

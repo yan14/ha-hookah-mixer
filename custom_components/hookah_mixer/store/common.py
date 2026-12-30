@@ -39,6 +39,7 @@ MAX_BOXES = 60  # containers for finished pods
 MAX_BOX_NAME = 40
 MAX_BOX_PLACE = 80
 MAX_TASTES = 20  # flavours of a session
+TIP_DEVICES = ("xkah_lite", "xkah_pro", "volta", "enso", "shii", "ehmd", "coal")  # tips-table.js has the numbers
 MAX_MENU = 12  # mixes on the menu for guests
 MAX_MENU_NAME = 40
 MAX_WISHED = 60

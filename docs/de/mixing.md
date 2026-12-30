@@ -29,6 +29,13 @@
 - **Wünsche und Optionen:** Wünsche, Gäste, „Aufbrauchen“, Vorlage und Lagerorte stehen in einem Block. Am Handy ist er zugeklappt und sagt in einer Zeile, was gerade gilt.
 - **Abend planen:** „Mehr → Abend planen“ stellt zwei bis acht Köpfe nacheinander zusammen, zum Beispiel von leicht nach kräftig. Es gelten deine Wünsche für heute und die Gäste, die da sind. Kein Tabak wird öfter eingeplant, als der Bestand hergibt; reicht dein Regal nicht für alle Köpfe, steht das dabei. Jeden Kopf kannst du einzeln austauschen, im Mixer öffnen oder in die Reisetasche legen, und eine Liste sagt, was der ganze Abend braucht. Steht bei einem Tabak keine Stärke, zählt er als mittel. Der Plan bleibt 18 Stunden auf diesem Gerät. Gespeichert wird ein Mix erst, wenn du ihn in die Reisetasche legst, abgebucht wird nichts.
 - **Rezeptvorlagen:** feste Mix-Muster wie Barkeeper-Specs: Sour, Dessert, Long Drink und Beerenschale. Eine Vorlage legt Rollen (Basis, Partner, Akzent, frischer Abschluss) und eine Geschmacksrichtung fest; Mix and Match füllt sie aus deinem Regal. Wähle eine im Mixer oder lass den Mixer wählen. Unter „Mehr → Rezeptvorlagen“ legst du eigene an, kopierst eine eingebaute oder machst aus einem Mix eine Vorlage.
+- **Tipps zum Mix:** Unter dem Mix und bei gespeicherten Mixen steht aufklappbar, mit welcher Hitze du anfangen kannst, wie du anrauchst und füllst und was bei „Zu heiß“ und „Zu schwach“ hilft. Womit du heizt, wählst du einmal, dort oder unter „Mehr → Köpfe und Pods“.
+  - Der Wert folgt dem Blatt und den Anteilen, auch wenn du die Regler bewegst. Beispiel für einen Xkah: 80 % Virginia und 20 % Dark Blend ergeben 265 bis 275 Grad nach einem Start bei etwa 285.
+  - Grad gibt es nur, wo eine Quelle Zahlen nennt: Xkah Lite und Pro, ShishaX Volta, für einen Teil der Werte Enso Diamond und shii. Sonst und bei Kohle bleibt es bei Worten. 220 Grad sind auf einem Gerät heiß und auf dem anderen kalt.
+  - Die Umrechnung nach Anteilen ist eine Faustregel von Mixmaker. Die [Quellen](#quellen-der-tipps) sind sich nicht in allem einig.
+  - Deine Erfahrung geht vor: Ab zwei Sitzungen mit vier oder fünf Sternen gelten deren Grad. Deine Notiz zur Hitze eines Tabaks und eine eigene Abweichung verschieben den Wert.
+  - Fehlt bei einem Tabak das Blatt, sagt Mixmaker es und rechnet ihn nicht mit.
+  - „Timer damit einstellen“ übernimmt die Werte nur für heute. Dein gespeicherter Plan bleibt.
 - **Regler:** Je Tabak ein Regler, mit Finger, Maus oder Tastatur. Die anderen ziehen mit, damit die Summe bei 100 % bleibt, und die Gramm ändern sich beim Schieben. Einen genauen Anteil kannst du weiterhin eintippen. Das X nimmt einen Tabak aus dem Mix.
 - **Woher die Passung kommt:** Ein Tipp auf die Zahl zeigt, aus welchen Punkten sie entsteht und was Basis, Partner, Akzent und Frische bedeuten.
 - **Doppelte Aromen:** Bringen zwei Tabake eines Mixes dasselbe Aroma mit (zum Beispiel Pfirsich doppelt), steht das in der Mix-Karte, die Passung sinkt, Mix and Match vermeidet es und die Anteile fallen für die Wiederholung etwas kleiner aus. Kühlende Aromen, Vanille und Sahne dürfen doppelt vorkommen.
@@ -43,3 +50,12 @@
 ## So funktioniert es
 
 Das Geschmackswissen (Familien, Aromen, welche Kombinationen passen) ist eigens für dieses Projekt geschrieben. Es beschreibt Geschmack allgemein, z. B. süß und säuerlich, cremig und frisch, und hängt nicht an Marken. Du kannst es korrigieren. Jeder Vorschlag hat einen Begründungs-Code, den das Dashboard in deiner Sprache in Text umsetzt.
+
+## Quellen der Tipps
+
+Nachgesehen am 29. und 30. Dezember 2026. Ein Tipp ist keine Angabe des Herstellers; im Zweifel gilt die Anleitung deines Geräts.
+
+- Moze: [Xkah Pro](https://mozeshisha.de/en/knowledge/xkah-guide/xkah-pro-modes-and-preparation/), [Xkah Lite](https://mozeshisha.de/de/shisha-wissen/xkah-guide/xkah-lite-modi-und-vorbereitung/)
+- Hookain: [Vergleich der Geräte ohne Kohle](https://hookain.de/news/shisha-ohne-kohle)
+- Xkah: [heller und dunkler Tabak, ohne feste Grad](https://xkah.us/blogs/blogs/blonde-vs-dark-leaf-shisha-strength-packing-and-heat-explained)
+- Hookahpartner: [Mischen und Füllen](https://hookahpartner.com/blogs/news/hookah-flavor-mixing-guide)

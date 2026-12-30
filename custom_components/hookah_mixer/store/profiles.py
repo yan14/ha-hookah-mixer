@@ -12,6 +12,11 @@ from .common import MAX_GUESTS, MAX_HEAD_COUNT, MAX_HEAD_NAME, MAX_HEADS, MAX_TE
 class ProfileStore:
     """What the user set up."""
 
+    def set_tips(self, device: str, offset: int) -> None:
+        """What you heat with, for the tips at a mix."""
+        self.tips = self._clean_tips({"device": device, "offset": offset})
+        self._save(notify=False, shelf=False)
+
     def set_bag(self, bowls: dict[str, int], bowl_g: float | None) -> None:
         """Remember what is planned for the trip (only for mixes that are saved)."""
         self.bag = self._clean_bag({"bowls": {k: n for k, n in bowls.items() if k in self.mixes}, "bowl_g": bowl_g})

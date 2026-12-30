@@ -47,6 +47,7 @@ from .common import (
     MAX_TEMPLATES,
     MAX_VARIANTS,
     MIXER_VIEWS,
+    TIP_DEVICES,
     _number,
     entry_key,
 )
@@ -190,6 +191,7 @@ class SavedData:
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
+                "tips": cls._clean_tips(settings.get("tips")),
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "pack_g": float(pack) if _number(pack) and 1 <= pack <= 5000 else DEFAULT_PACK_G,
                 "ai_entity": ai if (ai := str(settings.get("ai_entity") or "")).startswith("ai_task.") else "",
@@ -288,6 +290,14 @@ class SavedData:
         entry["count"] = max(0, entry["count"] + times)
         if times > 0:
             entry["mixed_ts"], entry["suggested"] = dt_util.utcnow().isoformat(), False
+
+    @staticmethod
+    def _clean_tips(raw: Any) -> dict[str, Any]:
+        """What you heat with, for the tips at a mix, and degrees you always want more or less."""
+        raw = raw if isinstance(raw, dict) else {}
+        device, offset = raw.get("device"), raw.get("offset")
+        ok = device in TIP_DEVICES and type(offset) is int and -40 <= offset <= 40
+        return {"device": device if device in TIP_DEVICES else "", "offset": offset if ok else 0}
 
     @staticmethod
     def _clean_heads(raw: Any) -> list[dict[str, Any]]:

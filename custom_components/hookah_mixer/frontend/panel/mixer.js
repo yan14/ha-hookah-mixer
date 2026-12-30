@@ -404,6 +404,7 @@ export const MixerPart = (Base) => class extends Base {
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
         ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._habitNotes()}${done ? "" : this._restNote()}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
+        ${this._tipsHtml(s.selected, s.shares || s.mix.shares, this._curKey())}
         ${this._noteBar(s.selected)}${saved && !saved.suggested ? `<p class="muted" style="margin:8px 0 0">${this._usedText(saved)}</p>` : ""}
         <button class="fold" data-a="whyToggle" aria-expanded="${!!s.whyOpen}"><span><b>${esc(t.whyTitle)}</b></span><ha-icon icon="${s.whyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${s.whyOpen ? pairs : ""}
       </div>`;

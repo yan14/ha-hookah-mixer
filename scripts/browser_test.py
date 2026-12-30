@@ -205,6 +205,8 @@ def rate_save_discard(d: Dashboard) -> None:
 
 def better_mixing(d: Dashboard) -> None:
     """Locks, another tobacco in place of one, a wish, and what the score is made of."""
+    # mix() starts all over when it draws the mix that is ready, and then nothing is held any more
+    d.ask("e._boxDo('ready_drop', { ready_id: 'r1' }).then(() => 1)")
     d.mix()
     first, second = d.ask("[e._baseId(), e._s.selected.find((id) => id !== e._baseId())]")
     assert d.el(".nm[data-held]").count() == 1, "the base is held, nothing else"
@@ -1989,6 +1991,47 @@ def labels_for_containers(d: Dashboard) -> None:
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
+def tips_for_a_mix(d: Dashboard) -> None:
+    """The tips follow the device and the sliders, name what is missing, and fill the timer only when tapped."""
+    d.mix()
+    d.click("tiOpen")
+    d.el("#tidevice").select_option("coal")
+    d.until("e._s.data.tips.device === 'coal'")
+    assert d.el(".tirow").count() >= 4 and d.el("[data-a=tiTimer]").count() == 0, "no degrees for coals"
+    # a light and a dark tobacco, whatever the shelf of the demo holds, and no notes on heat
+    d.ask("""(() => { e._s.data.opinions = {}; const [x, y] = e._s.selected; e._by[x].base = 'virginia'; e._by[y].base = 'dark';
+        e._s.selected.slice(2).forEach((id) => { e._by[id].base = 'virginia'; }); return 1; })()""")
+    d.el("#tidevice").select_option("xkah_pro")
+    d.until("e._s.data.tips.device === 'xkah_pro'")
+    hold = "e._tip(e._s.selected, e._s.shares || e._s.mix.shares, e._curKey()).hold"
+    even = d.ask(hold)
+    d.ask(
+        "(e._s.shares = e._s.selected.map((_, i) => (i === 1 ? 80 : 20 / (e._s.selected.length - 1))), e._render(), 1)"
+    )
+    dark = d.ask(hold)
+    assert 265 <= even < dark <= 305, (even, dark)
+    assert f"{dark - 5}–{dark + 5}" in d.el("#tips").inner_text()
+    d.el("#tioffset").fill("-10")
+    d.el("#tioffset").press("Tab")
+    d.until("e._s.data.tips.offset === -10")
+    assert d.ask(hold) == dark - 10
+    text = d.el("#tips").inner_text()
+    assert "undefined" not in text and "{" not in text
+    d.click("tiTimer")
+    d.until("e._s.tab === 'timer' && e.shadowRoot.querySelector('#tmtip')")
+    assert not d.ask("e._session()") and d.ask("e._s.tm.plans.find((p) => p.id === 'ehmd').start_temp") == 310
+    assert d.ask("e._s.tmd.start_temp") >= dark - 10 and d.el("#tmmix").input_value() == "now"
+    d.more("profiles")
+    assert d.el("#tidevicep").input_value() == "xkah_pro"
+    key = d.ask("e._s.data.mixes.find((m) => !m.suggested && m.ids.length === 3).key")
+    d.tab("mixes")
+    d.details(key)
+    d.ask("(e._by[e._s.data.mixes.find((m) => m.key === a).ids[0]].base = '', e._render(), 1)", key)
+    d.click("tiOpen")
+    assert d.el("#tileaf").count() == 1
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
 def into_a_tin(d: Dashboard) -> None:
     """Part of a pack goes into the travel tin: the total stays, and it can be taken back."""
     total = "e._s.data.tobaccos.filter((x) => x.owned).reduce((n, x) => n + (x.stock_g || 0), 0)"
@@ -2111,6 +2154,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     learn_from_the_diary,
     menu_for_guests,
     labels_for_containers,
+    tips_for_a_mix,
     into_a_tin,
     shelf_extras,
     shelf_by_place,

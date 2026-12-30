@@ -82,6 +82,7 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         content = store.boxes[0]["content"]
         assert (content["key"], content["name"], content["shares"], content["grams"]) == (KEY, "Abend", [60, 40], 20)
         assert store.boxes[1]["content"] is None and store.box_notify is False
+    assert store.tips == ({"device": "xkah_pro", "offset": -5} if version >= (1, 34) else {"device": "", "offset": 0})
     if version >= (1, 33):
         (item,) = store.menu["items"]
         assert (store.menu["title"], store.menu["card"], item["name"]) == ("Tonight", True, "Fresh one")

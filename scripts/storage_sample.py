@@ -93,6 +93,8 @@ def main(root: str, target: str) -> None:
     if hasattr(store, "save_menu"):
         store.save_menu("Tonight", [{"ids": ids[:2], "shares": [60, 40], "name": "Fresh one"}], True)
         store.wish(store.menu["items"][0]["id"])
+    if hasattr(store, "set_tips"):  # new in 1.34
+        store.set_tips("xkah_pro", -5)
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
         do("own_take", packs, 12, "Mix: Abend")
         do("move_own_pack", packs[1], "Tasche", 25)

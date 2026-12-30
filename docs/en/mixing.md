@@ -29,6 +29,13 @@
 - **Wishes and options:** wishes, guests, "Use up", template and places are in one block. On the phone it is folded and says in one line what counts right now.
 - **Plan an evening:** "More → Plan an evening" puts together two to eight bowls one after the other, from light to strong for example. Your wishes for today and the guests who are there count. No tobacco is planned more often than the stock allows; if your shelf is not enough for all bowls, it says so. You can replace every bowl on its own, open it in the mixer or put it into the travel bag, and a list tells what the whole evening needs. A tobacco without a strength counts as medium. The plan stays on this device for 18 hours. A mix is only saved when you put it into the travel bag, and nothing is deducted.
 - **Recipe templates:** fixed mix patterns like cocktail specs: Sour, Dessert, Long drink and Berry bowl. A template names roles (base, partner, accent, fresh finish) and a taste direction; mix and match fills it from your shelf. Pick one on the Mixer tab or let the mixer choose. Under "More → Recipe templates" you make your own, copy a built-in one, or turn a mix into a template.
+- **Tips for this mix:** below the mix and at saved mixes you can unfold which heat to start with, how to heat up and fill, and what helps with "Too hot" and "Too weak". You choose once what you heat with, there or under "More → Heads and pods".
+  - The value follows the leaf and the shares, also while you move the sliders. Example for an Xkah: 80 % Virginia and 20 % dark blend give 265 to 275 degrees after a start at about 285.
+  - There are degrees only where a source gives numbers: Xkah Lite and Pro, ShishaX Volta, and for part of the values Enso Diamond and shii. Otherwise, and with coals, it stays with words. 220 degrees are hot on one device and cold on another.
+  - Working it out by shares is a rule of thumb of Mixmaker. The [sources](#sources-of-the-tips) do not agree on everything.
+  - Your experience comes first: from two sessions with four or five stars on, their degrees count. Your note on the heat of a tobacco and your own difference move the value.
+  - If the leaf of a tobacco is missing, Mixmaker says so and does not count it.
+  - "Set the timer to this" takes the values over only for today. Your saved plan stays.
 - **Sliders:** one slider per tobacco, by finger, mouse or keyboard. The others follow so that the sum stays at 100 %, and the grams change while you move. An exact share can still be typed. The X takes a tobacco out of the mix.
 - **Where the score comes from:** a tap on the score shows the points it is made of, and what base, partner, accent and fresh mean.
 - **Repeated flavours:** if two tobaccos of a mix bring the same flavour (peach twice, say), the mix card says so, the fit score drops, mix and match avoids it and the shares are a bit smaller for the repeat. Cooling flavours, vanilla and cream may repeat.
@@ -43,3 +50,12 @@
 ## How it works
 
 The flavour knowledge (families, notes, which combinations work) is our own, written for this project. It describes flavours in general terms such as sweet and tart, creamy and fresh, and does not depend on brands. You can correct it. Every suggestion comes with a reason code, which the dashboard turns into text in your language.
+
+## Sources of the tips
+
+Looked up on 29 and 30 December 2026. A tip is not a statement of the maker; if in doubt, the manual of your device counts.
+
+- Moze: [Xkah Pro](https://mozeshisha.de/en/knowledge/xkah-guide/xkah-pro-modes-and-preparation/), [Xkah Lite](https://mozeshisha.de/de/shisha-wissen/xkah-guide/xkah-lite-modi-und-vorbereitung/)
+- Hookain: [comparison of devices without coals](https://hookain.de/news/shisha-ohne-kohle)
+- Xkah: [light and dark leaf, no fixed degrees](https://xkah.us/blogs/blogs/blonde-vs-dark-leaf-shisha-strength-packing-and-heat-explained)
+- Hookahpartner: [mixing and filling](https://hookahpartner.com/blogs/news/hookah-flavor-mixing-guide)
