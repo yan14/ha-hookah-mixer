@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.35.0 - 2026-12-31
+
+Block B49 "Cleaning" (#136).
+
+- **Reminders to clean:** under "More → Cleaning" for bowl, hose, base and stem, HMD, e-HMD and parts of your own, after your own number of sessions, days or both. Everything is off until you switch it on.
+- **Only what was smoked counts,** worked out from the diary: not what is only mixed, and not an entry you deleted or a deduction you took back. A part can be limited to one kind of bowl or device where the diary names it.
+- **Quiet:** one line on the start page of the mixer when something is due. "Cleaned" starts again, can be taken back, and the day of the last cleaning stays visible.
+- **No made-up intervals:** the fields are empty. The docs list what shops recommend, with sources, and that they differ.
+- **For Home Assistant:** a sensor with what is due, and a blueprint for a message to your phone if you want one.
+- The reminders are in the backup and work without Larder.
+
 ## 1.34.0 - 2026-12-30
 
 Block B48 "Tips for a mix" (#133).
