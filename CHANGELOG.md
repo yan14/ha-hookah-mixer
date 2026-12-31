@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.37.0 - 2026-12-31
+
+Block B51 "How was it for everybody?" (#138).
+
+- **Ask guests how it was:** at the bottom of "More → Menu for guests", in the diary and after a session of the timer you choose the session, and your guests give one to five stars on this device. If they like, they also tap what was too much: too strong, too mild, too fresh or too sweet. The question for the age comes first, and every guest starts afresh.
+- **Without names:** only how often each answer came is saved. The average shows from three answers on.
+- **Apart from your own stars:** in the diary, with what worked best and in the statistics. Suggestions follow only your own stars until you switch on "Count for suggestions" in the statistics.
+- **Stays with you:** the answers are in the backup, but never in shared mixes, QR codes, exported lists or sensors. You can delete them, with undo.
+
 ## 1.36.0 - 2026-12-31
 
 Block B50 "Coals and accessories" (#137).
