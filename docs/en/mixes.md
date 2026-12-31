@@ -51,3 +51,15 @@ Mixmaker names a linked tag that has no name in Home Assistant, so you recognise
 - **Travel bag:** "More → Travel bag" adds up how many grams of which tobacco to take along for the mixes and bowls you plan, and marks what your stock does not cover.
 - **Statistics:** "More → Statistics" shows what you smoke most, which tobaccos on your shelf you never smoked, your best rated mixes, favourite brands and what you used up or added lately, for the last 30 days, the year or all time.
 - **Year in review:** "More → Year in review" shows the favourite mix, the most smoked tobacco, costs, discoveries, flavours and the diary of a year. It only uses what is already there and says so when that is little. With Larder, grams and costs come from its history, else they are estimated from your mixes. In January you see the old year first. "Make a picture" turns it into a picture without guests, notes, costs and the diary.
+
+## Cleaning
+
+"More → Cleaning" reminds you to clean: bowl, hose, base and stem, HMD, e-HMD and parts of your own. Everything is off until you switch it on.
+
+- **Interval:** you enter sessions (30 at most), days or both. With both, whichever comes first counts. Days only count when something was smoked since the last cleaning.
+- **Counted** is what was smoked, from the diary. A mix that is only mixed and still waits does not count. An entry you delete no longer counts.
+- **"Counts with"** limits a part to one kind of bowl or device, for example the HMD to sessions with an HMD. If the diary says nothing about it, the session counts.
+- **Due:** then there is a line on the start page of the mixer. "Cleaned" starts again, and a wrong tap can be taken back right after.
+- **On your phone** you only get something if you [set it up](home-assistant.md#be-reminded-to-clean).
+
+Mixmaker does not name a fixed interval, because the recommendations differ. Looked up on 31 December 2026: rinse mostly after every session, clean thoroughly after 2 to 3, 3 to 5 or 5 to 10 sessions. Sources: [hookah-shisha.com](https://www.hookah-shisha.com/c/other-hookah-accessories/cleaning-supplies), [Icon Hookah](https://iconhookah.com/blogs/hookah-how-to/how-to-clean-a-hookah), [Hookah Paradise](https://hookahparadise.com/blogs/hookah-heat-management-how-not-to-burn-your-bowl/how-to-clean-your-hookah-and-why-it-matters-more-than-you-think), [The Premium Way](https://www.thepremiumway.com/collections/hookah-maintenance). If in doubt, the instructions of the maker count, also on whether a hose can be washed.

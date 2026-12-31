@@ -31,6 +31,7 @@ SCREENS = {
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
 PAGES = (
+    "care",
     "menu",
     "timer",
     "evening",
@@ -1991,6 +1992,36 @@ def labels_for_containers(d: Dashboard) -> None:
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
+def cleaning(d: Dashboard) -> None:
+    """Off until switched on, no interval given, counts what is smoked, "Cleaned" can be taken back."""
+    d.click("clear") if d.el("[data-a=clear]").count() else None
+    d.until("!!e.shadowRoot.querySelector('#careline')")
+    d.el("#careline").click()
+    d.until("e._s.tab === 'care'")
+    row = lambda x: d.el(f"[data-part={x}]")  # noqa: E731
+    assert row("bowl").locator("[data-a=crDone]").count() == 1 and "due" in (row("bowl").get_attribute("class") or "")
+    assert row("base").locator("[data-a=crDone]").count() == 0, "off from the start"
+    row("base").locator("[data-f=on]").click()
+    d.until("e._s.crEdit === 'base' && e._s.data.care.find((p) => p.id === 'base').on")
+    assert d.el("#crsessions").input_value() == "" and d.el("#crdays").input_value() == "", "no made-up interval"
+    d.el("#crsessions").fill("1")
+    d.el("#crsessions").press("Tab")
+    d.until("e._s.data.care.find((p) => p.id === 'base').sessions === 1")
+    d.ask(
+        "e._ws('diary_add', { key: e._s.data.mixes[0].key, smoked: true, result: 'x' }).then(() => e._reloadMixes()).then(() => 1)"
+    )
+    d.until("e._s.data.care.find((p) => p.id === 'base').due")
+    d.click("crAll")
+    d.until("!e._s.data.care.some((p) => p.due) && e._s.crUndo.length > 1")
+    d.click("crUndo")
+    d.until("e._s.data.care.filter((p) => p.due).length > 1 && !e._s.crUndo")
+    d.el("#crnew").fill("Mund & Stück")
+    d.click("crAdd")
+    d.until("e._s.data.care.length === 6 && e._s.crEdit === e._s.data.care[5].id")
+    d.click("crDel")
+    d.until("e._s.data.care.length === 5")
+
+
 def tips_for_a_mix(d: Dashboard) -> None:
     """The tips follow the device and the sliders, name what is missing, and fill the timer only when tapped."""
     d.mix()
@@ -2154,6 +2185,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     learn_from_the_diary,
     menu_for_guests,
     labels_for_containers,
+    cleaning,
     tips_for_a_mix,
     into_a_tin,
     shelf_extras,

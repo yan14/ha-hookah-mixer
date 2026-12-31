@@ -1,0 +1,102 @@
+blueprint:
+  name: "Mixmaker: time to clean / Reinigen fällig"
+  description: >-
+    Tells you when something is due that you switched on under "More, Cleaning", the day after it became due and
+    then again after a pause until you tap "Cleaned".
+
+
+    Sagt dir, wenn etwas fällig ist, das du unter „Mehr, Pflege“ eingeschaltet hast: am Tag danach und dann nach
+    einer Pause wieder, bis du auf „Gereinigt“ tippst.
+  domain: automation
+  author: yan14
+  source_url: https://github.com/yan14/ha-hookah-mixer/blob/main/blueprints/automation/hookah_mixer/time_to_clean.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    due_sensor:
+      name: "Sensor: cleaning due / Reinigen fällig"
+      description: "The sensor of Mixmaker with this name. / Der Sensor von Mixmaker mit diesem Namen."
+      selector:
+        entity:
+          filter:
+            - integration: hookah_mixer
+              domain: sensor
+    pause:
+      name: "Remind again after / Wieder erinnern nach"
+      default: 7
+      selector:
+        number:
+          min: 1
+          max: 365
+          unit_of_measurement: "days / Tage"
+          mode: box
+    at:
+      name: "Time / Uhrzeit"
+      default: "17:00:00"
+      selector:
+        time:
+    phones:
+      name: "Phones / Handys"
+      description: "Devices with the Home Assistant app. / Geräte mit der Home-Assistant-App."
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    language:
+      name: "Language / Sprache"
+      default: de
+      selector:
+        select:
+          options:
+            - { value: de, label: "Deutsch" }
+            - { value: en, label: "English" }
+    more:
+      name: "More actions / Weitere Aktionen"
+      description: >-
+        For example a speaker. You can use the variables title, message and parts.
+        / Zum Beispiel ein Lautsprecher. Die Variablen title, message und parts stehen bereit.
+      default: []
+      selector:
+        action:
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input at
+
+actions:
+  - variables:
+      sensor: !input due_sensor
+      pause: !input pause
+      phones: !input phones
+      wanted_language: !input language
+      # nothing has to be remembered: a part is reported on the first day after it became due and then once per pause
+      parts: >-
+        {% set found = namespace(list=[]) %}
+        {% for p in state_attr(sensor, 'parts') or [] %}
+        {% set over = p.due_days | int - 1 %}
+        {% if over >= 0 and over % ([pause | int, 1] | max) == 0 %}{% set found.list = found.list + [p.name] %}{% endif %}
+        {% endfor %}
+        {{ found.list }}
+  - condition: template
+    value_template: "{{ parts | count > 0 }}"
+  - variables:
+      title: "{{ 'Reinigen fällig' if wanted_language == 'de' else 'Time to clean' }}"
+      message: "{{ parts | join(', ') }}"
+  - repeat:
+      for_each: "{{ phones }}"
+      sequence:
+        - action: "notify.mobile_app_{{ device_attr(repeat.item, 'name') | slugify }}"
+          continue_on_error: true
+          data:
+            title: "{{ title }}"
+            message: "{{ message }}"
+            data:
+              url: /hookah-mixer
+              clickAction: /hookah-mixer
+              tag: mixmaker-time-to-clean
+  - choose: []
+    default: !input more

@@ -2,6 +2,12 @@
 
 export const TEXT = {
   de: {
+    moreCare: "Pflege", fw_care: "Reinigen Putzen Säubern Schlauch Kopf Bowl Rauchsäule Erinnerung", bk_care: "Erinnerungen ans Reinigen", crIntro: "Mixmaker erinnert dich ans Reinigen, nach so vielen Sitzungen oder Tagen, wie du willst. Nur Gerauchtes zählt.",
+    cr_bowl: "Kopf", cr_hose: "Schlauch", cr_base: "Bowl und Rauchsäule", cr_hmd: "HMD", cr_ehmd: "E-HMD", crLine: "Reinigen fällig: {x}", crOff: "Aus.", crNoLimit: "Trag unter „Ändern“ Sitzungen oder Tage ein.", crIsDue: "Fällig.",
+    crOf: "{n} von {m}", crOver: "{n} statt {m}", crDay1: "1 Tag", crDays: "{n} Tagen", crSession1: "1 Sitzung", crSessions: "{n} Sitzungen", crLast: "Zuletzt gereinigt: {d}", crSince: "Gezählt seit {d}", crDone: "Gereinigt", crAll: "Alles Fällige gereinigt", crDoneNote: "Gereinigt: {x}", crChange: "Ändern",
+    crAfterSessions: "Nach Sitzungen", crAfterDays: "Nach Tagen", crBoth: "Mit beidem gilt, was zuerst kommt. Tage zählen nur, wenn seit dem letzten Reinigen geraucht wurde.", crWhich: "Zählt bei", crWhichHint: "Sitzungen, in deren Tagebuch dazu nichts steht, zählen mit.", crEvery: "jeder Sitzung",
+    crName: "Name", crNew: "Eigenes Teil", crNewHint: "Zum Beispiel Mundstück", crAddBtn: "Hinzufügen", crDel: "Teil löschen", crDelAsk: "Dieses Teil mit seinen Reinigungen löschen?",
+    crHint: "Wie oft, legst du fest. Shops raten meist zum Ausspülen nach jeder Sitzung, für das gründliche Reinigen nennen sie zwischen 2 und 10 Sitzungen. Im Zweifel gilt die Anleitung des Herstellers.",
     tiTitle: "Tipps zum Mix", tiIntro: "Ein Startwert, keine Regel. Geschmack und Kopf entscheiden mit.", tiChoose: "Wähle, womit du heizt", tiChooseHint: "Wähle unten, womit du heizt. Grad gibt es nur für Geräte, zu denen eine Quelle Zahlen nennt.", tiNoLeaf: "Das Blatt ist nicht eingetragen",
     tiDevice: "Womit heizt du?", tiNone: "Bitte wählen", ti_xkah_lite: "Xkah Lite", ti_xkah_pro: "Xkah Pro", ti_volta: "ShishaX Volta (beide Zonen gleich)",
     ti_enso: "Enso Diamond", ti_shii: "shii", ti_ehmd: "Anderes E-HMD", ti_coal: "Kohle", tiOffset: "Eigene Abweichung in Grad",
@@ -280,6 +286,12 @@ export const TEXT = {
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
+    moreCare: "Cleaning", fw_care: "care clean wash hose bowl base stem reminder maintenance", bk_care: "Reminders to clean", crIntro: "Mixmaker reminds you to clean, after as many sessions or days as you like. Only what was smoked counts.",
+    cr_bowl: "Bowl", cr_hose: "Hose", cr_base: "Base and stem", cr_hmd: "HMD", cr_ehmd: "e-HMD", crLine: "Time to clean: {x}", crOff: "Off.", crNoLimit: "Enter sessions or days under “Change”.", crIsDue: "Due.",
+    crOf: "{n} of {m}", crOver: "{n} instead of {m}", crDay1: "1 day", crDays: "{n} days", crSession1: "1 session", crSessions: "{n} sessions", crLast: "Last cleaned: {d}", crSince: "Counted since {d}", crDone: "Cleaned", crAll: "Cleaned all that is due", crDoneNote: "Cleaned: {x}", crChange: "Change",
+    crAfterSessions: "After sessions", crAfterDays: "After days", crBoth: "With both, whichever comes first counts. Days only count when something was smoked since the last cleaning.", crWhich: "Counts with", crWhichHint: "Sessions whose diary says nothing about it count too.", crEvery: "every session",
+    crName: "Name", crNew: "Your own part", crNewHint: "For example mouthpiece", crAddBtn: "Add", crDel: "Delete this part", crDelAsk: "Delete this part and its cleanings?",
+    crHint: "You decide how often. Shops mostly recommend rinsing after every session; for a thorough cleaning they name between 2 and 10 sessions. If in doubt, the instructions of the maker count.",
     tiTitle: "Tips for this mix", tiIntro: "A starting point, not a rule. Taste and bowl have a say too.", tiChoose: "Choose what you heat with", tiChooseHint: "Choose below what you heat with. There are degrees only for devices for which a source gives numbers.", tiNoLeaf: "The leaf is not entered",
     tiDevice: "What do you heat with?", tiNone: "Please choose", ti_xkah_lite: "Xkah Lite", ti_xkah_pro: "Xkah Pro", ti_volta: "ShishaX Volta (both zones alike)",
     ti_enso: "Enso Diamond", ti_shii: "shii", ti_ehmd: "Another e-HMD", ti_coal: "Coals", tiOffset: "Your own difference in degrees",

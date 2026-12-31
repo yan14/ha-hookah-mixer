@@ -46,6 +46,7 @@ from .boxes import (
     ws_tin_undo,
     ws_tins,
 )
+from .care import ws_care_delete, ws_care_done, ws_care_save
 from .common import (
     _habits_json,
     _info_json,
@@ -216,6 +217,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_share,
         ws_menu_save,
         ws_tips_save,
+        ws_care_save,
+        ws_care_delete,
+        ws_care_done,
         ws_menu_wish,
         ws_menu_wish_done,
         ws_mix_decode,
@@ -292,6 +296,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "ready": store.ready_json(),
             "menu": menu_state(store),
             "tips": store.tips,
+            "care": store.care_json(),
             "box_notify": store.box_notify,
             "tags": store.tags_on,
             "scan": store.recent_scan(),

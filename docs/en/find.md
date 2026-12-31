@@ -21,6 +21,7 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | keep pods or tobacco that is mixed already | "More → Containers" |
 | know which heat suits a mix | in the mixer "Tips for this mix" |
 | be reminded of coal and heat | "More → Timer" |
+| be reminded to clean | "More → Cleaning" |
 | plan several bowls | "More → Plan an evening" |
 | let friends choose from your mixes | "More → Menu for guests" |
 | label a container | "More → Containers", there "Print labels" |

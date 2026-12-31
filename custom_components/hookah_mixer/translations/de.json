@@ -47,6 +47,10 @@
         "name": "Offene Tabake",
         "unit_of_measurement": "Tabake"
       },
+      "cleaning_due": {
+        "name": "Reinigen fällig",
+        "unit_of_measurement": "Teile"
+      },
       "guest_menu": {
         "name": "Karte für Gäste",
         "unit_of_measurement": "Mixe"

@@ -51,3 +51,15 @@ Mixmaker gibt einem verknüpften Tag ohne Namen in Home Assistant einen Namen, d
 - **Reisetasche:** „Mehr → Reisetasche“ rechnet aus, wie viel Gramm von welchem Tabak du für die geplanten Mixe und Köpfe einpacken musst, und markiert, was dein Bestand nicht hergibt.
 - **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten rauchst, welche Tabake in deinem Regal du noch nie geraucht hast, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
 - **Jahresrückblick:** „Mehr → Jahresrückblick“ zeigt Lieblingsmix, meistgerauchten Tabak, Kosten, Entdeckungen, Aromen und das Tagebuch eines Jahres. Er nutzt nur, was schon da ist, und sagt es, wenn es wenig ist. Mit Larder kommen Gramm und Kosten aus dessen Verlauf, sonst sind sie aus deinen Mixen geschätzt. Im Januar siehst du zuerst das alte Jahr. „Bild erstellen“ macht daraus ein Bild ohne Gäste, Notizen, Kosten und Tagebuch.
+
+## Pflege
+
+„Mehr → Pflege“ erinnert dich ans Reinigen: Kopf, Schlauch, Bowl und Rauchsäule, HMD, E-HMD und eigene Teile. Alles ist aus, bis du es einschaltest.
+
+- **Abstand:** Du trägst Sitzungen (höchstens 30), Tage oder beides ein. Mit beidem gilt, was zuerst kommt. Tage zählen nur, wenn seit dem letzten Reinigen geraucht wurde.
+- **Gezählt** wird aus dem Tagebuch, was geraucht wurde. Ein Mix, der nur gemixt ist und noch wartet, zählt nicht. Löschst du einen Eintrag, zählt er nicht mehr.
+- **„Zählt bei“** beschränkt ein Teil auf einen Kopf oder ein Gerät, zum Beispiel das HMD auf Sitzungen mit HMD. Steht dazu nichts im Tagebuch, zählt die Sitzung mit.
+- **Fällig:** Dann steht eine Zeile auf der Startseite des Mixers. „Gereinigt“ fängt neu an, ein falscher Tipp lässt sich gleich danach zurücknehmen.
+- **Aufs Handy** kommt nur etwas, wenn du es [einrichtest](home-assistant.md#ans-reinigen-erinnern).
+
+Einen festen Abstand gibt Mixmaker nicht vor, denn die Empfehlungen gehen auseinander. Nachgesehen am 31. Dezember 2026: Ausspülen meist nach jeder Sitzung, gründlich reinigen nach 2 bis 3, 3 bis 5 oder 5 bis 10 Sitzungen. Quellen: [hookah-shisha.com](https://www.hookah-shisha.com/c/other-hookah-accessories/cleaning-supplies), [Icon Hookah](https://iconhookah.com/blogs/hookah-how-to/how-to-clean-a-hookah), [Hookah Paradise](https://hookahparadise.com/blogs/hookah-heat-management-how-not-to-burn-your-bowl/how-to-clean-your-hookah-and-why-it-matters-more-than-you-think), [The Premium Way](https://www.thepremiumway.com/collections/hookah-maintenance). Im Zweifel gilt die Anleitung des Herstellers, auch dazu, ob ein Schlauch waschbar ist.

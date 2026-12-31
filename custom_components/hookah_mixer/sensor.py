@@ -20,6 +20,7 @@ from .engine.session import SAYS, step_text, temperature
 from .engine.taxonomy import label_of
 from .session_notify import language
 from .store import HookahStore
+from .store.care import part_name
 
 
 async def async_setup_entry(
@@ -34,6 +35,7 @@ async def async_setup_entry(
             AlmostEmptySensor(coordinator, "almost_empty"),
             OpenSensor(coordinator, "open_tobaccos"),
             MenuSensor(coordinator, "guest_menu"),
+            CareSensor(coordinator, "cleaning_due"),
             SessionStepSensor(coordinator.store, "session_step"),
             SessionEndSensor(coordinator.store, "session_end"),
         ]
@@ -142,6 +144,30 @@ class MenuSensor(_Base):
             for m in self._value["mixes"]
         ]
         return {"title": self._value["title"] if mixes else "", "mixes": mixes}
+
+
+class CareSensor(_Base):
+    """How many parts want to be cleaned; 0 as long as no reminder is switched on."""
+
+    _unrecorded_attributes = frozenset({"parts"})
+
+    @property
+    def native_value(self) -> int | None:
+        """The number of parts that are due."""
+        return None if self._value is None else len(self._value)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Which ones, how much they were used since, and for how many days they are due."""
+        if self._value is None:
+            return None
+        lang = language(self.hass)
+        return {
+            "parts": [
+                {"name": part_name(p, lang), "sessions": p["count"], "days": p["since_days"], "due_days": p["due_days"]}
+                for p in self._value
+            ]
+        }
 
 
 class _SessionBase(SensorEntity):

@@ -32,6 +32,7 @@ The card is visible to everyone who may see the dashboard; the buttons are only 
 | Timer: next step at | when that step is due |
 | Tobaccos almost empty | how many are below your threshold and which ones (needs grams, from Larder or your own packs) |
 | Menu for guests | how many mixes are on it, with name, flavours and strength; 0 as long as you do not release it for other users |
+| Cleaning due | how many parts you wanted to clean, which ones, and for how many days they are due ([cleaning](mixes.md#cleaning)) |
 | Open tobaccos | how many have a date of opening, which ones and for how many days |
 
 `hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one. The actions for the timer are described [there](timer.md#in-automations).
@@ -73,6 +74,12 @@ Alexa knows questions of your own only as a routine. So the way leads through a 
 3. Create a routine in the Alexa app: your sentence is the trigger, this scene is the action.
 
 For scripts of your own, `hookah_mixer.say_mix` returns the sentence in the field `text`, for the mix of the day (`day`), the last one (`last`) or a saved mix by its name.
+
+### Be reminded to clean
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Ftime_to_clean.yaml)
+
+The blueprint sends a message to your phone when something is due under "More → Cleaning": the day after, and then again after a pause until you tap "Cleaned". Without it there is no message.
 
 ### Reminder of packs that are open for long
 

@@ -15,6 +15,7 @@ from ..engine.session import clean_session
 from ..larder_source import LarderSnapshot
 from .barcodes import BarcodeStore
 from .boxes import BoxStore
+from .care import CareStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .habits import HabitStore
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 class HookahStore(
     SavedData,
     BoxStore,
+    CareStore,
     BarcodeStore,
     MenuStore,
     OwnPackStore,
@@ -81,6 +83,7 @@ class HookahStore(
         self.ready: list[dict[str, Any]] = []  # mixed, not smoked yet, and in no container
         self.menu: dict[str, Any] = self._clean_menu(None)  # for guests, see ``menu``
         self.wished: list[dict[str, str]] = []  # what guests tapped on it, the oldest first
+        self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
         self.tags_on = False  # the NFC tags of Home Assistant are listened to
@@ -185,6 +188,8 @@ class HookahStore(
             self.ready = data["ready"]
         if data["menu"] is not None:  # new in 1.33
             self.menu = data["menu"]
+        if data["care"] is not None:  # new in 1.35
+            self.care = data["care"]
         if data["own_stock"] is not None:  # new in 1.31
             self.own_stock = data["own_stock"]
         if data["larder_names"] is not None:  # new in 1.20.1
@@ -222,6 +227,7 @@ class HookahStore(
             "boxes": self.boxes,
             "ready": self.ready,
             "menu": self.menu,
+            "care": self.care,
             "own_stock": self.own_stock,
             "settings": {
                 "use_larder": self.use_larder,

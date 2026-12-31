@@ -60,6 +60,7 @@ def snapshot(store: HookahStore) -> dict[str, Any]:
         "mix_of_the_day": day_mix,
         "almost_empty": low,
         "low_g": store.low_g,
+        "cleaning_due": [p for p in store.care_json() if p["due"]],
         "guest_menu": {"title": store.menu["title"], "mixes": store.public_menu() if store.menu["card"] else []},
     }
 

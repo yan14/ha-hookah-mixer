@@ -95,6 +95,10 @@ def main(root: str, target: str) -> None:
         store.wish(store.menu["items"][0]["id"])
     if hasattr(store, "set_tips"):  # new in 1.34
         store.set_tips("xkah_pro", -5)
+    if hasattr(store, "save_care"):  # new in 1.35
+        store.save_care("bowl", on=True, sessions=3, counts="head:vortex")
+        store.save_care(None, name="Mouthpiece", on=True, days=14)
+        store.cleaned(["bowl"])
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
         do("own_take", packs, 12, "Mix: Abend")
         do("move_own_pack", packs[1], "Tasche", 25)

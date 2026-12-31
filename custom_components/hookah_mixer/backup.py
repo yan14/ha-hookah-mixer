@@ -36,6 +36,7 @@ def counts(data: dict[str, Any]) -> dict[str, int | None]:
         "boxes": len(data["boxes"]) if data["boxes"] is not None else None,
         "ready": sum(1 for r in data["ready"] if r["content"]) if data["ready"] is not None else None,
         "menu": len(data["menu"]["items"]) if data["menu"] is not None else None,
+        "care": sum(1 for p in data["care"] if p["on"]) if data["care"] is not None else None,
         "packs": len(data["own_stock"]["packs"]) if data["own_stock"] is not None else None,
         "plans": len(data["timer"]["plans"]) if data["timer"] is not None else None,
         "opinions": len(data["opinions"]) if data["opinions"] is not None else None,

@@ -205,6 +205,10 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 for i, m in enumerate(mixes[:3])
             ]
         },
+        "care": [
+            {"id": "bowl", "on": True, "sessions": 2, "log": [(now - timedelta(days=12)).isoformat()]},
+            {"id": "hose", "on": True, "sessions": 8, "days": 30, "log": [(now - timedelta(days=9)).isoformat()]},
+        ],
         "own_stock": own_stock(lang, now, ids),
         "codes": CODES,
         "opinions": {

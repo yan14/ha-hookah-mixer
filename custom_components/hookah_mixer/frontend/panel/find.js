@@ -17,6 +17,7 @@ export const FindPart = (Base) => class extends Base {
       ["everyday", "boxes", t.moreBoxes, ICON.boxes, page("boxes")],
       ["everyday", "guests", t.moreGuests, ICON.guests, page("guests")],
       ["everyday", "menu", t.moreMenu, ICON.menu, page("menu")],
+      ["everyday", "care", t.moreCare, ICON.care, page("care")],
       ["everyday", "shopping", t.moreShopping, ICON.shopping, page("shopping")],
       ["everyday", "bag", t.moreBag, ICON.bag, page("bag")],
       ["overview", "stats", t.moreStats, ICON.stats, page("stats")],

@@ -32,6 +32,7 @@ Die Karte sehen alle, die das Dashboard sehen dürfen; die Knöpfe gibt es nur f
 | Timer: nächster Schritt um | wann dieser Schritt dran ist |
 | Tabake fast leer | wie viele unter deiner Schwelle liegen und welche (braucht Gramm, aus Larder oder eigenen Packungen) |
 | Karte für Gäste | wie viele Mixe darauf stehen, mit Name, Aromen und Stärke; 0, solange du sie nicht für andere Benutzer freigibst |
+| Reinigen fällig | wie viele Teile du reinigen wolltest, welche, und seit wie vielen Tagen sie fällig sind ([Pflege](mixes.md#pflege)) |
 | Offene Tabake | wie viele ein Datum der Öffnung haben, welche und seit wie vielen Tagen |
 
 `hookah_mixer.generate_mix` stellt einen Mix zusammen (auf Wunsch um einen Tabak herum, mit Vorlage, mit oder ohne bestimmte Aromen, zum Aufbrauchen und gespeichert), `hookah_mixer.save_mix` speichert einen. Die Aktionen für den Timer stehen [dort](timer.md#in-automationen).
@@ -73,6 +74,12 @@ Alexa kennt eigene Fragen nur als Routine. Der Weg geht deshalb über ein Skript
 3. Lege in der Alexa-App eine Routine an: Auslöser ist dein Satz, Aktion ist diese Szene.
 
 Für eigene Skripte gibt `hookah_mixer.say_mix` den Satz im Feld `text` zurück, für den Mix des Tages (`day`), den letzten (`last`) oder einen gespeicherten Mix mit seinem Namen.
+
+### Ans Reinigen erinnern
+
+[![Blueprint importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fyan14%2Fha-hookah-mixer%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhookah_mixer%2Ftime_to_clean.yaml)
+
+Der Blueprint schickt eine Nachricht aufs Handy, wenn unter „Mehr → Pflege“ etwas fällig ist: am Tag danach und dann nach einer Pause wieder, bis du auf „Gereinigt“ tippst. Ohne ihn kommt keine Nachricht.
 
 ### An lange offene Packungen erinnern
 

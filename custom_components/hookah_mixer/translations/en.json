@@ -47,6 +47,10 @@
         "name": "Open tobaccos",
         "unit_of_measurement": "tobaccos"
       },
+      "cleaning_due": {
+        "name": "Cleaning due",
+        "unit_of_measurement": "parts"
+      },
       "guest_menu": {
         "name": "Menu for guests",
         "unit_of_measurement": "mixes"
