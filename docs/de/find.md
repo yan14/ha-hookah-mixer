@@ -21,6 +21,7 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | Pods oder fertigen Tabak aufbewahren | „Mehr → Behälter“ |
 | wissen, mit welcher Hitze ein Mix gut wird | im Mixer „Tipps zum Mix“ |
 | an Kohle und Hitze erinnert werden | „Mehr → Timer“ |
+| Kohlen, Alufolie und Mundstücke mitzählen | „Mehr → Kohle und Zubehör“ |
 | ans Reinigen erinnert werden | „Mehr → Pflege“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |
 | Freunde aus deinen Mixen wählen lassen | „Mehr → Karte für Gäste“ |

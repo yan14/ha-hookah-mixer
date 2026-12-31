@@ -419,7 +419,9 @@ def diary_of(session: Mapping[str, Any]) -> dict[str, Any]:
     hot = next((at for i, at in done if steps[i]["say"] == "heated" and at >= ready), None)
     coals = {k: plan[k] for k in ("coals", "layout") if plan[k]}
     start = {**coals, "minutes": round(minutes(ready, hot))} if hot is not None else {}
-    return {"device": "", "start": start, "smoke": {**coals, "minutes": round(minutes(hot or ready, end))}}
+    fresh = sum(1 for e in session["log"] if e["what"] == "done" and steps[e["index"]]["say"] == "replace")
+    found = {"device": "", "start": start, "smoke": {**coals, "minutes": round(minutes(hot or ready, end))}}
+    return {**found, "fresh": fresh} if fresh else found
 
 
 def clean_session(raw: Any) -> dict[str, Any] | None:

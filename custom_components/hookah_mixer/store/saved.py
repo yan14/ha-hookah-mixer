@@ -188,6 +188,7 @@ class SavedData:
             "ready": cls._clean_boxes(data["ready"], names=False) if "ready" in data else None,  # nor before 1.32
             "menu": cls._clean_menu(data["menu"]) if "menu" in data else None,  # nor before 1.33
             "care": cls._clean_care(data["care"]) if "care" in data else None,  # nor before 1.35
+            "supplies": cls._clean_supplies(data["supplies"]) if "supplies" in data else None,  # nor before 1.36
             "own_stock": cls._clean_own_stock(data["own_stock"]) if "own_stock" in data else None,  # nor before 1.31
             "settings": {
                 "use_larder": bool(settings.get("use_larder", True)),
@@ -432,6 +433,7 @@ class SavedData:
                     "booked": cls._clean_booked(e.get("booked")),
                     "box": " ".join(str(e.get("box") or "").split())[:MAX_BOX_NAME],  # smoked from this container
                     "later": e.get("later") is True,  # mixed before, so a deduction was no session yet
+                    "fresh": e["fresh"] if type(e.get("fresh")) is int and 0 < e["fresh"] <= 20 else 0,  # new coals
                     "stars": e["stars"] if type(e.get("stars")) is int and 1 <= e["stars"] <= 5 else 0,
                     "taste": cls._clean_taste(e.get("taste")),
                 }

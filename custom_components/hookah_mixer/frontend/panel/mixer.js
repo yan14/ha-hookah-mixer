@@ -411,7 +411,7 @@ export const MixerPart = (Base) => class extends Base {
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${this._wishedCard()}${this._readyCard(true)}${this._careLine()}${selCard}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${this._wishedCard()}${this._readyCard(true)}${selCard}${this._careLine()}${this._suLine()}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
     return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._waysFold()}${fitsCard}</div></div>`;
   }
 

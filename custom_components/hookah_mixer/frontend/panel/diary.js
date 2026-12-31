@@ -89,7 +89,7 @@ export const DiaryPart = (Base) => class extends Base {
         <b>${esc(t.dStart)}</b>${this._phaseForm(m.key, d, "st", ehmd)}<b>${esc(t.dSmoke)}</b>${this._phaseForm(m.key, d, "sm", ehmd, false)}
         ${dl("dl-head", hints.head_desc)}${dl("dl-coals", hints.coals)}${dl("dl-layout", hints.layout)}</div>` : ""}
       <div class="row" style="margin-top:10px"><button class="btn" data-a="diaryAdd" data-k="${k}"><ha-icon icon="${d.edit ? "mdi:check" : "mdi:plus"}"></ha-icon>${esc(d.edit ? t.save : t.dAdd)}</button>${d.edit ? `<button class="btn sec" data-a="diaryStop" data-k="${k}">${esc(t.cancel)}</button>` : ""}</div>
-      ${s.dBad === m.key ? `<div class="warn" role="status">${esc(t.dBadDay)}</div>` : ""}${s.dDone === m.key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}`;
+      ${s.dBad === m.key ? `<div class="warn" role="status">${esc(t.dBadDay)}</div>` : ""}${s.dDone === m.key ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>${this._suLine()}` : ""}`;
   }
 
   _diaryHtml(m) {
@@ -97,7 +97,7 @@ export const DiaryPart = (Base) => class extends Base {
     const toggle = `<button class="btn sec" data-a="diaryToggle" data-k="${esc(m.key)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.diaryTitle)}${list.length ? ` (${list.length})` : ""}</button>`;
     if (!open) return `<div class="row" style="margin:6px 0 0">${toggle}</div>`;
     const rows = [...list].reverse().map((e) => {
-      const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : ""].filter(Boolean);
+      const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts)].filter(Boolean);
       if (!lines.length) lines.push(t.smBtn);
       return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span><br>${lines.map(esc).join("<br>")}</span>
         <button class="btn sec" data-a="diaryEdit" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dEdit)}" aria-label="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>

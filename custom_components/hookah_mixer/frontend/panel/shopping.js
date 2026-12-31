@@ -25,7 +25,7 @@ export const ShoppingPart = (Base) => class extends Base {
         const bits = [x.stock_g != null ? t.leftG.replace("{g}", x.stock_g) : "", this._lastsText(x.id), this._minText(x.id), best ? `${best.store} ${this._money(best.price)}` : ""].filter(Boolean);
         return `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div><div class="b">${esc(bits.join(" · "))}</div></div>${this._cart(x.id)}</div>`;
       }).join("");
-      body = `<div class="row" style="margin:10px 0"><button class="btn sec" data-a="wiPick"><ha-icon icon="mdi:crystal-ball"></ha-icon>${esc(t.wiTitle)}</button></div>${this._todoBox()}${s.slMsg ? `<p id="slmsg"><b>${esc(s.slMsg)}</b></p>` : ""}${low ? `<h3>${esc(t.buyLow)}</h3><p class="muted">${esc(t.buyLowHint)}</p>${low}` : ""}<h3 style="margin-top:16px">${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
+      body = `<div class="row" style="margin:10px 0"><button class="btn sec" data-a="wiPick"><ha-icon icon="mdi:crystal-ball"></ha-icon>${esc(t.wiTitle)}</button></div>${this._todoBox()}${s.slMsg ? `<p id="slmsg"><b>${esc(s.slMsg)}</b></p>` : ""}${low ? `<h3>${esc(t.buyLow)}</h3><p class="muted">${esc(t.buyLowHint)}</p>${low}` : ""}${this._suLow()}<h3 style="margin-top:16px">${esc(t.buyMissing)}</h3><p class="muted">${esc(missing ? t.buyMissingHint : t.buyMissingNone)}</p>${missing}
         <h3 style="margin-top:16px">${esc(t.buyUseful)}</h3><p class="muted">${esc(useful ? t.buyUsefulHint : t.buyFew)}</p>${useful}`;
     }
     return `${this._back()}<div class="card"><h2>${esc(t.moreShopping)}</h2><p class="muted">${esc(t.buyIntro)}</p>${body}</div>`;
@@ -81,7 +81,7 @@ export const ShoppingPart = (Base) => class extends Base {
   _bagCopy() {
     const s = this._s, t = this._t, b = s.bag;
     const mixes = s.data.mixes.filter((m) => b.bowls[m.key]).map((m) => `${b.bowls[m.key]}× ${this._mixName(m)}`);
-    this._copy([t.moreBag, ...mixes, "", ...s.bagRes.rows.map((x) => `- ${this._label(x.id)}: ${this._num(x.grams)} ${t.g}`)].join("\n"));
+    this._copy([t.moreBag, ...mixes, "", ...s.bagRes.rows.map((x) => `- ${this._label(x.id)}: ${this._num(x.grams)} ${t.g}`), ...this._su().items.filter((i) => i.plan).map((i) => `- ${i.name}: ${this._suPieces(i.use * s.bagRes.bowls)}`)].join("\n"));
   }
 
   _renderBag() {
@@ -98,7 +98,7 @@ export const ShoppingPart = (Base) => class extends Base {
         ${r.rows.map((x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div>
           <div class="${x.missing_g ? "warn" : "b"}">${esc(x.missing_g == null ? t.bagUnknown : x.missing_g ? t.bagShort.replace("{g}", this._num(x.missing_g)) : t.bagOk)}</div></div>
           <b style="white-space:nowrap">${this._num(x.grams)} ${esc(t.g)}</b>${x.missing_g ? this._cart(x.id) : ""}</div>`).join("")}
-        <div class="row" style="margin-top:10px"><button class="btn sec" data-a="bagCopy"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.bagCopy)}</button>
+        ${this._suNeeds(r.bowls)}<div class="row" style="margin-top:10px"><button class="btn sec" data-a="bagCopy"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.bagCopy)}</button>
           <button class="btn sec" data-a="bagClear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.bagClear)}</button></div>`;
     }
     const todo = r?.rows?.some((x) => x.missing_g) ? this._todoBox() : "";

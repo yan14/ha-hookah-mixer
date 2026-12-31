@@ -59,7 +59,7 @@ export const CalendarPart = (Base) => class extends Base {
   _calRow({ m, e }) {
     const s = this._s, t = this._t, k = `data-k="${esc(m.key)}"`, ts = `data-ts="${esc(e.ts)}"`, name = this._mixName(m), editing = s.dd[m.key]?.edit === e.ts;
     const known = m.ids.every((id) => this._by[id]);
-    const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : ""].filter(Boolean);
+    const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts)].filter(Boolean);
     return `<div class="statrow"><span class="n">${known ? `<button class="calmix" data-a="openMix" ${k}>${esc(name)}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : `<b>${esc(name)}</b><br>`}<span class="muted">${(lines.length ? lines : [t.smBtn]).map(esc).join("<br>")}</span></span>
         <button class="btn sec" data-a="diaryEdit" ${k} ${ts} aria-label="${esc(`${t.dEdit}: ${name}`)}" title="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
         <button class="btn sec" data-a="diaryDel" ${k} ${ts} aria-label="${esc(`${t.dDel}: ${name}`)}" title="${esc(t.dDel)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>
@@ -79,6 +79,6 @@ export const CalendarPart = (Base) => class extends Base {
     const none = all.length ? `<p class="muted">${esc(t.caNone)}</p><div class="row">${go(older, "mdi:chevron-left")}${go(newer, "mdi:chevron-right")}</div>` : `<p class="muted">${esc(t.caEmpty)}</p>`;
     return `${this._back()}<div class="ptitle"><h1>${esc(t.moreDays)}</h1><p class="sub">${esc(t.caIntro)}</p></div>
       <div class="grid"><div><div class="card"><div class="row sp">${step(-1, "mdi:chevron-left", t.caPrev, !older)}<h2 id="calname" aria-live="polite">${esc(this._calDate(`${month}-01`, { month: "long", year: "numeric" }))}</h2>${step(1, "mdi:chevron-right", t.caNext, month >= last)}</div>${this._calGrid(month, counts)}</div></div>
-      <div><div class="card" id="callist"><div class="row sp"><h2>${esc(this._calCount(shown.length))}</h2>${s.calDay ? `<button class="btn sec" data-a="calDay" data-v="${s.calDay}">${esc(t.caAll)}</button>` : ""}</div>${s.dDone ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>` : ""}${here.length ? list : none}</div></div></div>`;
+      <div><div class="card" id="callist"><div class="row sp"><h2>${esc(this._calCount(shown.length))}</h2>${s.calDay ? `<button class="btn sec" data-a="calDay" data-v="${s.calDay}">${esc(t.caAll)}</button>` : ""}</div>${s.dDone ? `<div class="okmsg" role="status">${esc(t.dDone)}</div>${this._suLine()}` : ""}${here.length ? list : none}</div></div></div>`;
   }
 };

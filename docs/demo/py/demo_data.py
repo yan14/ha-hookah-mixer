@@ -39,6 +39,7 @@ WORDS = {
         "shop2": "Kiosk am Eck", "list": "Einkaufsliste", "bowl": "Mein Kopf", "good": "Rund und kühl, sehr lange Runde",
         "short": "Nicht genug da", "tin": "Reisedose", "bag": "Reisetasche", "pod": "Pod-Dose", "drawer": "Schublade",
         "other": "In der Dose ist etwas anderes", "variant": "Sommerabend, Variante 2",
+        "coal": "Naturkohle 27 mm", "tips": "Mundstücke",
     },
     "en": {
         "evening": "Summer evening", "cinema": "Winter cinema", "breakfast": "Breakfast", "roses": "Bed of roses",
@@ -46,6 +47,7 @@ WORDS = {
         "shop2": "Corner Kiosk", "list": "Shopping list", "bowl": "My bowl", "good": "Smooth and cool, a long session",
         "short": "Not enough left", "tin": "Travel tin", "bag": "Travel bag", "pod": "Pod tin", "drawer": "Drawer",
         "other": "There is something else in the tin", "variant": "Summer evening, variation 2",
+        "coal": "Natural coal 27 mm", "tips": "Mouthpieces",
     },
 }  # fmt: skip
 MIXES = [
@@ -204,6 +206,14 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                 {"id": f"menu{i}", "ids": m["ids"], "shares": m["shares"], "name": m["name"]}
                 for i, m in enumerate(mixes[:3])
             ]
+        },
+        "supplies": {
+            "items": [
+                {"id": "coal", "name": words["coal"], "kind": "coal", "size": 27, "amount": 14, "pack": 64}
+                | {"price": 7.9, "low": 20, "added": (now - timedelta(days=5)).isoformat()},
+                {"id": "tips", "name": words["tips"], "kind": "mouthpiece", "amount": 80, "pack": 100, "per": 2}
+                | {"added": (now - timedelta(days=5)).isoformat()},
+            ],
         },
         "care": [
             {"id": "bowl", "on": True, "sessions": 2, "log": [(now - timedelta(days=12)).isoformat()]},

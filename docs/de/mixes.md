@@ -52,6 +52,19 @@ Mixmaker gibt einem verknüpften Tag ohne Namen in Home Assistant einen Namen, d
 - **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten rauchst, welche Tabake in deinem Regal du noch nie geraucht hast, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
 - **Jahresrückblick:** „Mehr → Jahresrückblick“ zeigt Lieblingsmix, meistgerauchten Tabak, Kosten, Entdeckungen, Aromen und das Tagebuch eines Jahres. Er nutzt nur, was schon da ist, und sagt es, wenn es wenig ist. Mit Larder kommen Gramm und Kosten aus dessen Verlauf, sonst sind sie aus deinen Mixen geschätzt. Im Januar siehst du zuerst das alte Jahr. „Bild erstellen“ macht daraus ein Bild ohne Gäste, Notizen, Kosten und Tagebuch.
 
+## Kohle und Zubehör
+
+„Mehr → Kohle und Zubehör“ zählt mit, was du neben dem Tabak brauchst: Kohlen, Alufolie, Mundstücke oder etwas anderes. Du trägst die Anzahl ein, auf Wunsch auch Packungsgröße, Preis und ab wann es knapp wird.
+
+- **Nach einer Sitzung** schlägt Mixmaker vor, was du verbraucht hast. „Verbrauch abbuchen“ bestätigt es, vorher kannst du die Zahlen ändern. Von selbst wird nichts abgebucht, und jede Buchung lässt sich zurücknehmen.
+- **Woher der Vorschlag kommt:** aus den Kohlen im Tagebuch, zum Beispiel *2x 27*. Stehen sie beim Anrauchen und beim Rauchen, zählt die größere Zahl. Hast du beim [Timer](timer.md) neue Kohlen bestätigt, rechnet Mixmaker sie dazu. Ohne Eintrag gilt deine Zahl bei „Je Sitzung“, und ohne beides wird nichts geraten.
+- **Von Hand** geht es auch: ein Stück weniger oder eine Packung dazu.
+- **Wird etwas knapp,** setzt ein Tipp es nach einer Rückfrage auf die Einkaufsliste: auf die von Larder oder auf eine To-do-Liste aus Home Assistant.
+- **Abend und Reise:** Der geplante Abend und die Reisetasche sagen, ob es für alle Köpfe reicht. Bei mehreren Kohlesorten zählt die, die du zuletzt verbraucht hast.
+- **Kosten** stehen im Tagebuch in einer eigenen Zeile. Die Kosten des Tabaks ändern sich nicht.
+
+Nach Sitzungen fragt Mixmaker 14 Tage lang, und erst ab dem Zeitpunkt, an dem du etwas zum Zählen eingetragen hast. Den Bestand führt Mixmaker selbst, auch mit Larder, weil Larder den Verbrauch je Sitzung nicht kennt.
+
 ## Pflege
 
 „Mehr → Pflege“ erinnert dich ans Reinigen: Kopf, Schlauch, Bowl und Rauchsäule, HMD, E-HMD und eigene Teile. Alles ist aus, bis du es einschaltest.

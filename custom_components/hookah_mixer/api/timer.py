@@ -257,7 +257,13 @@ def ws_timer_diary(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         started = dt_util.as_local(dt_util.utc_from_timestamp(last["started"])).date()
         old = dt_util.utcnow().timestamp() - last["ended"] > LATE
         setup = {"device": found["device"] or msg["device"], "head": msg["head"], "head_desc": msg["head_desc"]}
-        phases = {"start": found["start"], "smoke": found["smoke"], "result": msg["result"], "stars": msg["stars"]}
+        phases = {
+            "start": found["start"],
+            "smoke": found["smoke"],
+            "result": msg["result"],
+            "stars": msg["stars"],
+            "fresh": found.get("fresh", 0),
+        }
         if entry:
             store.edit_diary(key, entry, setup=setup, **phases)
         else:

@@ -311,7 +311,7 @@ export const TimerPart = (Base) => class extends Base {
   }
   _tmOffer() {
     const s = this._s, t = this._t, x = this._tmOpenEnd(), n = s.tmn || {};
-    if (s.tmNoted) return `<div class="card" id="tmoffer"><div class="okmsg" role="status">${esc(t.tmNoted.replace("{x}", this._tmKeyName(s.tmNoted)))}</div><div class="row"><button class="btn sec" data-a="openMix" data-k="${esc(s.tmNoted)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.tmNoteOpen)}</button></div></div>`;
+    if (s.tmNoted) return `<div class="card" id="tmoffer"><div class="okmsg" role="status">${esc(t.tmNoted.replace("{x}", this._tmKeyName(s.tmNoted)))}</div><div class="row"><button class="btn sec" data-a="openMix" data-k="${esc(s.tmNoted)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.tmNoteOpen)}</button></div>${this._suLine()}</div>`;
     if (!x) return "";
     const mixes = (s.data.mixes || []).filter((m) => !m.suggested), lines = this._diaryLines({ setup: this._tmSetup(x), ...x.diary });
     const mix = x.mix || mixes.length || this._held().some((b) => b.content) ? `${x.mix ? "" : `<p>${esc(t.tmNoteMix)}</p>`}${this._tmMixPick(this._tmRefOf(x.mix), "noteMix", x.mix)}` : `<p class="muted">${esc(t.tmNoteNoMix)}</p>`;

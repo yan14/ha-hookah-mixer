@@ -52,6 +52,19 @@ Mixmaker names a linked tag that has no name in Home Assistant, so you recognise
 - **Statistics:** "More → Statistics" shows what you smoke most, which tobaccos on your shelf you never smoked, your best rated mixes, favourite brands and what you used up or added lately, for the last 30 days, the year or all time.
 - **Year in review:** "More → Year in review" shows the favourite mix, the most smoked tobacco, costs, discoveries, flavours and the diary of a year. It only uses what is already there and says so when that is little. With Larder, grams and costs come from its history, else they are estimated from your mixes. In January you see the old year first. "Make a picture" turns it into a picture without guests, notes, costs and the diary.
 
+## Coals and accessories
+
+"More → Coals and accessories" counts what you need besides tobacco: coals, foil, mouthpieces or anything else. You enter how many there are and, if you like, the pack size, the price and when it is running low.
+
+- **After a session** Mixmaker suggests what you used. "Deduct what was used" confirms it, and you can change the numbers before. Nothing is deducted by itself, and every booking can be taken back.
+- **Where the suggestion comes from:** from the coals in the diary, for example *2x 27*. If they are written down for heating up and for smoking, the bigger number counts. If you confirmed new coals at the [timer](timer.md), Mixmaker adds them. Without an entry your number at "Per session" counts, and without either nothing is guessed.
+- **By hand** works too: one piece less or one pack more.
+- **When something runs low,** a tap puts it on the shopping list after a question: on the one of Larder or on a to-do list of Home Assistant.
+- **Evening and trip:** the planned evening and the travel bag say whether there is enough for all bowls. With several kinds of coal the one you used last counts.
+- **Costs** are a line of their own in the diary. The costs of the tobacco do not change.
+
+Mixmaker asks about sessions for 14 days, and only from the moment you entered something to count. It keeps the number itself, also with Larder, because Larder does not know what a session uses.
+
 ## Cleaning
 
 "More → Cleaning" reminds you to clean: bowl, hose, base and stem, HMD, e-HMD and parts of your own. Everything is off until you switch it on.

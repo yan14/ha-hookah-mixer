@@ -212,6 +212,7 @@ class MixStore:
         taste: dict[str, str] | None = None,
         smoked: bool = False,
         since: float | None = None,
+        fresh: int = 0,
     ) -> dict[str, Any] | None:
         """Note how a session with this mix went. Returns ``None`` for an unknown mix or an empty entry.
 
@@ -219,6 +220,8 @@ class MixStore:
 
         ``booked`` is a deduction in Larder, ``smoked`` says no more than that it was smoked. What is written down
         within a day goes into that entry; a deduction goes into what was written down just before.
+
+        ``fresh`` is how often new coals came during the session.
 
         ``since`` is the start of a session of the timer: it completes what was written down about it already.
         """
@@ -231,7 +234,7 @@ class MixStore:
         new = self._clean_diary(
             [
                 {"ts": when, "setup": setup, "start": start, "smoke": smoke, "result": result, "booked": booked}
-                | {"stars": stars, "taste": taste}
+                | {"stars": stars, "taste": taste, "fresh": fresh}
             ]
         )[0]
         empty = self._entry_empty(new)
@@ -249,6 +252,7 @@ class MixStore:
                 "result": " · ".join(x for x in (last["result"], new["result"]) if x)[:MAX_DIARY_RESULT],
                 "stars": new["stars"] or last["stars"],
                 "taste": new["taste"] or last["taste"],
+                "fresh": new["fresh"],
             }
             diary = diary[:-1]
         elif past:
@@ -290,6 +294,7 @@ class MixStore:
         stars: int = 0,
         taste: dict[str, str] | None = None,
         day: date | None = None,
+        fresh: int = 0,
     ) -> dict[str, Any] | None:
         """Correct an entry; what was deducted stays. ``None`` if there is no such entry or nothing would be left."""
         entry = self.mixes.get(key)
@@ -298,12 +303,14 @@ class MixStore:
             return None
         moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
         raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result}
-        raw |= {"stars": stars, "taste": taste} | {k: old[k] for k in ("booked", "box", "later")}
+        raw |= {"stars": stars, "taste": taste} | {k: old[k] for k in ("booked", "box", "later", "fresh")}
+        raw["fresh"] = fresh or old["fresh"]
         new = self._clean_diary([raw])[0]
         if self._entry_empty(new) and new["booked"] is None and not self._entry_empty(old):
             return None
         if moved and day is not None:
             new["ts"] = self._diary_ts(entry, day)
+            self.supply_moved(key, ts, new["ts"])
         entry["diary"] = sorted([new if e is old else e for e in entry["diary"]], key=lambda e: e["ts"])
         self._save(shelf=False)
         return entry

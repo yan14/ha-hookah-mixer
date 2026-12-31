@@ -126,7 +126,7 @@ export const EveningPart = (Base) => class extends Base {
       return `<div class="item">${this._tin(this._color(id), "sm")}<div class="main"><div class="t">${esc(this._label(id))}</div>
         <div class="${miss > 0.1 ? "warn" : "b"}">${esc(miss > 0.1 ? t.bagShort.replace("{g}", this._num(miss)) : have == null ? t.bagUnknown : t.evHave.replace("{g}", this._num(have)))}</div></div><b style="white-space:nowrap">${esc(this._num(g))} ${esc(t.g)}</b></div>`;
     }).join("");
-    return `<div class="card"><h2>${esc(t.evNeeds)}</h2>${rows}</div>`;
+    return `<div class="card"><h2>${esc(t.evNeeds)}</h2>${rows}${this._suNeeds(s.ev.bowls.filter((b) => !this._evDone(b)).length)}${s.slMsg ? `<p id="slmsg" role="status"><b>${esc(s.slMsg)}</b></p>` : ""}</div>`;
   }
 
   _renderEvening() {

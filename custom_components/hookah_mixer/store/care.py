@@ -73,6 +73,11 @@ class CareStore:
         ]
         return [*usual, *own]
 
+    def _taken_back(self, entry: dict[str, Any]) -> bool:
+        """Only deducted, and all of it was taken back: that was no session."""
+        back = (entry["booked"] or {}).get("undone") == "all" and self._entry_empty(entry)
+        return back and not entry["box"] and not entry["later"]
+
     def _smoked_at(self) -> list[tuple[datetime, str, str]]:
         """Every session: when, on what it was heated and in which head, the oldest first."""
         out = []
@@ -82,8 +87,7 @@ class CareStore:
                 if (when := _when(e["ts"])) is None:
                     continue
                 noted.append(when)
-                back = (e["booked"] or {}).get("undone") == "all" and self._entry_empty(e)
-                if not back or e["box"] or e["later"]:  # else: deducted, and all of it was taken back
+                if not self._taken_back(e):
                     out.append((when, e["setup"]["device"], e["setup"]["head"]))
             for b in self.bookings:  # deducted, but nothing was written down about it
                 if b["key"] != key or b["boxed"] or (when := _when(b["ts"])) is None:

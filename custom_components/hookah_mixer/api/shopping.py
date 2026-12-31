@@ -7,7 +7,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.components import websocket_api
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from ..const import DOMAIN
@@ -15,6 +15,7 @@ from ..engine import missing_in_mixes, most_useful, never_drawn, pack_bag
 from ..larder_source import LarderActionError, async_refresh, async_shopping_list, async_todo_add
 from ..mixer_data import usual_bowl
 from ..mixing import label, start_shares
+from ..store import HookahStore
 from ..store.common import entry_key
 from .common import _pick, _store
 
@@ -54,38 +55,49 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
     )
 
 
+class NoListError(Exception):
+    """Nobody chose a to-do list, and Larder does not do it."""
+
+
+async def async_put_on_list(
+    hass: HomeAssistant, store: HookahStore, product: str, brand: str, item: str, context: Context
+) -> dict[str, Any]:
+    """Put a line on the shopping list: Larder chooses the list (7.17), else the user's to-do list."""
+    if store.larder_can("shopping"):
+        answer = await async_shopping_list(hass, store, product, brand, context)
+        result = {"item": str(answer.get("item") or product), "already": bool(answer.get("already"))}
+        entity = str(answer.get("list") or "")
+    else:
+        entity = store.todo_list
+        if not entity or hass.states.get(entity) is None:
+            raise NoListError
+        result = {"item": item, "already": not await async_todo_add(hass, entity, item, context)}
+    state = hass.states.get(entity) if entity else None
+    return {**result, "list": state.name if state else entity}
+
+
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/shopping_add", vol.Required("tobacco_id"): vol.All(str, vol.Length(max=200))}
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_shopping_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Put a tobacco on the shopping list, only on a click: Larder chooses the list (7.17), else the user's."""
+    """Put a tobacco on the shopping list, only on a click."""
     store = _store(hass)
     chosen = _pick(store, [msg["tobacco_id"]])
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    context = connection.context(msg)
+    line = store.larder_line(chosen[0].id) if store.larder_can("shopping") else None
+    product, brand = (line.product, line.brand) if line else (chosen[0].name, chosen[0].brand)
     try:
-        if store.larder_can("shopping"):
-            line = store.larder_line(chosen[0].id)
-            product, brand = (line.product, line.brand) if line else (chosen[0].name, chosen[0].brand)
-            answer = await async_shopping_list(hass, store, product, brand, context)
-            result = {"item": str(answer.get("item") or product), "already": bool(answer.get("already"))}
-            entity = str(answer.get("list") or "")
-        else:
-            entity = store.todo_list
-            if not entity or hass.states.get(entity) is None:
-                connection.send_error(msg["id"], "no_list", "Choose a to-do list first")
-                return
-            item = label(chosen[0])
-            result = {"item": item, "already": not await async_todo_add(hass, entity, item, context)}
+        result = await async_put_on_list(hass, store, product, brand, label(chosen[0]), connection.context(msg))
+    except NoListError:
+        connection.send_error(msg["id"], "no_list", "Choose a to-do list first")
     except LarderActionError as err:
         connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, str(err))
-        return
-    state = hass.states.get(entity) if entity else None
-    connection.send_result(msg["id"], {**result, "list": state.name if state else entity})
+    else:
+        connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(

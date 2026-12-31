@@ -31,6 +31,7 @@ SCREENS = {
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
 PAGES = (
+    "supplies",
     "care",
     "menu",
     "timer",
@@ -2022,6 +2023,43 @@ def cleaning(d: Dashboard) -> None:
     d.until("e._s.data.care.length === 5")
 
 
+def coals_and_accessories(d: Dashboard) -> None:
+    """The diary suggests, a tap deducts, undo gives back; the evening says what is missing; the list only on a tap."""
+    amount = "e._s.data.supplies.items.find((i) => i.id === 'coal').amount"
+    d.more("supplies")
+    waiting, had = d.ask("e._s.data.supplies.open.length"), d.ask(amount)
+    assert waiting >= 1 and d.el(".suopen").count() == waiting
+    at = d.ask("e._s.data.supplies.open.findIndex((o) => o.parts.coal)")
+    box = d.el(".suopen").nth(at)
+    box.locator("input[data-id=coal]").fill("3")
+    box.locator("input[data-id=coal]").press("Tab")
+    box.locator("[data-a=suUse]").click()
+    d.until(f"{amount} === a && e._s.data.supplies.open.length === {waiting - 1}", had - 3)
+    d.click("suUndo")
+    d.until(f"{amount} === a && e._s.data.supplies.open.length === {waiting}", had)
+    d.el("[data-supply=coal] [data-a=suBuy]").click()
+    d.until(f"{amount} === a", had + 64)
+    d.click("suUndo")
+    d.until(f"{amount} === a", had)
+    d.el("#sukind").select_option("other")
+    d.el("#sunew").fill("Wattestäbchen & Co")
+    d.click("suAdd")
+    d.until("e._s.data.supplies.items.length === 3 && e.shadowRoot.querySelector('#suamount')")
+    d.el("#suamount").fill("12")
+    d.el("#suamount").press("Tab")
+    d.until("e._s.data.supplies.items[2].amount === 12")
+    d.ask("e._ws('supply_save', { item: 'coal', per: 9 }).then((r) => { e._s.data.supplies = r.supplies; return 1; })")
+    d.more("evening")
+    d.click("evPlan")
+    d.until("!e._s.evBusy && e._s.ev.bowls.length > 1")
+    assert d.el(".suneeds .warn").count() == 1, "27 coals are needed and 14 are there"
+    d.click("evClear")
+    d.until("!e._s.ev.bowls.length")
+    d.more("shopping")
+    d.until("e._s.buy")
+    assert d.el("[data-a=suShop]").count() >= 1
+
+
 def tips_for_a_mix(d: Dashboard) -> None:
     """The tips follow the device and the sliders, name what is missing, and fill the timer only when tapped."""
     d.mix()
@@ -2186,6 +2224,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     menu_for_guests,
     labels_for_containers,
     cleaning,
+    coals_and_accessories,
     tips_for_a_mix,
     into_a_tin,
     shelf_extras,

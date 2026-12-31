@@ -82,6 +82,11 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         content = store.boxes[0]["content"]
         assert (content["key"], content["name"], content["shares"], content["grams"]) == (KEY, "Abend", [60, 40], 20)
         assert store.boxes[1]["content"] is None and store.box_notify is False
+    assert len(store.supplies["items"]) == (2 if version >= (1, 36) else 0)
+    if version >= (1, 36):
+        coal, foil = store.supplies["items"]
+        assert (coal["name"], coal["size"], coal["amount"], coal["pack"], coal["price"]) == ("Coal", 27, 60, 64, 7.5)
+        assert (foil["kind"], foil["per"], [e["parts"][0]["n"] for e in store.supplies["log"]]) == ("foil", 1, [4])
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):
@@ -143,6 +148,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     assert [w["item"] for w in store.wished] == [i["id"] for i in store.menu["items"]]  # not in a backup
     before["menu"] = before["menu"] or HookahStore._clean_menu(None)
     before["care"] = before["care"] or HookahStore._clean_care(None)
+    before["supplies"] = before["supplies"] or HookahStore._clean_supplies(None)
     before["own_stock"] = before["own_stock"] or HookahStore._clean_own_stock(None)
     before["larder_names"] = before["larder_names"] or {}
     assert json.loads(json.dumps(HookahStore.clean_user_data(first))) == before

@@ -108,6 +108,7 @@ from .shelf import (
     ws_tobaccos_export,
 )
 from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
+from .supplies import ws_supply_buy, ws_supply_delete, ws_supply_save, ws_supply_shop, ws_supply_undo, ws_supply_use
 from .swipe import ws_swipe
 from .timer import (
     ws_timer,
@@ -218,6 +219,12 @@ def async_register(hass: HomeAssistant) -> None:
         ws_menu_save,
         ws_tips_save,
         ws_care_save,
+        ws_supply_buy,
+        ws_supply_delete,
+        ws_supply_save,
+        ws_supply_shop,
+        ws_supply_undo,
+        ws_supply_use,
         ws_care_delete,
         ws_care_done,
         ws_menu_wish,
@@ -297,6 +304,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "menu": menu_state(store),
             "tips": store.tips,
             "care": store.care_json(),
+            "supplies": store.supplies_json(),
             "box_notify": store.box_notify,
             "tags": store.tags_on,
             "scan": store.recent_scan(),
