@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.36:** **🔥 Reichen die Kohlen?** – Mixmaker zählt Kohle, Folie und Mundstücke mit, fragt nach der Sitzung und sagt es vor dem Abend.
+>
 > **1.35:** **🧽 Zeit zum Reinigen?** – Mixmaker zählt deine Sitzungen und sagt, wann Kopf, Schlauch oder Bowl dran sind, so oft du willst.
 >
 > **1.34:** **🌡️ Tipps zu jedem Mix** – wie heiß, wie füllen, was tun, wenn es kratzt: nach Blatt und Anteil, für dein Gerät, und deine guten Sitzungen gehen vor.
->
-> **1.33:** **📖 Eine Karte für deine Gäste** – sie wählen nach Aroma, auf deinem Tablet, ihrem Handy oder auf Papier. Dazu Etiketten mit QR-Code für deine Behälter.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

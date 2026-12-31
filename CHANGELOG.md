@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.36.0 - 2026-12-31
+
+Block B50 "Coals and accessories" (#137).
+
+- **Count what you need besides tobacco:** coals, foil, mouthpieces or anything else under "More → Coals and accessories", with the number left and, if you like, pack size, price and when it is running low.
+- **Deducted only when you confirm it:** after a session Mixmaker suggests what was used, from the coals in the diary ("2x 27"), the new coals you confirmed at the timer, or your own number per session. Without any of these nothing is guessed. Every booking can be taken back.
+- **Shopping list:** what runs low goes on it with one tap and a question, on the list of Larder or on a to-do list of Home Assistant.
+- **Evening and travel bag** say whether there is enough for all bowls.
+- **Costs** of coals and accessories are a line of their own in the diary. The costs of the tobacco do not change.
+- The list is in the backup and works without Larder.
+- **Fixed:** the line about cleaning on the start page is now below "Mix and Match", so that the button stays in sight on small phones.
+
 ## 1.35.0 - 2026-12-31
 
 Block B49 "Cleaning" (#136).
