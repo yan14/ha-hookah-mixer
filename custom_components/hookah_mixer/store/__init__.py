@@ -13,6 +13,7 @@ from ..engine import Tobacco, load_catalog
 from ..engine.larder import LarderItem
 from ..engine.session import clean_session
 from ..larder_source import LarderSnapshot
+from .answers import AnswerStore
 from .barcodes import BarcodeStore
 from .boxes import BoxStore
 from .care import CareStore
@@ -37,6 +38,7 @@ class HookahStore(
     SavedData,
     BoxStore,
     CareStore,
+    AnswerStore,
     SupplyStore,
     BarcodeStore,
     MenuStore,
@@ -85,6 +87,7 @@ class HookahStore(
         self.ready: list[dict[str, Any]] = []  # mixed, not smoked yet, and in no container
         self.menu: dict[str, Any] = self._clean_menu(None)  # for guests, see ``menu``
         self.wished: list[dict[str, str]] = []  # what guests tapped on it, the oldest first
+        self.guests_count = False  # whether suggestions follow the stars of guests where you gave none
         self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
         self.supplies: dict[str, Any] = self._clean_supplies(None)  # coals, foil, mouthpieces, see ``supplies``
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
@@ -203,6 +206,7 @@ class HookahStore(
         self.areas = data["settings"]["areas"]
         self.low_g = data["settings"]["low_g"]
         self.tips = data["settings"]["tips"]
+        self.guests_count = data["settings"]["guests_count"]
         self.pack_g = data["settings"]["pack_g"]
         self.todo_list = data["settings"]["todo_list"]
         self.box_notify = data["settings"]["box_notify"]
@@ -240,6 +244,7 @@ class HookahStore(
                 "areas": self.areas,
                 "low_g": self.low_g,
                 "tips": self.tips,
+                "guests_count": self.guests_count,
                 "pack_g": self.pack_g,
                 "todo_list": self.todo_list,
                 "box_notify": self.box_notify,

@@ -123,6 +123,10 @@ def own_stock(lang: str, now: datetime, ids: dict[str, str]) -> dict[str, Any]:
     return {"packs": packs, "log": log, "prices": prices}
 
 
+# what guests said about one session: stars and words, never who
+GUESTS = {"stars": [0, 0, 1, 2, 1], "said": {"fresh": 2}}
+
+
 def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
     """Saved mixes with ratings, a note, diary entries and a bowl."""
     words = WORDS[lang]
@@ -149,6 +153,7 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                             "ts": (now - timedelta(days=d, hours=2)).isoformat(),
                             **SESSION,
                             **(RATED.get(d, {}) if key == "evening" else {}),
+                            **({"guests": GUESTS} if key == "evening" and d == min(SESSIONS["evening"]) else {}),
                         }
                         for d in SESSIONS.get(key, ())
                     ),

@@ -8,6 +8,11 @@
   - "QR code for phones" puts the whole menu into the code. Your guest needs no account, and nothing goes to a server. The guest shows or tells you the wish.
   - "Print" or "Save as PDF" makes one simple page. In the app of Home Assistant only the PDF works.
   - With "For other users of Home Assistant" the [card for dashboards](home-assistant.md) shows the menu too, read only.
+- **How was it?** At the bottom of the same page you choose a session from the diary and tap "Ask guests". It also works right in the diary, for seven days. Every guest first sees the question for the age, then gives one to five stars and, if they like, taps what was too much: too strong, too mild, too fresh or too sweet.
+  - Only how often each answer came is saved, without names and without a time. Your guests do not see the answers of the others. Of the mix they read the name on the menu, and if it is not there, only the flavours.
+  - Mixmaker shows the average from three answers on. It is next to your own stars, never part of them: in the diary, with what worked best and in the statistics.
+  - Suggestions only follow your own stars until you switch on "Count for suggestions" in the statistics. Then guests count for mixes you did not rate yourself.
+  - "Delete stars of guests" can be taken back right after. The answers are in the backup, but never in shared mixes, QR codes, exported lists or sensors.
 - **Share a mix:** the share button on the mixer and in "My mixes" gives a readable text (tobaccos, shares, grams) with a compact code at the end. Copy it, or save it as a file. It holds the name, tobaccos, shares and grams, nothing about your stock. The note goes along only if you tick "Send the note along"; that counts for text, code and QR code.
 - **QR code:** "As QR picture" makes a picture with the name of the mix below the code. As a link it opens a small page for everyone; the mix is only in the link and is sent to no server. As a plain Mixmaker code it works without any web page. Read codes under "My mixes" with a photo, a saved picture or the camera (the camera needs HTTPS).
 - **Read a mix:** paste a shared text or code (or pick the file) in "My mixes". You see a preview first; tobaccos you do not know are only added, as own tobaccos without flavours and not on your shelf, if you confirm.

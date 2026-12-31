@@ -76,7 +76,7 @@ export const StatisticsPart = (Base) => class extends Base {
       body += list(t.stUsedUp, st.used_up.map((x) => line(x.label, this._date(x.ts))));
       body += list(t.stAdded, st.added.map((x) => line(x.label, this._date(x.ts))));
     }
-    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._tasteCard()}${this._habitsCard()}`;
+    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._gsStats()}${this._tasteCard()}${this._habitsCard()}`;
   }
 
   // what Larder says was really taken out: per month, per tobacco, per mix

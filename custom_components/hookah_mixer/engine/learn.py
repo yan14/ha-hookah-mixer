@@ -16,6 +16,8 @@ TWICE = 2  # one good evening is luck
 CLEAR = 0.5  # stars between the best and the next set-up
 STEP = 5.0  # percent more or less for the next time
 TASTES = ("yes", "much", "little")
+SAID = ("strong", "mild", "fresh", "sweet")  # what a guest can tap besides the stars
+FEW_ANSWERS = 3  # with fewer answers there is no average
 
 
 def _setup(entry: Mapping[str, Any]) -> tuple[str, str, str, str, str]:
@@ -38,6 +40,14 @@ def _degrees(entry: Mapping[str, Any]) -> int | None:
 def _mean(values: Iterable[float | None]) -> int | None:
     known = [v for v in values if v]
     return round(sum(known) / len(known)) if known else None
+
+
+def guests_say(answers: Iterable[Mapping[str, Any] | None]) -> dict[str, Any]:
+    """What guests said about some sessions: how many answers, and the average of the stars if there are enough."""
+    counts = [sum(row) for row in zip(*(a["stars"] for a in answers if a), strict=True)]
+    total = sum(counts)
+    mean = round(sum(n * (i + 1) for i, n in enumerate(counts)) / total, 1) if total >= FEW_ANSWERS else None
+    return {"answers": total, "stars": mean}
 
 
 def best_setup(sessions: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -67,6 +77,7 @@ def best_setup(sessions: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
                 "smoke_min": _mean(_minutes(e["smoke"]) for e in entries),
                 "deg": _mean(_degrees(e) for e in entries),
                 "ts": top["ts"],
+                "guests": guests_say(e.get("guests") for e in entries),  # beside your stars, never part of the order
             }
         )
     out.sort(key=lambda g: (g["rated"] >= TWICE, g["stars"] or 0, g["rated"], g["ts"]), reverse=True)

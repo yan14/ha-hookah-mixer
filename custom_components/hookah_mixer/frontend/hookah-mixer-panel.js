@@ -12,6 +12,7 @@ import { AskPart } from "./panel/ask.js";
 import { BarcodesPart } from "./panel/barcodes.js";
 import { BoxesPart } from "./panel/boxes.js";
 import { CalendarPart } from "./panel/calendar.js";
+import { AnswersPart } from "./panel/answers.js";
 import { CarePart } from "./panel/care.js";
 import { DiaryPart } from "./panel/diary.js";
 import { EditorPart } from "./panel/editor.js";
@@ -49,7 +50,7 @@ import { TimerPart } from "./panel/timer.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, AnswersPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -330,7 +331,7 @@ class HookahMixerPanel extends Parts {
       if (s.tab === "mixes") this._reloadMixes().then(() => { if (s.tab === "mixes") { s.mixOrder = null; this._render(); } }); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
-    else if (a === "moreItem") { s.tab = el.dataset.v; s.crUndo = null; s.crEdit = ""; s.suEdit = ""; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMix = this._tmRef(el.dataset.for || ""); s.tmAgain = null; s.tmTip = false; s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
+    else if (a === "moreItem") { s.tab = el.dataset.v; s.gsGone = null; s.crUndo = null; s.crEdit = ""; s.suEdit = ""; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") this._loadStats(); if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMix = this._tmRef(el.dataset.for || ""); s.tmAgain = null; s.tmTip = false; s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
     else if (/^ai[A-Z]/.test(a)) this._aiAction(a, el);
@@ -347,6 +348,7 @@ class HookahMixerPanel extends Parts {
     else if (/^rd[A-Z]/.test(a)) this._readyAction(a, el);
     else if (/^ln[A-Z]/.test(a)) this._learnAction(a, el);
     else if (/^su[A-Z]/.test(a)) this._suppliesAction(a, el);
+    else if (/^gs[A-Z]/.test(a)) this._answersAction(a, el);
     else if (/^cr[A-Z]/.test(a)) this._careAction(a, el);
     else if (/^ti[A-Z]/.test(a)) this._tipsAction(a, el);
     else if (/^lb[A-Z]/.test(a)) this._labelsAction(a, el);
@@ -551,6 +553,7 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "lnPick") { s.learn[t.dataset.f] = t.value; this._render(); }
     else if (/^mn(n-|title|card)/.test(t.id)) this._menuChange(t);
     else if (t.dataset.a === "suField") this._suppliesChange(t);
+    else if (t.id === "gscount") this._answersChange(t);
     else if (t.dataset.a === "crField") this._careChange(t);
     else if (/^ti(device|offset)/.test(t.id)) this._tipsChange(t);
     else if (/^lb(size|qr|copies|skip|w|h)$/.test(t.id)) this._labelsChange(t);

@@ -256,7 +256,7 @@ class BoxStore:
             self._smoked(mix, -1)
         elif entry["ts"] < booking["ts"]:
             entry["booked"] = None  # an earlier session: the deduction was not for it
-        elif self._entry_empty(entry):
+        elif self._unwritten(entry):
             mix["diary"].remove(entry)
             self._smoked(mix, -1)
 

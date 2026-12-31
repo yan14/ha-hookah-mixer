@@ -95,11 +95,11 @@ export const DiaryPart = (Base) => class extends Base {
   _diaryHtml(m) {
     const t = this._t, s = this._s, open = !!s.dOpen[m.key], list = m.diary || [];
     const toggle = `<button class="btn sec" data-a="diaryToggle" data-k="${esc(m.key)}"><ha-icon icon="mdi:notebook-outline"></ha-icon>${esc(t.diaryTitle)}${list.length ? ` (${list.length})` : ""}</button>`;
-    if (!open) return `<div class="row" style="margin:6px 0 0">${toggle}</div>`;
+    if (!open) { const said = this._gsOfMix(m); return `<div class="row" style="margin:6px 0 0">${toggle}${said ? `<span class="muted">${esc(said)}</span>` : ""}</div>`; }
     const rows = [...list].reverse().map((e) => {
-      const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts)].filter(Boolean);
+      const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts), this._gsText([e.guests])].filter(Boolean);
       if (!lines.length) lines.push(t.smBtn);
-      return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span><br>${lines.map(esc).join("<br>")}</span>
+      return `<div class="statrow"><span class="n"><span class="muted">${esc(this._date(e.ts))}</span><br>${lines.map(esc).join("<br>")}${this._gsRow(m, e)}</span>
         <button class="btn sec" data-a="diaryEdit" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dEdit)}" aria-label="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
         <button class="btn sec" data-a="diaryDel" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" title="${esc(t.dDel)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>`;
     }).join("");

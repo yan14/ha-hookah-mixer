@@ -103,6 +103,11 @@ def main(root: str, target: str) -> None:
         coal = store.save_supply(None, name="Coal", kind="coal", size=27, amount=64, pack=64, price=7.5, low=20)
         store.save_supply(None, name="Foil", kind="foil", amount=10, per=1)
         store.use_supplies({coal: 4}, f"{key}@{store.mixes[key]['diary'][0]['ts']}")
+    if hasattr(store, "guest_said"):  # new in 1.37
+        ts = store.mixes[key]["diary"][0]["ts"]
+        for stars, said in ((4, []), (5, ["sweet"]), (4, [])):
+            store.guest_said(key, ts, stars, said)
+        store.guests_count = True
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
         do("own_take", packs, 12, "Mix: Abend")
         do("move_own_pack", packs[1], "Tasche", 25)

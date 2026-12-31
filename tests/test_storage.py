@@ -87,6 +87,9 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         coal, foil = store.supplies["items"]
         assert (coal["name"], coal["size"], coal["amount"], coal["pack"], coal["price"]) == ("Coal", 27, 60, 64, 7.5)
         assert (foil["kind"], foil["per"], [e["parts"][0]["n"] for e in store.supplies["log"]]) == ("foil", 1, [4])
+    asked = [e["guests"] for m in store.mixes.values() for e in m["diary"] if e["guests"]]
+    assert asked == ([{"stars": [0, 0, 0, 2, 1], "said": {"sweet": 1}}] if version >= (1, 37) else [])
+    assert store.guests_count is (version >= (1, 37))
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):

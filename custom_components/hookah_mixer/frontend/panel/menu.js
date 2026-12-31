@@ -19,6 +19,9 @@ h1 { font-size:clamp(34px, 6vw, 56px); line-height:1.08; font-weight:600; letter
 .mix .no { grid-row:1 / span 3; align-self:center; width:52px; height:52px; border-radius:50%; display:grid; place-items:center; font-size:22px; font-weight:600; color:#1A1026; } .mix b { font-size:21px; font-weight:600; line-height:1.2; overflow-wrap:anywhere; } .mix span { font-size:16px; }
 .btns { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; } button { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
 .btn { min-height:56px; border:0; border-radius:999px; padding:12px 34px; font:600 18px Outfit, system-ui, sans-serif; background:#EBC06E; color:#2A1B3D; cursor:pointer; } .btn.sec { background:#3A2B52; color:#F4EEFA; }
+.btn:disabled { opacity:.45; cursor:default; }
+.stars { display:flex; justify-content:center; gap:clamp(2px, 1.5vw, 14px); } .star { width:clamp(54px, 15vw, 84px); height:clamp(60px, 15vw, 88px); border:0; border-radius:18px; background:none; color:#C9BDD8; font:400 clamp(46px, 13vw, 72px)/1 system-ui, sans-serif; padding:0; cursor:pointer; } .star.on { color:#EBC06E; }
+.word { min-height:52px; border:2px solid #5A4778; border-radius:999px; padding:10px 22px; background:none; color:#F4EEFA; font:500 17px Outfit, system-ui, sans-serif; cursor:pointer; } .word.on { background:#EBC06E; border-color:#EBC06E; color:#2A1B3D; }
 .end { position:relative; overflow:hidden; align-self:center; min-height:48px; border:0; border-radius:999px; padding:10px 24px; background:#2A1D3F; color:#C9BDD8; font:500 15px Outfit, system-ui, sans-serif; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; cursor:pointer; }
 .end i { position:absolute; inset:0; background:#EBC06E; opacity:.4; transform:scaleX(0); transform-origin:left; } .end.on i { transform:scaleX(1); transition:transform ${HOLD}ms linear; } .end span { position:relative; }
 button:focus-visible { outline:3px solid #EBC06E; outline-offset:3px; }
@@ -80,13 +83,15 @@ export const MenuPart = (Base) => class extends Base {
   }
 
   // ---- show it on this device ----
-  _mnShow() {
-    if (this._mnBox || !this._mn()?.shown.length) return;
+  // ``of``: a session guests are asked about, else the menu
+  _mnShow(of = null) {
+    if (this._mnBox || !(of?.ts || this._mn()?.shown.length)) return;
+    this._mnOf = of;
     const host = this._mnBox = document.createElement("div"), root = host.attachShadow({ mode: "open" }), style = document.createElement("style");
     style.textContent = CSS;
     root.append(style);
     document.body.append(host);
-    try { sessionStorage.setItem(OPEN, "1"); } catch { /* then it does not come back by itself */ }
+    try { sessionStorage.setItem(OPEN, of ? JSON.stringify(of) : "1"); } catch { /* then it does not come back by itself */ }
     this._mnGuard();
     navigator.wakeLock?.request("screen").then((lock) => { if (this._mnBox === host) this._mnAwake = lock; else lock.release(); }).catch(() => {});
     this._mnScreen("ask");
@@ -96,14 +101,14 @@ export const MenuPart = (Base) => class extends Base {
   _mnClose(back = true) {
     if (!this._mnBox) return;
     clearTimeout(this._mnTimer);
-    this._mnBox.remove(); this._mnBox = null;
+    this._mnBox.remove(); this._mnBox = null; this._mnOf = null;
     this._mnAwake?.release().catch(() => {}); this._mnAwake = null;
     if (!back) return;
     try { sessionStorage.removeItem(OPEN); } catch { /* it was not kept */ }
     if (this._views?.length) { this._skipPop = (this._skipPop || 0) + 1; history.back(); }
     this._load();
   }
-  _mnMaybe() { try { if (sessionStorage.getItem(OPEN) === "1") this._mnShow(); } catch { /* nothing to come back to */ } }
+  _mnMaybe() { try { const of = JSON.parse(sessionStorage.getItem(OPEN)); if (of) this._mnShow(of === 1 ? null : of); } catch { /* nothing to come back to */ } }
 
   // one screen after the other: the question, the list, "wished"; every guest starts with the question
   _mnScreen(what, m = null) {
@@ -112,10 +117,11 @@ export const MenuPart = (Base) => class extends Base {
     clearTimeout(this._mnTimer);
     const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null && k !== "")); return n; };
     const btn = (text, act, cls = "btn") => el("button", { type: "button", className: cls, textContent: text, onclick: act });
-    const title = this._mn().title || t.mnTitle, mid = (...kids) => el("div", { className: "mid" }, ...kids), body = [];
-    if (what === "ask") body.push(mid(el("h1", { textContent: title }), el("h2", { textContent: t.mnAge }), el("div", { className: "btns" }, btn(t.mnYes, () => this._mnScreen("list")), btn(t.mnNo, () => this._mnScreen("stop"), "btn sec")), el("p", { className: "soft", textContent: t.mnHarm })));
-    else if (what === "stop") body.push(mid(el("h1", { textContent: title }), el("h2", { textContent: t.mnAdults }), btn(t.mnBack, () => this._mnScreen("ask"), "btn sec")));
+    const of = this._mnOf, title = of ? t.gsTitle : this._mn().title || t.mnTitle, mid = (...kids) => el("div", { className: "mid" }, ...kids), body = [];
+    if (what === "ask") body.push(mid(el("h1", { textContent: title }), el("h2", { textContent: t.mnAge }), el("div", { className: "btns" }, btn(t.mnYes, () => this._mnScreen(of ? "rate" : "list")), btn(t.mnNo, () => this._mnScreen("stop"), "btn sec")), el("p", { className: "soft", textContent: t.mnHarm })));
+    else if (what === "stop") body.push(mid(el("h1", { textContent: title }), el("h2", { textContent: of ? t.gsAdults : t.mnAdults }), btn(t.mnBack, () => this._mnScreen("ask"), "btn sec")));
     else if (what === "done") body.push(mid(el("p", { className: "soft", textContent: t.mnNumber.replace("{n}", m.no) }), el("h1", { textContent: this._mnTitle(m) }), el("h2", { textContent: m.sent ? t.mnSent : t.mnTell }), btn(t.mnNext, () => this._mnScreen("ask"))));
+    else if (of) body.push(...this._gsScreen(what, el, btn, mid));
     else {
       const list = el("ol", { className: "list" });
       this._mn().shown.forEach((x, i) => {
@@ -133,9 +139,9 @@ export const MenuPart = (Base) => class extends Base {
     const all = el("div", { className: "all" }, el("div", { className: "glow" }), el("div", { className: "in" }, ...body, end));
     all.setAttribute("role", "dialog"); all.setAttribute("aria-label", title);
     root.append(all);
-    root.querySelector(what === "list" ? ".mix" : ".btn")?.focus({ preventScroll: true });
+    root.querySelector(what === "list" ? ".mix" : what === "rate" ? ".star" : ".btn")?.focus({ preventScroll: true });
     // the next guest sees neither the list nor what the last one wished for
-    if (what !== "ask") this._mnTimer = setTimeout(() => this._mnScreen("ask"), what === "list" ? 180e3 : 12e3);
+    if (what !== "ask") this._mnTimer = setTimeout(() => this._mnScreen("ask"), what === "list" || what === "rate" ? 180e3 : 12e3);
   }
   async _mnWish(x, no) {
     if (this._mnSending) return;
@@ -225,6 +231,6 @@ export const MenuPart = (Base) => class extends Base {
       <div class="card"><h2>${esc(t.mnUse)}</h2><p class="muted">${esc(t.mnShowHint)}</p><div class="row"><button class="btn" data-a="mnShow" ${off}><ha-icon icon="mdi:tablet"></ha-icon>${esc(t.mnShowBtn)}</button><button class="btn sec" data-a="mnQr" ${off}><ha-icon icon="mdi:qrcode"></ha-icon>${esc(t.mnQrBtn)}</button></div>
         ${s.mnMsg ? `<div class="warn" role="alert">${esc(s.mnMsg)}</div>` : ""}${qr}
         <h3>${esc(t.mnPrint)}</h3><div class="row">${this._outButtons("mn", off).replace('class="btn "', 'class="btn sec"')}</div>
-        <label class="setrow" style="margin-top:12px"><span>${esc(t.mnCard)}<small>${esc(t.mnCardHint)}</small></span><input type="checkbox" id="mncard" ${m.card ? "checked" : ""}></label></div>`;
+        <label class="setrow" style="margin-top:12px"><span>${esc(t.mnCard)}<small>${esc(t.mnCardHint)}</small></span><input type="checkbox" id="mncard" ${m.card ? "checked" : ""}></label></div>${this._gsCard()}`;
   }
 };

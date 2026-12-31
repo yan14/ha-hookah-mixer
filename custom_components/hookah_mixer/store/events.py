@@ -49,7 +49,7 @@ class EventStore:
                 kept.append(b if len(items) == len(b["items"]) else {**b, "items": items})
             if not items and (mix := self.mixes.get(b["key"])):
                 written = any(
-                    e["booked"] and e["booked"]["id"] == b["id"] and not self._entry_empty(e) for e in mix["diary"]
+                    e["booked"] and e["booked"]["id"] == b["id"] and not self._unwritten(e) for e in mix["diary"]
                 )
                 if not written and not b["boxed"]:
                     self._smoked(mix, -1)
@@ -72,7 +72,7 @@ class EventStore:
         if mix is None or mix["count"] or any(mix[f] for f in ("rating", "favorite", "name", "note", "of")):
             return
         rest = [
-            e for e in mix["diary"] if not (e["booked"] and e["booked"]["id"] == booking["id"] and self._entry_empty(e))
+            e for e in mix["diary"] if not (e["booked"] and e["booked"]["id"] == booking["id"] and self._unwritten(e))
         ]
         if not rest and not any(m["of"] == booking["key"] for m in self.mixes.values()):
             mix.update(diary=[], suggested=True, mixed_ts="")

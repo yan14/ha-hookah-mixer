@@ -40,7 +40,7 @@ export const LearnPart = (Base) => class extends Base {
   }
   _lnFacts(g) {
     const t = this._t;
-    return [g.stars ? `${t.lnMean} ${this._num(g.stars, 1)} ★` : t.lnNoStars, t[g.sessions === 1 ? "caOne" : "caMany"].replace("{n}", g.sessions), g.start_min ? `${t.dStart} ${g.start_min} min` : "", g.smoke_min ? `${t.dSmoke} ${g.smoke_min} min` : "", g.deg ? `${g.deg} ${t.dDeg}` : ""].filter(Boolean).join(", ");
+    return [g.stars ? `${t.lnMean} ${this._num(g.stars, 1)} ★` : t.lnNoStars, t[g.sessions === 1 ? "caOne" : "caMany"].replace("{n}", g.sessions), g.start_min ? `${t.dStart} ${g.start_min} min` : "", g.smoke_min ? `${t.dSmoke} ${g.smoke_min} min` : "", g.deg ? `${g.deg} ${t.dDeg}` : "", g.guests.stars ? t.gsMean.replace("{x}", this._num(g.guests.stars, 1)).replace("{n}", g.guests.answers) : ""].filter(Boolean).join(", ");
   }
   _learnHtml(of) {
     const s = this._s, t = this._t, id = of.key || of.tobacco_id, on = s.learn?.id === id, d = on && s.learn.data, m = of.key && (s.data.mixes || []).find((x) => x.key === of.key);

@@ -17,6 +17,7 @@ from ..engine import BASES, CLASSIC_NOTES, DIRECTIONS, FAMILIES, MOODS, NOTES, S
 from ..larder_source import async_refresh
 from ..mixer_data import usual_bowl
 from ..plain_words import ai_state
+from .answers import ws_guest_said, ws_guests_count, ws_guests_set
 from .ask import ws_ask
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
 from .barcodes import (
@@ -219,6 +220,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_menu_save,
         ws_tips_save,
         ws_care_save,
+        ws_guest_said,
+        ws_guests_count,
+        ws_guests_set,
         ws_supply_buy,
         ws_supply_delete,
         ws_supply_save,
@@ -303,6 +307,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "ready": store.ready_json(),
             "menu": menu_state(store),
             "tips": store.tips,
+            "guests_count": store.guests_count,
             "care": store.care_json(),
             "supplies": store.supplies_json(),
             "box_notify": store.box_notify,

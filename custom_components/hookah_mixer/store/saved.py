@@ -194,6 +194,7 @@ class SavedData:
                 "use_larder": bool(settings.get("use_larder", True)),
                 "areas": [str(a) for a in areas] if isinstance(areas, list) else [],
                 "tips": cls._clean_tips(settings.get("tips")),
+                "guests_count": settings.get("guests_count") is True,
                 "low_g": float(low) if _number(low) and 0 < low <= 1000 else DEFAULT_LOW_G,
                 "pack_g": float(pack) if _number(pack) and 1 <= pack <= 5000 else DEFAULT_PACK_G,
                 "ai_entity": ai if (ai := str(settings.get("ai_entity") or "")).startswith("ai_task.") else "",
@@ -436,6 +437,7 @@ class SavedData:
                     "fresh": e["fresh"] if type(e.get("fresh")) is int and 0 < e["fresh"] <= 20 else 0,  # new coals
                     "stars": e["stars"] if type(e.get("stars")) is int and 1 <= e["stars"] <= 5 else 0,
                     "taste": cls._clean_taste(e.get("taste")),
+                    "guests": cls._clean_answers(e.get("guests")),
                 }
             )
         return out[-MAX_DIARY:]

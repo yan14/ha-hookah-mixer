@@ -2023,6 +2023,50 @@ def cleaning(d: Dashboard) -> None:
     d.until("e._s.data.care.length === 5")
 
 
+def how_was_it_for_everybody(d: Dashboard) -> None:
+    """The host picks the session, guests give stars after the question for the age; no average before three answers."""
+    d.more("menu")
+    button = d.el("#gscard [data-a=gsAsk]").first
+    key, ts = button.get_attribute("data-k"), button.get_attribute("data-ts")
+    entry = f"e._s.data.mixes.find((m) => m.key === {key!r}).diary.find((x) => x.ts === {ts!r})"
+    own = d.ask(f"{entry}.stars")
+    d.ask(f"e._gsSet({key!r}, {ts!r}, null).then(() => 1)")
+    private = d.ask(f"e._s.data.mixes.find((m) => m.key === {key!r}).ids.map((id) => e._by[id].name)")
+    d.el("#gscard [data-a=gsAsk]").first.click()
+    host = d.page.locator("body > div .all")
+    assert host.locator(".star").count() == 0, "the question for the age comes first"
+    for n in (5, 4, 2):
+        host.locator(".btn").first.click()
+        assert host.locator(".star.on").count() == 0 and host.locator(".btn").first.is_disabled()
+        assert not [x for x in private if x in host.inner_text()]
+        host.locator(".star").nth(n - 1).click()
+        host.locator(".word").nth(0).click()
+        host.locator(".word").nth(1).click()
+        assert host.locator(".star.on").count() == n and host.locator(".word.on").count() == 1
+        box = host.locator(".star").nth(4).bounding_box()
+        assert box["x"] + box["width"] <= d.ask("innerWidth")
+        host.locator(".btn").first.click()
+        host.locator(".btn:text-matches('Nächster Gast|Next guest')").click()
+    box = host.locator(".end").bounding_box()
+    d.page.mouse.move(box["x"] + 20, box["y"] + 20)
+    d.page.mouse.down()
+    d.until("!e._mnBox")
+    d.page.mouse.up()
+    d.until(f"{entry}?.guests?.stars.join() === '0,1,0,1,1'")
+    assert d.ask(f"{entry}.stars") == own, "your own stars are something else"
+    text = d.el("#gscard").inner_text()
+    assert "3,7" in text or "3.7" in text
+    d.more("days")
+    d.click("gsDel")
+    d.until(f"!{entry}.guests && e._s.gsGone")
+    d.click("gsBack")
+    d.until(f"{entry}.guests && !e._s.gsGone")
+    d.more("stats")
+    d.until("e._s.stats && e.shadowRoot.querySelector('#gsstats .statrow')")
+    d.el("#gscount").click()
+    d.until("e._s.data.guests_count === true")
+
+
 def coals_and_accessories(d: Dashboard) -> None:
     """The diary suggests, a tap deducts, undo gives back; the evening says what is missing; the list only on a tap."""
     amount = "e._s.data.supplies.items.find((i) => i.id === 'coal').amount"
@@ -2225,6 +2269,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     labels_for_containers,
     cleaning,
     coals_and_accessories,
+    how_was_it_for_everybody,
     tips_for_a_mix,
     into_a_tin,
     shelf_extras,

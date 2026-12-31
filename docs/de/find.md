@@ -24,6 +24,7 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | Kohlen, Alufolie und Mundstücke mitzählen | „Mehr → Kohle und Zubehör“ |
 | ans Reinigen erinnert werden | „Mehr → Pflege“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |
+| Gäste fragen, wie es war | „Mehr → Karte für Gäste“, ganz unten |
 | Freunde aus deinen Mixen wählen lassen | „Mehr → Karte für Gäste“ |
 | einen Behälter beschriften | „Mehr → Behälter“, dort „Etiketten drucken“ |
 | für Freunde mischen | „Mehr → Gäste und Abneigungen“ |

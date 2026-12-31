@@ -75,7 +75,7 @@ class CareStore:
 
     def _taken_back(self, entry: dict[str, Any]) -> bool:
         """Only deducted, and all of it was taken back: that was no session."""
-        back = (entry["booked"] or {}).get("undone") == "all" and self._entry_empty(entry)
+        back = (entry["booked"] or {}).get("undone") == "all" and self._unwritten(entry)
         return back and not entry["box"] and not entry["later"]
 
     def _smoked_at(self) -> list[tuple[datetime, str, str]]:
