@@ -217,7 +217,7 @@ export const MixesPart = (Base) => class extends Base {
       ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}
       <div class="row">${this._stars(m.rating || 0, k)}<button class="heart ${m.favorite ? "on" : ""}" data-a="fav" ${k} title="${esc(t.mxFav)}" aria-label="${esc(t.mxFav)}" aria-pressed="${!!m.favorite}"><ha-icon icon="${m.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></button></div>
       <p class="muted">${[m.total_g ? `${esc(this._num(m.total_g))} ${esc(t.g)}` : "", this._usedText(m)].filter(Boolean).join(" · ")}</p>${this._bowlsHtml(m.ids, m.shares)}${this._mixRowCost(m)}
-      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${act("cpMix", "mdi:scale-balance", t.cpWith)}${act("guStart", "mdi:eye-off-outline", t.guBtn)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._guNote()}${this._tipsHtml(m.ids, m.shares, m.key)}${this._diaryHtml(m)}${this._learnHtml({ key: m.key })}</div>`;
+      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${act("cpMix", "mdi:scale-balance", t.cpWith)}${act("guStart", "mdi:eye-off-outline", t.guBtn)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._odMix(m)}${this._guNote()}${this._tipsHtml(m.ids, m.shares, m.key)}${this._diaryHtml(m)}${this._learnHtml({ key: m.key })}</div>`;
   }
 
   _renderMixes() {
@@ -226,16 +226,19 @@ export const MixesPart = (Base) => class extends Base {
     const words = (s.mixQ || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hay = (m) => `${m.name || ""} ${m.note || ""} ${m.ids.map((id) => this._label(id)).join(" ")} ${(m.diary || []).map((e) => this._diaryLines(e).join(" ")).join(" ")}`.toLowerCase();
     // the order stays while you are here: a star or a diary entry must not move a mix away from the finger
-    s.mixOrder ||= (s.data.mixes || []).map((m) => m.key);
+    this._od();
+    s.mixOrder ||= this._odSorted(s.data.mixes || []).map((m) => m.key);
     const place = new Map(s.mixOrder.map((k, i) => [k, i])), sorted = [...(s.data.mixes || [])].sort((a, b) => (place.get(a.key) ?? -1) - (place.get(b.key) ?? -1));
     const known = sorted.filter((m) => m.ids.every((id) => this._by[id])), all = known.filter((m) => !m.suggested), made = known.filter((m) => m.suggested);
-    const list = all.filter((m) => (!s.onlyFav || m.favorite) && s.mixTob.every((id) => m.ids.includes(id)) && (words.every((w) => hay(m).includes(w)) || this._mixMoodHit(m, hay(m))));
+    const list = all.filter((m) => this._odFits(m) && (!s.onlyFav || m.favorite) && s.mixTob.every((id) => m.ids.includes(id)) && (words.every((w) => hay(m).includes(w)) || this._mixMoodHit(m, hay(m))));
     const inMixes = [...new Set(all.flatMap((m) => m.ids))].filter((id) => !s.mixTob.includes(id)).sort((a, b) => this._label(a).localeCompare(this._label(b)));
-    const filters = `<input type="text" class="full" id="mq" placeholder="${esc(t.mxSearch)}" aria-label="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
-      <div class="row mxfilter"><label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label>
-        <select id="mixtob" aria-label="${esc(t.mixFilter)}"><option value="">${esc(s.mixTob.length ? t.mixFilter : t.mixFilterPick)}</option>${inMixes.map((id) => `<option value="${esc(id)}">${esc(this._label(id))}</option>`).join("")}</select>
+    const od = this._odTools(all);
+    const tob = `<select id="mixtob" aria-label="${esc(t.mixFilter)}"><option value="">${esc(s.mixTob.length ? t.mixFilter : t.mixFilterPick)}</option>${inMixes.map((id) => `<option value="${esc(id)}">${esc(this._label(id))}</option>`).join("")}</select>`;
+    const filters = `${od.sets}<input type="text" class="full" id="mq" placeholder="${esc(t.mxSearch)}" aria-label="${esc(t.mxSearch)}" value="${esc(s.mixQ || "")}">
+      ${od.many ? `<div class="row odcols">${od.sort}<label class="odcol"><span class="muted">${esc(t.odTob)}</span>${tob}</label></div>` : ""}
+      <div class="row mxfilter"><label class="muted"><input type="checkbox" id="onlyfav" ${s.onlyFav ? "checked" : ""}> ${esc(t.mxOnlyFav)}</label>${od.many ? od.stock : tob}
         ${s.mixTob.map((id) => `<span class="chip pick on" data-a="tobFilterDel" data-id="${esc(id)}" title="${esc(t.mixFilterClear)}">${esc(this._label(id))} ✕</span>`).join("")}</div>
-      ${this._moodHeard(s.mixMood && s.mixMood.q === (s.mixQ || "").trim() ? { ...s.mixMood, unknown: [] } : null, false)}`;
+      ${this._moodHeard(s.mixMood && s.mixMood.q === (s.mixQ || "").trim() ? { ...s.mixMood, unknown: [] } : null, false)}${this._odCount(list.length, all.length)}`;
     const shown = s.sugAll ? made : made.slice(0, 5);
     const sugCard = made.length ? `<div class="card"><h2>${esc(t.sugTitle)}</h2><p class="muted" style="margin:4px 0">${esc(t.sugHint)}</p>${shown.map((m) => `<div class="item sug"><span class="mini">${bowlSvg(this._colors(m.ids), m.shares || m.ids.map(() => 1), null, 40)}</span><div class="main"><div class="t">${esc(m.ids.map((id) => this._label(id)).join(" + "))}</div><div class="b">${esc(this._date(m.ts))}</div></div>
         <div class="row"><button class="btn sec" data-a="openMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.mxOpen)}</button><button class="btn sec" data-a="keepMix" data-k="${esc(m.key)}"><ha-icon icon="mdi:content-save-outline"></ha-icon>${esc(t.mxKeep)}</button>${this._blockBtn(m)}
@@ -244,6 +247,6 @@ export const MixesPart = (Base) => class extends Base {
     return `<div class="ptitle mxtop"><div><h1>${esc(t.tabMixes)}</h1><p class="sub">${esc(t.mixCount.replace("{n}", all.length))}</p></div>
         <button class="btn sec" data-a="imToggle" aria-expanded="${!!s.imOpen}"><ha-icon icon="${s.imOpen ? "mdi:close" : "mdi:qrcode-scan"}"></ha-icon>${esc(t.shImportTitle)}</button></div>
       ${this._shareCard()}${s.imOpen ? this._importCard() : ""}
-      <div class="card">${all.length ? filters : ""}${list.map((m) => this._mixRow(m)).join("") || `<p class="muted">${esc(t.mxEmpty)}</p>`}${all.length ? `<p class="muted mxhint">${esc(t.mxHint)}</p>` : ""}</div>${sugCard}`;
+      <div class="card">${all.length ? filters : ""}${list.map((m) => this._mixRow(m)).join("") || `<p class="muted">${esc(all.length ? t.odNone : t.mxEmpty)}</p>`}${all.length ? `<p class="muted mxhint">${esc(t.mxHint)}</p>` : ""}</div>${this._odFoot()}${sugCard}${this._odUndo()}`;
   }
 };

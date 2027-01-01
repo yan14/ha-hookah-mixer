@@ -48,12 +48,13 @@ import { TemplatesPart } from "./panel/templates.js";
 import { SwipePart } from "./panel/swipe.js";
 import { TinsPart } from "./panel/tins.js";
 import { TipsPart } from "./panel/tips.js";
+import { TidyPart } from "./panel/tidy.js";
 import { TimerPart } from "./panel/timer.js";
 import { TuningPart } from "./panel/tuning.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, TidyPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -84,6 +85,7 @@ class HookahMixerPanel extends Parts {
     this.shadowRoot.addEventListener("mouseup", () => { this._downUntil = 0; });
     this.shadowRoot.addEventListener("keydown", (e) => {
       const el = e.target;
+      if (e.key === "Enter" && el.id === "odname") { this.shadowRoot.querySelector("[data-a=odSave]")?.click(); return; }
       if (e.key === "Enter" && el.id === "mood") { this._moodGo(); return; }
       if (e.key === "Enter" && el.id === "fiq") { this.shadowRoot.querySelector(".mgroup .mrow[data-a]")?.click(); return; }
       if (this._swKey(e)) return;
@@ -351,6 +353,7 @@ class HookahMixerPanel extends Parts {
     else if (/^rd[A-Z]/.test(a)) this._readyAction(a, el);
     else if (/^ln[A-Z]/.test(a)) this._learnAction(a, el);
     else if (/^su[A-Z]/.test(a)) this._suppliesAction(a, el);
+    else if (/^od[A-Z]/.test(a)) this._tidyAction(a, el);
     else if (/^tu[A-Z]/.test(a)) this._tuningAction(a, el);
     else if (/^cp[A-Z]/.test(a)) this._compareAction(a, el);
     else if (/^gu[A-Z]/.test(a)) this._guessAction(a, el);
@@ -367,7 +370,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "shelfMenu") { s.shelfMenu = !s.shelfMenu; this._render(); }
     else if (/^tn[A-Z]/.test(a)) this._tinAction(a, el);
     else if (/^tm[A-Z]/.test(a)) this._timerAction(a, el);
-    else if (a === "tobMixes") { s.mixTob = [id]; s.mixQ = ""; s.onlyFav = false; s.tab = "mixes"; s.editing = null; this._render(); window.scrollTo(0, 0); }
+    else if (a === "tobMixes") { this._odClear(); s.mixTob = [id]; s.tab = "mixes"; s.editing = null; this._render(); window.scrollTo(0, 0); }
     else if (a === "tobFilterDel") { s.mixTob = s.mixTob.filter((x) => x !== id); this._render(); }
     else if (a === "tobFilterClear") { s.mixTob = []; this._render(); }
     else if (a === "diaryToggle") { s.dOpen[el.dataset.k] = !s.dOpen[el.dataset.k]; if (s.dOpen[el.dataset.k] && !s.dd[el.dataset.k]) s.dd[el.dataset.k] = this._diaryDraft(); this._render(); }
@@ -491,10 +494,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "keepMix") { if (el.dataset.k) this._keepMix(el.dataset.k); else this._saveMix(s.selected, {}, s.shares, this._amount()); }
     else if (a === "sugAll") { s.sugAll = true; this._render(); }
     else if (a === "openMix") this._openMix(el.dataset.k);
-    else if (a === "delMix") {
-      const m = (s.data.mixes || []).find((x) => x.key === el.dataset.k);
-      if (m && (this._pristine(m) || window.confirm(this._t.mxDelAsk.replace("{x}", this._mixName(m))))) this._change("mix_delete", { key: m.key }, () => this._reloadMixes());
-    }
+    else if (a === "delMix") this._odDelete(el.dataset.k);
     else if (a === "expList") this._exportList(el.dataset.v);
     else if (a === "put") { s.tab = "shelf"; s.adding = true; s.addMsg = s.addErr = ""; s.f.add = this._loadFilters().add; this._render(); window.scrollTo(0, 0); this.shadowRoot.getElementById("pq-add")?.focus(); }
     else if (a === "putGo") this._putOnShelf(id);
@@ -592,7 +592,9 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "tplrole") { s.td.slots[Number(t.dataset.i)].role = t.value; this._render(); }
     else if (t.dataset.a === "tplopt") { s.td.slots[Number(t.dataset.i)].optional = t.checked; }
     else if (t.id === "tpl") { s.template = t.value; this._render(); }
-    else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._render(); }
+    else if (t.id === "onlyfav") { s.onlyFav = t.checked; this._odKeep(); this._render(); }
+    else if (t.id === "odsort") { this._od().sort = t.value; s.mixOrder = null; this._odKeep(); this._render(); }
+    else if (t.id === "odstock") { this._od().stock = t.checked; this._odKeep(); this._render(); }
     else if (t.id === "mname" && s.vd) s.vd.name = t.value;
     else if (t.id === "mname" || t.id === "mnote") {
       const m = this._mixEntry(s.selected);
@@ -725,7 +727,8 @@ class HookahMixerPanel extends Parts {
       return;
     }
     this._later = null;
-    if (s.tab !== "mixes") { s.mixOrder = null; s.imOpen = false; }
+    if (s.tab !== "mixes") { s.mixOrder = null; s.imOpen = false; s.odNew = s.odEdit = s.odOpen = ""; }
+    if (s.odGone && s.odGone.tab !== s.tab) s.odGone = null;
     const active = this.shadowRoot.activeElement;
     const keep = focusId ? `[id="${attrEsc(focusId)}"]` : this._pathOf(active);
     const old = keep && this.shadowRoot.querySelector(keep), caret = old?.selectionStart, marked = !!old && this._marked === old;

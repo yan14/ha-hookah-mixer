@@ -47,7 +47,7 @@ class EventStore:
             items = [i for i in b["items"] if i["undo_id"] not in undo_ids]
             if items:
                 kept.append(b if len(items) == len(b["items"]) else {**b, "items": items})
-            if not items and (mix := self.mixes.get(b["key"])):
+            if not items and (mix := self.any_mix(b["key"])):
                 written = any(
                     e["booked"] and e["booked"]["id"] == b["id"] and not self._unwritten(e) for e in mix["diary"]
                 )
@@ -57,7 +57,7 @@ class EventStore:
                 for box in self.held():  # it is in there still, but no longer deducted
                     if self._booked_id(box) == b["id"]:
                         box["content"]["booked"] = None
-                for e in (self.mixes.get(b["key"]) or {}).get("diary", ()):
+                for e in (self.any_mix(b["key"]) or {}).get("diary", ()):
                     if e["booked"] and e["booked"]["id"] == b["id"]:
                         e["booked"]["undone"] = "part" if items else "all"
             if not items and b["fresh"]:
@@ -69,7 +69,7 @@ class EventStore:
     def _back_to_suggested(self, booking: dict[str, Any]) -> None:
         """The deduction was all that made it a saved mix: without it, it is a suggestion again."""
         mix = self.mixes.get(booking["key"])
-        if mix is None or mix["count"] or any(mix[f] for f in ("rating", "favorite", "name", "note", "of")):
+        if mix is None or mix["count"] or any(mix[f] for f in ("rating", "favorite", "name", "note", "of", "sets")):
             return
         rest = [
             e for e in mix["diary"] if not (e["booked"] and e["booked"]["id"] == booking["id"] and self._unwritten(e))

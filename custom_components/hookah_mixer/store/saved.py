@@ -85,8 +85,9 @@ class SavedData:
                 "diary": cls._clean_diary(entry.get("diary")),
                 "variant": int(variant) if _number(variant) and 0 < variant <= MAX_VARIANTS else 0,
                 "of": str(entry.get("of") or ""),
+                "sets": cls._clean_sets(entry.get("sets")),  # new in 1.41
             }
-            untouched = not any(kept[f] for f in ("rating", "favorite", "name", "note", "diary", "of"))
+            untouched = not any(kept[f] for f in ("rating", "favorite", "name", "note", "diary", "of", "sets"))
             if "suggested" in entry:
                 kept["suggested"] = bool(entry["suggested"]) and untouched and not kept["count"]
             else:
@@ -187,6 +188,8 @@ class SavedData:
             "boxes": cls._clean_boxes(data["boxes"]) if "boxes" in data else None,  # nor before 1.27
             "ready": cls._clean_boxes(data["ready"], names=False) if "ready" in data else None,  # nor before 1.32
             "menu": cls._clean_menu(data["menu"]) if "menu" in data else None,  # nor before 1.33
+            "collections": cls._clean_collections(data["collections"]) if "collections" in data else None,
+            "bin": cls._clean_bin(data["bin"]) if "bin" in data else None,  # both are new in 1.41
             "tuning": cls._clean_tuning(data["tuning"]) if "tuning" in data else None,  # nor before 1.40
             "care": cls._clean_care(data["care"]) if "care" in data else None,  # nor before 1.35
             "supplies": cls._clean_supplies(data["supplies"]) if "supplies" in data else None,  # nor before 1.36

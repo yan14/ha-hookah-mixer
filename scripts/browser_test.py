@@ -185,7 +185,7 @@ class Dashboard:
 
 
 def rate_save_discard(d: Dashboard) -> None:
-    """A mix is a suggestion until it is kept; the bin asks first."""
+    """A mix is a suggestion until it is kept; deleting can be undone."""
     key = d.suggestion()
     d.click("keepMix")
     d.until("!e._s.data.mixes.find((m) => m.key === a).suggested", key)
@@ -194,10 +194,10 @@ def rate_save_discard(d: Dashboard) -> None:
     d.until("e._s.data.mixes.find((m) => m.key === a).rating === 4", key)
     d.tab("mixes")
     d.details(key)
-    d.answer = False
     d.click("delMix", f"[data-k='{key}']")
-    assert d.asked and d.ask("e._s.data.mixes.some((m) => m.key === a)", key)
-    d.answer = True
+    d.until("!e._s.data.mixes.some((m) => m.key === a)", key)
+    d.click("odUndo")
+    d.until("e._s.data.mixes.find((m) => m.key === a)?.rating === 4 && !e._s.data.bin.length", key)
     d.click("delMix", f"[data-k='{key}']")
     d.until("!e._s.data.mixes.some((m) => m.key === a)", key)
     count = d.ask("e._s.data.mixes.length")
@@ -1282,6 +1282,69 @@ def never_again(d: Dashboard) -> None:
     d.details(key)
     d.click("blMix", f"[data-k='{key}']")
     d.until("e._s.data.blocked.length === 1 && e._s.data.mixes.some((m) => m.key === a)", key)
+
+
+def order_in_the_mixes(d: Dashboard) -> None:
+    """Collections, sorting and filters that stay on the device, and the bin."""
+    d.tab("mixes")
+    assert not d.el("#odsort, .odsets, #odfoot").count()  # a short list looks as before
+    d.details()
+    first = d.ask("e._s.mixOpen")
+    d.click("odNew")
+    d.el("#odname").fill("Sommer")
+    d.el("#odname").press("Enter")
+    d.until("e._s.data.mixes.find((m) => m.key === a).sets.length === 1", first)
+    d.el(".odsets [data-a=odSet]").nth(1).click()
+    d.until("e.shadowRoot.querySelectorAll('.mxr').length === 1")
+    assert d.ask("e.shadowRoot.querySelector('.odn').innerText").strip()
+    make = "(async () => { const L = e._s.data.tobaccos.filter((x) => x.notes.length).map((x) => x.id); for (let i = 1; i < 7; i++) await e._ws('mix_save', { ids: [L[0], L[i]], shares: [50, 50], rating: i % 5 + 1, name: `Mix ${9 - i}` }); await e._reloadMixes(); })()"
+    d.ask(make)
+    d.click("odClear")
+    d.el("#odsort").select_option("name")
+    d.until("e._s.od.sort === 'name' && e._s.mixOrder")
+    names = d.ask("[...e.shadowRoot.querySelectorAll('.mxr strong')].map((x) => x.innerText)")
+    assert len(names) >= 8 and [n for n in names if n.startswith("Mix ")] == [f"Mix {i}" for i in range(3, 9)]
+    d.el("#odsort").select_option("stars")
+    d.until("e._s.od.sort === 'stars' && e._s.mixOrder")
+    stars = d.ask(
+        "e._s.mixOrder.map((k) => e._s.data.mixes.find((m) => m.key === k)).filter((m) => !m.suggested).map((m) => m.rating)"
+    )
+    assert stars == sorted(stars, reverse=True)
+    d.el("#odstock").check()
+    d.until("e._s.od.stock")
+    d.until(
+        "[...e.shadowRoot.querySelectorAll('.mxhead')].every((x) => e._enough(e._s.data.mixes.find((m) => m.key === x.dataset.k)))"
+    )
+    assert d.ask("JSON.parse(localStorage.getItem('hookah_mixer_mixlist')).sort") == "stars"
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.click("odClear")
+    if not d.ask("e._s.mixOpen"):
+        d.details(first)
+    key = d.ask("e._s.mixOpen")
+    was = d.ask("JSON.stringify(e._s.data.mixes.find((m) => m.key === a).diary)", key)
+    d.click("delMix", f"[data-k='{key}']")
+    d.until("e._s.data.bin.length === 1")
+    d.click("odOpen", "[data-v=bin]")
+    d.click("odBack")
+    d.until("!e._s.data.bin.length")
+    assert d.ask("JSON.stringify(e._s.data.mixes.find((m) => m.key === a).diary)", key) == was
+    d.click("delMix", f"[data-k='{key}']")
+    d.until("e._s.data.bin.length === 1")
+    if not d.el("[data-a=odKill]").count():
+        d.click("odOpen", "[data-v=bin]")
+    d.answer = False
+    d.click("odKill")
+    assert d.asked and d.ask("e._s.data.bin.length") == 1
+    d.answer = True
+    d.click("odKill")
+    d.until("!e._s.data.bin.length")
+    d.click("odOpen", "[data-v=sets]")
+    count = d.ask("e._s.data.mixes.length")
+    d.click("odDel")
+    d.until("!e._s.data.collections.length")
+    assert d.ask("e._s.data.mixes.length") == count
+    d.click("odUndo")
+    d.until("e._s.data.collections.length === 1")
 
 
 def compact_mixes(d: Dashboard) -> None:
@@ -2402,6 +2465,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     saved_stays_saved,
     diary_and_folds,
     compact_mixes,
+    order_in_the_mixes,
     calm_start,
     open_ones,
     find_things,

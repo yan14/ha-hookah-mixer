@@ -112,6 +112,7 @@ from .shelf import (
 from .shopping import ws_bag, ws_set_todo_list, ws_shopping, ws_shopping_add
 from .supplies import ws_supply_buy, ws_supply_delete, ws_supply_save, ws_supply_shop, ws_supply_undo, ws_supply_use
 from .swipe import ws_swipe
+from .tidy import ws_bin_empty, ws_bin_restore, ws_collection_delete, ws_collection_save, ws_mix_collections
 from .timer import (
     ws_timer,
     ws_timer_diary,
@@ -221,6 +222,11 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_share,
         ws_menu_save,
         ws_tips_save,
+        ws_bin_empty,
+        ws_bin_restore,
+        ws_collection_delete,
+        ws_collection_save,
+        ws_mix_collections,
         ws_tuning,
         ws_tuning_back,
         ws_tuning_decide,
@@ -318,6 +324,8 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "guests_count": store.guests_count,
             "care": store.care_json(),
             "tuning_open": store.tuning_open(),
+            "collections": store.collections,
+            "bin": store.bin_json(),
             "supplies": store.supplies_json(),
             "box_notify": store.box_notify,
             "tags": store.tags_on,

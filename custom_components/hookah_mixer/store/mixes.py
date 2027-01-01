@@ -371,10 +371,13 @@ class MixStore:
         return sum(known) if len(known) == len(costs) else None
 
     def delete_mix(self, key: str) -> bool:
-        """Remove a mix from the history."""
+        """Put a mix into the bin. What was only suggested, and nobody kept, just goes."""
         if key not in self.mixes:
             return False
-        self._drop_mix(key)
+        if self.mixes[key]["suggested"]:
+            self._drop_mix(key)
+        else:
+            self._to_bin(key)
         self._save(shelf=False)
         return True
 
@@ -421,7 +424,7 @@ class MixStore:
         for entry in suggested[: max(0, len(self.mixes) - MAX_MIXES)]:
             self._drop_mix(entry_key(entry))
         plain = [m for m in oldest if not (m["suggested"] or m["count"] or m["favorite"] or m["rating"])]
-        plain = [m for m in plain if not (m["name"] or m["note"] or m["diary"] or m["variant"] or m["of"])]
+        plain = [m for m in plain if not (m["sets"] or m["name"] or m["note"] or m["diary"] or m["variant"] or m["of"])]
         for entry in plain[: max(0, len(self.mixes) - MAX_KEPT)]:
             self._drop_mix(entry_key(entry))
 

@@ -98,8 +98,9 @@ def _entry_json(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _mixes_json(store: HookahStore) -> list[dict[str, Any]]:
-    counts = store.smoked_counts()
-    return [{**m, "count": counts[m["key"]]} for m in map(_entry_json, store.history())]
+    """The saved mixes; ``nr`` is the order they came in."""
+    counts, nr = store.smoked_counts(), {key: i for i, key in enumerate(store.mixes)}
+    return [{**m, "count": counts[m["key"]], "nr": nr[m["key"]]} for m in map(_entry_json, store.history())]
 
 
 def _taste_json(store: HookahStore) -> dict[str, Any]:

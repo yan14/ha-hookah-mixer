@@ -28,6 +28,7 @@ from .profiles import ProfileStore
 from .saved import SavedData
 from .shelf import ShelfStore
 from .supplies import SupplyStore
+from .tidy import TidyStore
 from .timer import TimerStore
 from .tuning import TuningStore
 
@@ -42,6 +43,7 @@ class HookahStore(
     AnswerStore,
     SupplyStore,
     TuningStore,
+    TidyStore,
     BarcodeStore,
     MenuStore,
     OwnPackStore,
@@ -92,6 +94,8 @@ class HookahStore(
         self.guests_count = False  # whether suggestions follow the stars of guests where you gave none
         self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
         self.tuning: dict[str, dict[str, Any]] = {}  # confirmed corrections per flavour, see ``tuning``
+        self.collections: list[dict[str, str]] = []  # of saved mixes: id, name; see ``tidy``
+        self.bin: dict[str, dict[str, Any]] = {}  # deleted mixes, the oldest first
         self.supplies: dict[str, Any] = self._clean_supplies(None)  # coals, foil, mouthpieces, see ``supplies``
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
@@ -197,6 +201,11 @@ class HookahStore(
             self.ready = data["ready"]
         if data["menu"] is not None:  # new in 1.33
             self.menu = data["menu"]
+        if data["collections"] is not None:  # both are new in 1.41
+            self.collections = data["collections"]
+        if data["bin"] is not None:
+            self.bin = data["bin"]
+        self._only_known_sets()
         if data["tuning"] is not None:  # new in 1.40
             self.tuning = data["tuning"]
         if data["care"] is not None:  # new in 1.35
@@ -243,6 +252,8 @@ class HookahStore(
             "menu": self.menu,
             "care": self.care,
             "tuning": self.tuning,
+            "collections": self.collections,
+            "bin": self.bin,
             "supplies": self.supplies,
             "own_stock": self.own_stock,
             "settings": {

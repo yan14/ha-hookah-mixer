@@ -170,7 +170,7 @@ async def test_variation_with_other_shares(hass, client) -> None:
     # it survives a backup, and the next one takes over when the original goes
     backup = (await call(client, "backup_export"))["result"]["backup"]
     await call(client, "backup_restore", backup=backup, confirm=True)
-    assert await mixes(client) == now | {third["key"]: third}
+    assert await mixes(client) == now | {third["key"]: {**third, "nr": 2}}
     await call(client, "mix_delete", key=key)
     left = await mixes(client)
     assert left[second["key"]]["of"] == "" and left[third["key"]]["of"] == second["key"]

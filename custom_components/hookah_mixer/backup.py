@@ -28,6 +28,8 @@ def counts(data: dict[str, Any]) -> dict[str, int | None]:
         "custom": len(data["custom"]),
         "overrides": len(data["overrides"]),
         "mixes": len(data["mixes"]),
+        "collections": len(data["collections"]) if data["collections"] is not None else None,
+        "bin": len(data["bin"]) if data["bin"] is not None else None,
         "diary": sum(len(m["diary"]) for m in data["mixes"]),
         "templates": len(data["templates"]),
         "guests": len(data["guests"]),

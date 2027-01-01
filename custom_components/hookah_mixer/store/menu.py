@@ -56,9 +56,13 @@ class MenuStore:
         self._save(shelf=False)
 
     def menu_items(self) -> list[dict[str, Any]]:
-        """The mixes of the menu that can be shown: every tobacco is known, and nothing was blocked meanwhile."""
+        """The mixes of the menu that can be shown: every tobacco is known, and nothing was blocked or deleted meanwhile."""
         known, rules = {t.id for t in self.tobaccos()}, self.blocked_rules()
-        return [i for i in self.menu["items"] if known.issuperset(i["ids"]) and not rules.mix(i["ids"])]
+        return [
+            i
+            for i in self.menu["items"]
+            if known.issuperset(i["ids"]) and not rules.mix(i["ids"]) and not self.in_bin(i["ids"], i["shares"])
+        ]
 
     def public_menu(self) -> list[dict[str, Any]]:
         """All a guest gets to see: name, flavours (the strongest first) and strength."""

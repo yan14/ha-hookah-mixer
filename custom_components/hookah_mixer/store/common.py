@@ -15,6 +15,10 @@ MAX_NOTE = 300
 MAX_HEADS = 12
 MAX_HEAD_NAME = 40
 MAX_HEAD_COUNT = 10
+MAX_COLLECTIONS = 30
+MAX_COLLECTION_NAME = 40
+BIN_DAYS = 30  # so long a deleted mix can come back
+MAX_BIN = 200
 MAX_EVENTS = 2000
 MAX_EVENTS_PER_TOBACCO = 40
 MAX_DIARY = 30  # diary entries per mix
@@ -88,4 +92,5 @@ def _new_entry(ids: list[str]) -> dict[str, Any]:
         "diary": [],
         "variant": 0,
         "of": "",
+        "sets": [],  # the collections it is in
     }

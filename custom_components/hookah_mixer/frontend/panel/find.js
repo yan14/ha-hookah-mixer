@@ -95,7 +95,7 @@ export const FindPart = (Base) => class extends Base {
     else if (a === "fiClose") this._goTo(s.fiFrom || "mix");
     else if (a === "fiTob") this._showTobacco(this._by[id]);
     else if (a === "fiAll") { this._clearFilters("kinds"); s.f.kinds.q = s.fiQ.trim(); this._goTo("kinds"); }
-    else if (a === "fiMixes") { Object.assign(s, { mixQ: s.fiQ.trim(), mixTob: [], onlyFav: false }); this._goTo("mixes"); this._mixMoodSoon(); }
+    else if (a === "fiMixes") { this._odClear(); s.mixQ = s.fiQ.trim(); this._goTo("mixes"); this._mixMoodSoon(); }
     else if (a === "fiGuest") {
       const g = s.data.guests.find((x) => x.id === id);
       if (g) this._goTo("guests", { gd: { ...g, likes: [...g.likes], dislikes: [...g.dislikes] }, gMsg: "" });
@@ -175,6 +175,6 @@ export const FindPart = (Base) => class extends Base {
     return `${this._back()}<div class="ptitle"><h1>${esc(t.moreGaps)}</h1><p class="sub">${esc(none ? t.lacksNone : t.gpIntro)}</p></div>${s.impMsg ? `<div class="okmsg" role="status">${esc(s.impMsg)}</div>` : ""}
       ${g.packs.length ? `<div class="card" id="unknown">${this._unknownList()}</div>` : ""}
       ${rows ? `<div class="card"><h2>${esc(t.gpTobaccos.replace("{n}", g.tobaccos.length))}</h2>${rows}</div>` : ""}
-      ${mixes ? `<div class="card"><h2>${esc(t.gpMixes.replace("{n}", g.mixes.length))}</h2><p class="muted">${esc(t.gpMixHint)}</p>${mixes}</div>` : ""}`;
+      ${mixes ? `<div class="card"><h2>${esc(t.gpMixes.replace("{n}", g.mixes.length))}</h2><p class="muted">${esc(t.gpMixHint)}</p>${mixes}</div>` : ""}${this._odUndo()}`;
   }
 };
