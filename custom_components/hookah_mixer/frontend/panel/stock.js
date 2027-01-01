@@ -84,8 +84,8 @@ export const StockPart = (Base) => class extends Base {
     await this._diaryDel(x.key, x.entry);
   }
 
-  async _takeGrams(diary = false, ready = false) {
-    const s = this._s, t = this._t, items = this._takeItems();
+  async _takeGrams(diary = false, ready = false, batch = null) {
+    const s = this._s, t = this._t, items = batch ? batch.items : this._takeItems();
     let key = this._curKey();
     if (s.taking || !items.length) return;
     const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
@@ -96,7 +96,7 @@ export const StockPart = (Base) => class extends Base {
     if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
     s.taking = true; this._render();
     try {
-      const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(diary ? { diary: true } : {}), ...(ready ? { ready: { shares: s.shares || s.mix.shares, grams: Number(this._amount()) || 20 } } : {}) });
+      const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(diary ? { diary: true } : {}), ...(ready ? { ready: { shares: s.shares || s.mix.shares, grams: batch?.grams || Number(this._amount()) || 20, ...(batch ? { batch: batch.batch } : {}) } } : {}) });
       const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
       s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,

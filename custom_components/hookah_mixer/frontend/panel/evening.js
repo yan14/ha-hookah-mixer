@@ -35,7 +35,7 @@ export const EveningPart = (Base) => class extends Base {
     try {
       const r = await this._ws("evening", {
         bowls: ev.n, total_g: at === null ? ev.g : ev.pg, course: at === null ? ev.course : ev.made || ev.course, size: s.size, ...(s.useUp ? { use_up: true } : {}), ...this._wishes(),
-        ...(at === null ? {} : { at, plan: ev.bowls.map((b) => ({ ids: b.ids, shares: b.shares, deducted: this._evDone(b) })) }),
+        ...(at === null ? {} : { at, plan: ev.bowls.map((b, i) => ({ ids: b.ids, shares: b.shares, deducted: this._evDone(b) || !!this._evJars()[i] })) }),
       });
       if (at !== null) {
         if (r.bowls.length) ev.bowls[at] = r.bowls[0]; else s.evMsg = t.evNoOther;
@@ -103,14 +103,16 @@ export const EveningPart = (Base) => class extends Base {
 
   _evLevel(v) { return this._t[v < 0.67 ? "str_light" : v > 1.33 ? "str_strong" : "str_medium"]; }
 
+  _evJars() { return this._btForEvening(this._s.ev.bowls, this._s.ev.pg); } // what is mixed already, per bowl
+
   _evBowl(b, i) {
-    const s = this._s, t = this._t, ev = s.ev, colors = this._colors(b.ids), grams = this._evGrams(b), done = this._evDone(b);
+    const s = this._s, t = this._t, ev = s.ev, colors = this._colors(b.ids), grams = this._evGrams(b), done = this._evDone(b), jar = this._evJars()[i];
     const known = b.ids.some((id) => this._by[id].strength), at = `data-i="${i}"`, name = t.evBowl.replace("{n}", i + 1);
     return `<li class="card evb"><div class="evtop"><span class="mini" aria-hidden="true">${bowlSvg(colors, b.shares, null, 60)}</span>
         <div class="evh"><h2>${esc(name)}</h2><span class="muted">${esc(known ? this._evLevel(b.level) : t.evNoLevel)}${done ? ` · ${esc(t.evDone)}` : ""}</span></div>
         <span class="score ${this._scoreCls(b.score)}">${esc(this._num(b.score))}</span></div>
       ${b.ids.map((id, k) => `<div class="cl"><i style="background:${colors[k]}"></i><span>${esc(this._label(id))}</span><b>${esc(this._num(grams[k]))} ${esc(t.g)}</b></div>`).join("")}
-      ${this._wishNotes(b.ids)}
+      ${jar ? `<button class="link evjar" data-a="rdPage">${esc(jar.name ? t.btIn.replace("{b}", jar.name) : t.btHere)}</button>` : ""}${this._wishNotes(b.ids)}
       <div class="tools evacts"><button data-a="evOpen" ${at} aria-label="${esc(`${name}: ${t.evOpen}`)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${esc(t.tabMix)}</button>
         ${done ? "" : `<button data-a="evOther" ${at} ${s.evBusy ? "disabled" : ""} aria-label="${esc(`${name}: ${t.evOther}`)}"><ha-icon icon="mdi:refresh"></ha-icon>${esc(t.evOther)}</button>`}
         ${b.bag ? `<span class="kept"><ha-icon icon="mdi:check"></ha-icon>${esc(t.evBagged)}</span>` : ev.bowls.length > 1 || !done ? `<button data-a="evBag" ${at} ${s.evBusy ? "disabled" : ""} aria-label="${esc(`${name}: ${t.evBag}`)}"><ha-icon icon="mdi:bag-suitcase-outline"></ha-icon>${esc(t.moreBag)}</button>` : ""}<button data-a="bxEv" ${at} aria-label="${esc(`${name}: ${t.bxMixBtn}`)}"><ha-icon icon="mdi:archive-arrow-down-outline"></ha-icon>${esc(t.bxMixBtn)}</button></div></li>`;
@@ -118,8 +120,8 @@ export const EveningPart = (Base) => class extends Base {
 
   // what the whole evening takes from the shelf
   _evNeeds() {
-    const s = this._s, t = this._t, sum = new Map();
-    for (const b of s.ev.bowls) if (!this._evDone(b)) this._evGrams(b).forEach((g, k) => sum.set(b.ids[k], (sum.get(b.ids[k]) || 0) + g));
+    const s = this._s, t = this._t, sum = new Map(), jars = this._evJars();
+    for (const b of s.ev.bowls.filter((x, i) => !this._evDone(x) && !jars[i])) this._evGrams(b).forEach((g, k) => sum.set(b.ids[k], (sum.get(b.ids[k]) || 0) + g));
     if (!sum.size) return "";
     const rows = [...sum].sort((a, b) => b[1] - a[1]).map(([id, g]) => {
       const have = this._by[id].stock_g, miss = have == null ? 0 : g - have;

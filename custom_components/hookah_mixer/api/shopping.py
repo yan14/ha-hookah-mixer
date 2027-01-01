@@ -130,13 +130,22 @@ async def ws_bag(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     await async_refresh(hass, store)
     store.set_bag(msg["bowls"], msg.get("bowl_g"))
     tobaccos = {t.id: t for t in store.tobaccos()}
-    wanted = []
+    wanted, made, count, each = [], {}, 0, store.bag["bowl_g"] or usual_bowl(store)
     for key, bowls in store.bag["bowls"].items():
         mix = store.mixes[key]
         if any(i not in tobaccos for i in mix["ids"]):
             continue
+        count += bowls
+        if grams := min(bowls * each, store.in_jars(key)):  # what is mixed already needs no tobacco
+            made[key] = round(grams, 1)
         shares = mix["shares"] or start_shares(store, [tobaccos[i] for i in mix["ids"]])
-        wanted.append((mix["ids"], shares, bowls))
+        wanted.append((mix["ids"], shares, bowls - grams / each))
     connection.send_result(
-        msg["id"], {"bag": store.bag, **pack_bag(wanted, tobaccos, store.bag["bowl_g"] or usual_bowl(store))}
+        msg["id"],
+        {
+            "bag": store.bag,
+            **pack_bag(wanted, tobaccos, each),
+            "bowls": count,
+            "made": made,
+        },
     )

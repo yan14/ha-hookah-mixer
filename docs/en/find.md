@@ -19,6 +19,7 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | look up how a mix was | "My mixes", tap the mix there |
 | see what you smoked on a certain day | "More → Diary by date" |
 | keep pods or tobacco that is mixed already | "More → Containers" |
+| mix a bigger amount for several bowls | in the mixer "More for this mix", there "Mix a batch" |
 | know which heat suits a mix | in the mixer "Tips for this mix" |
 | be reminded of coal and heat | "More → Timer" |
 | count coals, foil and mouthpieces | "More → Coals and accessories" |

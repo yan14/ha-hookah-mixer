@@ -2049,6 +2049,61 @@ def menu_for_guests(d: Dashboard) -> None:
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
+def a_batch(d: Dashboard) -> None:
+    """Mixed once for several bowls: each one is counted, taken back, and the rest is only what the user sets."""
+    stock = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
+    d.ask("e._boxDo('ready_drop', { ready_id: 'r1' }).then(() => 1)")
+    d.mix()
+    d.ask("(e._s.rounds = [{ headId: null, count: 1, g: 5 }], e._refresh(), 1)")
+    d.until("e._s.grams")
+    before = d.ask(stock)
+    d.menu("btOpen")
+    assert d.ask("e._s.bt.rest") == "", "nobody suggests how long it should rest"
+    d.el("#batch [data-f=n]").fill("3")
+    d.el("#batch [data-f=n]").press("Tab")
+    d.until("e._s.bt.total === 15")
+    d.el("#batch [data-f=rest]").fill("2")
+    d.el("#batch [data-f=rest]").press("Tab")
+    d.until("e._s.bt.rest === '2'")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.answer = False
+    d.click("btMix")
+    d.until("!e._s.taking")
+    assert d.asked and d.ask(stock) == before, "nothing is deducted without a yes"
+    d.answer = True
+    d.click("btMix")
+    d.until("!e._s.taking && e._s.took?.ready")
+    d.until(f"{stock} < a - 1", before)
+    item = d.ask("e._s.took.ready")
+    after = d.ask(stock)
+    content = f"e._box('{item}').content"
+    assert d.ask(f"[{content}.bowl, e._btLeft({content})]") == [5, 3]
+    assert d.ask(f"new Date({content}.rest) > new Date(Date.now() + 47 * 3600e3)")
+    key = d.ask(f"{content}.key")
+    sessions = "(e._s.data.mixes.find((m) => m.key === a)?.diary || []).length"
+    n = d.ask(sessions, key)
+    d.ask("(e._clearMix(), 1)")
+    d.until("e.shadowRoot.querySelector('#ready')")
+    if d.ask("e._readyOn()") != item:
+        d.click("rdOpen", f"[data-id='{item}']")
+    d.click("bxSmoke", f"[data-id='{item}']")
+    d.until(f"{content}.grams === 10 && !e._s.bxBusy")
+    assert d.ask(sessions, key) == n + 1 and abs(d.ask(stock) - after) < 0.01
+    d.click("bxUndo", f"[data-id='{item}']")
+    d.until(f"{content}.grams === 15")
+    assert d.ask(sessions, key) == n
+    d.click("btAsk", f"[data-id='{item}']")
+    d.el("#btg").fill("12")
+    d.click("btSmoke", f"[data-id='{item}']")
+    d.until(f"{content}.grams === 3 && !e._s.bxBusy")
+    d.click("btEdit", f"[data-id='{item}']")
+    d.click("btNoRest")
+    d.until(f"!{content}.rest")
+    d.click("bxSmoke", f"[data-id='{item}']")
+    d.until(f"!{content} && !e._s.bxBusy")
+    assert d.ask(sessions, key) == n + 2 and abs(d.ask(stock) - after) < 0.01
+
+
 def labels_for_containers(d: Dashboard) -> None:
     """Labels in every size: the codes are read back out of the finished page, and open the container."""
     d.more("boxes")
@@ -2441,6 +2496,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     smoked_button,
     containers,
     mixed_not_smoked,
+    a_batch,
     timer_without_a_guess,
     learn_from_the_diary,
     menu_for_guests,

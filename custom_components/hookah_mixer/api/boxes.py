@@ -14,11 +14,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from ..const import DOMAIN, SIGNAL_TAG
 from ..larder_source import LarderActionError, async_refresh
 from ..larder_tins import async_choice, async_move, async_move_back, can_move
+from ..store.boxes import MAX_REST_H
 from ..store.common import MAX_BOX_NAME, MAX_BOX_PLACE
 from .common import MAX_SELECTION, _mixes_json, _pick, _store
 
 _GRAMS = vol.All(vol.Coerce(float), vol.Range(min=0.1, max=500))
 _BOX = {vol.Required("box_id"): str}
+_BOWL = vol.All(vol.Coerce(float), vol.Range(min=0.5, max=500))
+_REST = vol.All(vol.Coerce(float), vol.Range(min=0, max=MAX_REST_H))
+# a mix for several bowls: the grams of one, and how long it shall rest
+BATCH = {vol.Optional("bowl"): _BOWL, vol.Optional("rest_h"): _REST, vol.Optional("tell", default=False): bool}
 
 
 def _change(
@@ -109,12 +114,29 @@ def ws_box_book(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
     _change(hass, connection, msg, lambda: _store(hass).book_box(msg["box_id"], msg["booking"], msg["deducted"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/box_empty", **_BOX, vol.Required("smoked"): bool})
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/box_empty",
+        **_BOX,
+        vol.Required("smoked"): bool,
+        vol.Optional("grams"): _GRAMS,
+    }
+)
 @websocket_api.require_admin
 @callback
 def ws_box_empty(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Smoked, or only taken out."""
-    _change(hass, connection, msg, lambda: _store(hass).empty_box(msg["box_id"], msg["smoked"]))
+    """Smoked, or only taken out. Of a batch one bowl is smoked, or so many ``grams``."""
+    take = (msg["box_id"], msg["smoked"], None, msg.get("grams"))
+    _change(hass, connection, msg, lambda: _store(hass).empty_box(*take))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/batch_set", **_BOX, **BATCH})
+@websocket_api.require_admin
+@callback
+def ws_batch_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Change the grams of a bowl or the rest of something that is mixed already."""
+    new = (msg["box_id"], msg.get("bowl"), msg.get("rest_h"), msg["tell"])
+    _change(hass, connection, msg, lambda: _store(hass).set_batch(*new))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/box_undo", **_BOX})
@@ -166,6 +188,7 @@ def ws_box_seen(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
         vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
         vol.Required("grams"): _GRAMS,
         vol.Optional("key", default=""): vol.All(str, vol.Length(max=1000)),
+        vol.Optional("batch"): BATCH,
     }
 )
 @websocket_api.require_admin
@@ -176,7 +199,8 @@ def ws_ready_add(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if _pick(store, msg["ids"]) is None or len(msg["shares"]) != len(msg["ids"]):
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    _change(hass, connection, msg, lambda: store.add_ready(msg["ids"], msg["shares"], msg["grams"], msg["key"]))
+    mix = (msg["ids"], msg["shares"], msg["grams"], msg["key"])
+    _change(hass, connection, msg, lambda: store.add_ready(*mix, batch=msg.get("batch")))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/ready_drop", vol.Required("ready_id"): str})

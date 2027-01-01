@@ -191,10 +191,10 @@ export const MixerPart = (Base) => class extends Base {
     return `<button class="fold" data-a="mixMenu" aria-expanded="${open}"><span><b>${esc(t.mmTitle)}</b>${open ? "" : `<small>${esc(strict && s.strict ? t.tkStrict : t.mmWhat)}</small>`}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${open ? `<div class="mixmenu" id="mixmenu">
       ${item("matchNew", "mdi:refresh", t.allNew, `title="${esc(t.allNewHint)}"`)}${item("resetShares", "mdi:restore", t.resetShares)}
       ${item("smoke", "mdi:check-circle-outline", t.smBtn, `title="${esc(this._readyOf(key) ? t.rdSmokeHint : can ? t.smHint : t.smHintOwn)}" ${off}`)}${item("moreItem", "mdi:timer-outline", t.moreTimer, 'data-v="timer" data-for="now"')}${item("bxMix", "mdi:archive-arrow-down-outline", t.bxMixBtn, `title="${esc(t.bxMixHint)}" ${off}`)}
-      ${can ? item("takeGrams", "mdi:scale", t.tkBtn, `title="${esc(t.tkHint)}" ${off}`) : ""}${item("shareMix", "mdi:share-variant-outline", t.shShare, `data-k="${esc(key)}"`)}
+      ${item("btOpen", "mdi:pot-mix-outline", t.btTitle)}${can ? item("takeGrams", "mdi:scale", t.tkBtn, `title="${esc(t.tkHint)}" ${off}`) : ""}${item("shareMix", "mdi:share-variant-outline", t.shShare, `data-k="${esc(key)}"`)}
       ${m ? item("varTry", "mdi:source-branch", t.varTry, `data-k="${esc(key)}"`) : ""}${item("cpNow", "mdi:scale-balance", t.cpWith)}${item("guMix", "mdi:eye-off-outline", t.guBtn, `title="${esc(t.guHint)}"`)}${item("tplFromMix", "mdi:playlist-plus", t.tplFromMix)}
       ${item("blAsk", "mdi:cancel", t.bl_never)}<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>
-      ${strict ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}${this._aiMixBox()}</div>` : ""}`;
+      ${strict ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}${this._aiMixBox()}</div>` : ""}${this._btCard()}`;
   }
 
   // optional name and note of the mix; saved when the field loses focus

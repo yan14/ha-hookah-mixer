@@ -24,7 +24,8 @@ export const BoxesPart = (Base) => class extends Base {
   // ---- put a mix in: from the mixer, the planned evening or the travel bag ----
   _boxLeft(b) {
     const inside = this._held().reduce((n, x) => n + (x.content?.booked?.id === b.id ? x.content.booked.grams : 0), 0);
-    return Math.round((b.items.reduce((n, i) => n + i.grams, 0) - inside) * 10) / 10;
+    const smoked = (this._s.data.mixes.find((m) => m.key === b.key)?.diary || []).reduce((n, e) => n + (e.later && e.booked?.id === b.id ? e.booked.grams : 0), 0);
+    return Math.round((b.items.reduce((n, i) => n + i.grams, 0) - inside - smoked) * 10) / 10;
   }
   // a mix that is ready comes from there, with what was deducted for it
   _boxPut(ids, shares, grams, key, deducted = false, ready = "") {
@@ -81,17 +82,18 @@ export const BoxesPart = (Base) => class extends Base {
     await this._load();
   }
 
-  async _boxEmpty(id, smoked, sure = false) {
+  async _boxEmpty(id, smoked, sure = false, grams = 0) {
     const s = this._s, t = this._t, b = this._box(id), c = b?.content;
     if (!c || s.bxBusy) return;
     if (!smoked && !sure && !window.confirm(t.bxEmptyQ.replace("{b}", b.name).replace("{x}", this._boxMix(c)))) return;
     s.bxBusy = true;
-    const r = await this._boxDo("box_empty", { box_id: id, smoked });
+    const r = await this._boxDo("box_empty", { box_id: id, smoked, ...(grams ? { grams } : {}) });
     s.bxBusy = false;
     if (!r) return;
-    s.bxOn = id; s.rdAsk = "";
+    s.bxOn = id; s.rdAsk = s.btAsk = "";
+    const left = this._box(id).content;
     if (s.took?.ready === id) s.took = null;
-    s.bxNote = { box: id, text: (b.name ? (smoked ? t.bxSmoked : t.bxEmptied) : smoked ? t.rdSmoked : t.rdDropped).replace("{b}", b.name).replace("{x}", this._boxMix(c)), undo: true, key: smoked ? this._box(id).last?.content.key || "" : "" };
+    s.bxNote = { box: id, text: smoked && left ? this._t.btSmoked.replace("{n}", left.bowl ? this._btBowls(this._btLeft(left)) : t.btLeftG.replace("{g}", this._num(left.grams))) : (b.name ? (smoked ? t.bxSmoked : t.bxEmptied) : smoked ? t.rdSmoked : t.rdDropped).replace("{b}", b.name).replace("{x}", this._boxMix(c)), undo: true, key: smoked ? this._box(id).last?.content.key || "" : "" };
     if (s.bxNote.key) this._smokedNow(s.bxNote.key);
     this._render();
     this._boxShow(id);
@@ -193,7 +195,7 @@ export const BoxesPart = (Base) => class extends Base {
     if (!c.ids.every((id) => this._by[id])) return;
     const m = s.data.mixes.find((x) => x.key === c.key);
     Object.assign(s, { locks: null, vd: null, varKey: m?.variant ? m.key : "", selected: [...c.ids], shares: [...c.shares], tab: "mix", matchMsg: "", usedTemplate: "", discAsk: "", sharing: null, base: null });
-    this._setTotal(c.grams);
+    this._setTotal(c.bowl || c.grams);
     this._refresh();
     window.scrollTo(0, 0);
   }
@@ -231,12 +233,13 @@ export const BoxesPart = (Base) => class extends Base {
       <strong class="bxmix">${esc(this._boxMix(c))}</strong>
       ${c.ids.map((id, i) => `<div class="cl"><i style="background:${colors[i]}"></i><span>${esc(this._label(id))}</span><b>${esc(this._num(grams[i]))} ${esc(t.g)}</b></div>`).join("")}
       <p class="muted">${esc(since)} · ${esc(this._num(c.grams, c.grams % 1 ? 1 : 0))} ${esc(t.g)}</p>
+      ${this._btInfo(b)}
       ${this._unbooked(c) ? `<div class="warn">${esc(t.bxUnbooked)}</div><div class="row"><button class="btn sec" data-a="bxTake" ${at} ${off}><ha-icon icon="mdi:scale"></ha-icon>${esc(t.bxTake)}</button></div>` : ""}
       ${n ? this._boxNote(n) : ""}
-      ${put ? fill : `<div class="row bxacts"><button class="btn" data-a="bxSmoke" ${at} ${off}><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(t.smBtn)}</button>
+      ${put ? fill : `<div class="row bxacts"><button class="btn" data-a="bxSmoke" ${at} ${off}><ha-icon icon="mdi:check-circle-outline"></ha-icon>${esc(this._btSmokeText(c))}</button>
         <button class="btn sec" data-a="rdTimer" ${at} ${off}><ha-icon icon="mdi:timer-outline"></ha-icon>${esc(t.moreTimer)}</button>
         ${c.ids.every((id) => this._by[id]) ? `<button class="btn sec" data-a="bxOpen" ${at}><ha-icon icon="mdi:tune-variant"></ha-icon>${esc(t.tabMix)}</button>` : ""}
-        <button class="btn sec" data-a="bxEmpty" ${at} ${off} title="${esc(t.bxEmptyHint)}"><ha-icon icon="mdi:archive-off-outline"></ha-icon>${esc(t.bxEmpty)}</button></div>`}</div>`;
+        <button class="btn sec" data-a="bxEmpty" ${at} ${off} title="${esc(t.bxEmptyHint)}"><ha-icon icon="mdi:archive-off-outline"></ha-icon>${esc(t.bxEmpty)}</button></div>${this._btTools(b)}`}</div>`;
   }
 
   _renderBoxes() {

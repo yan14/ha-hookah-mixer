@@ -20,6 +20,7 @@ from .engine.session import TEXTS
 PHONE = "notify.mobile_app_"
 TIMEOUT = 20
 PAGE = "/hookah-mixer?page=timer"
+TAG = "mixmaker_timer"
 _NO_TARGET = ("send_message", "notify")  # the action for the entities; "notify" is just the first of the others
 _SPEAKERS = ("alexa", "echo", "sonos", "google", "speak", "sprechen", "announce", "durchsage")
 
@@ -73,19 +74,21 @@ def _buttons(lang: str, sid: str, waiting: str) -> list[dict[str, str]]:
     return [{"action": f"MIXMAKER_{what}_{sid}", "title": title} for what, title in found]
 
 
-async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: str, waiting: str) -> None:
+async def _send(
+    hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: str, waiting: str, page: str, tag: str
+) -> None:
     kind, tid = target["kind"], target["id"]
     if kind == "action":
         name = tid.removeprefix("notify.")
         data: dict[str, Any] = {"message": text, "title": "Mixmaker"}
         if tid.startswith(PHONE):
             data["data"] = {
-                "tag": "mixmaker_timer",
+                "tag": tag,
                 "ttl": 0,
                 "priority": "high",
-                "url": PAGE,  # a tap opens the timer: iPhone, Android
-                "clickAction": PAGE,
-                "push": {"interruption-level": "time-sensitive"},
+                "url": page,  # a tap opens the timer: iPhone, Android
+                "clickAction": page,
+                **({"push": {"interruption-level": "time-sensitive"}} if tag == TAG else {}),
                 **({"actions": _buttons(language(hass), sid, waiting)} if sid else {}),
             }
         if not hass.services.has_service("notify", name):
@@ -105,17 +108,24 @@ async def _send(hass: HomeAssistant, target: Mapping[str, Any], text: str, sid: 
 
 
 async def async_tell(
-    hass: HomeAssistant, targets: list[dict[str, Any]], text: str, sid: str = "", waiting: str = ""
+    hass: HomeAssistant,
+    targets: list[dict[str, Any]],
+    text: str,
+    sid: str = "",
+    waiting: str = "",
+    *,
+    page: str = PAGE,
+    tag: str = TAG,
 ) -> dict[str, str]:
     """Tell all targets at the same time; what went wrong per target.
 
-    ``waiting``: the step that waits for "Done", if one does.
+    ``waiting``: the step that waits for "Done", if one does. ``page`` opens with a tap, ``tag`` replaces an older message.
     """
 
     async def one(target: dict[str, Any]) -> str:
         try:
             async with asyncio.timeout(TIMEOUT):
-                await _send(hass, target, text, sid, waiting)
+                await _send(hass, target, text, sid, waiting, page, tag)
         except TimeoutError:
             return "timeout"
         except (HomeAssistantError, vol.Invalid) as err:

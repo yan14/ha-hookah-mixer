@@ -114,6 +114,10 @@ def main(root: str, target: str) -> None:
         store.save_mix(ids[2:4], rating=3)
         store.add_diary("|".join(sorted(ids[2:4])), result="deleted")
         store.delete_mix("|".join(sorted(ids[2:4])))
+    if hasattr(store, "set_batch"):  # new in 1.42
+        batch = {"bowl": 20, "rest_h": 48, "tell": True}
+        jar = store.add_ready([ids[0], ids[2]], [60, 40], 60, batch=batch)
+        store.empty_box(jar["id"], True)
     if hasattr(store, "tuning"):  # new in 1.40
         store.restore_tuning({"mint": {"level": 1, "ts": "2026-12-30T20:00:00+00:00"}})
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):

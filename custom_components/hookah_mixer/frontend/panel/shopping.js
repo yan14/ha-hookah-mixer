@@ -94,7 +94,8 @@ export const ShoppingPart = (Base) => class extends Base {
         <input type="number" min="0" max="99" step="1" inputmode="numeric" style="width:64px" aria-label="${esc(t.bagBowls)}" data-a="bagN" data-k="${esc(m.key)}" value="${esc(b.bowls[m.key] || "")}" placeholder="0"></div>`).join("");
     let out = `<p class="muted">…</p>`;
     if (r) {
-      out = r.error ? `<div class="warn">${esc(t.errorLoad)}</div>` : !r.rows.length ? `<p class="muted">${esc(t.bagEmpty)}</p>` : `<p>${esc(t.bagTotal.replace("{n}", r.bowls).replace("{g}", this._num(r.total_g)))}</p>
+      const made = Object.entries(r.made || {}).map(([k, g]) => `<div class="item"><div class="main"><div class="t">${esc(this._mixName(s.data.mixes.find((m) => m.key === k)))}</div><div class="b">${esc(t.btBag)}</div></div><b style="white-space:nowrap">${esc(this._num(g))} ${esc(t.g)}</b></div>`).join("");
+      out = r.error ? `<div class="warn">${esc(t.errorLoad)}</div>` : !r.rows.length && !made ? `<p class="muted">${esc(t.bagEmpty)}</p>` : `<p>${esc(t.bagTotal.replace("{n}", r.bowls).replace("{g}", this._num(r.total_g + Object.values(r.made || {}).reduce((n, g) => n + g, 0))))}</p>${made}
         ${r.rows.map((x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._label(x.id))}</div>
           <div class="${x.missing_g ? "warn" : "b"}">${esc(x.missing_g == null ? t.bagUnknown : x.missing_g ? t.bagShort.replace("{g}", this._num(x.missing_g)) : t.bagOk)}</div></div>
           <b style="white-space:nowrap">${this._num(x.grams)} ${esc(t.g)}</b>${x.missing_g ? this._cart(x.id) : ""}</div>`).join("")}

@@ -24,6 +24,7 @@ from . import api
 from .actions import async_setup_actions
 from .const import DOMAIN, PANEL_URL_PATH, STATIC_URL
 from .coordinator import MixmakerCoordinator
+from .rest_watch import RestWatch
 from .session_timer import SessionTimer
 from .store import HookahStore
 from .tags import TagWatch
@@ -84,6 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     async def started(_hass: HomeAssistant) -> None:
         entry.async_on_unload(store.clock.async_begin())
+        entry.async_on_unload(RestWatch(hass, store).async_begin())
 
     entry.async_on_unload(async_at_started(hass, started))
     return True

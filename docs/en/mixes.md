@@ -22,6 +22,16 @@
   - Collections and the bin are in the backup, but never in shared mixes, QR codes or sensors.
 - **Nothing gets lost by accident:** every mix from mix and match stays under "Suggested lately", and the mix in the mixer is still there when you leave Mixmaker for a while. "Discard mix" removes it and keeps only the base tobacco; if the mix has a name, stars, a note or a diary, Mixmaker asks first.
 
+## Mix a batch
+
+Mix once, smoke several times: "Mix a batch" is in the mixer under "More for this mix". It works with Larder, with your own packs and without any grams.
+
+- **Mix:** enter the bowls and the grams per bowl, or the amount at "In total". Mixmaker works out the grams per tobacco and says what is missing. "Mixed" only deducts after a question, and then the whole amount at once.
+- **Smoke:** the batch is in the mixer and under "More → Containers" and shows how many bowls are left, since when, and what a bowl costs. "Smoked 1 bowl" takes one out and writes the diary, without deducting again. The timer takes only one bowl too. "Smoked another amount" takes as many grams as you say. You can take the last bowl back for a day.
+- **Into a jar:** "Into a container" puts all or a part of it into a container, where it keeps counting. What is in a container already becomes a batch with "Bowls and rest".
+- **Let it rest:** if you like, enter hours or days. Mixmaker suggests no value and says nothing about how long a mix keeps. When the time is over, the batch says so. Your phone gets a message if you chose in the [timer](timer.md) who is told; speakers stay silent. You can always smoke it earlier.
+- **Evening and travel bag:** both show what is mixed already and need no more tobacco for it.
+
 ## Containers for pods
 
 For finished pods or tobacco that is mixed already: "More → Containers" shows what is in which one, and since when. It works without Larder and without an NFC tag.

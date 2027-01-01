@@ -103,6 +103,12 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert len(store.bin) == 1 and all(e["mix"]["diary"] for e in store.bin.values())
     else:
         assert store.collections == [] and store.bin == {}
+    jars = [b for b in store.held() if b["content"] and b["content"]["bowl"]]
+    if version >= (1, 42):
+        (jar,) = jars
+        assert jar["content"]["grams"] == 40 and jar["content"]["rest"] and jar["last"]["how"] == "bowl"
+    else:
+        assert not jars
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):
@@ -115,7 +121,7 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
     else:
         assert store.menu["items"] == []
     if version >= (1, 32):
-        waits, gone = store.ready
+        waits, gone = store.ready[:2]
         assert (waits["content"]["key"], waits["content"]["grams"], waits["last"]) == (KEY, 18, None)
         assert gone["content"] is None and gone["last"]["how"] == "smoked"
         (later,) = store.mixes[f"{SECOND}|{THIRD}"]["diary"]

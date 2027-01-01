@@ -22,6 +22,7 @@ from ..larder_source import (
 )
 from ..mixing import label
 from ..store import HookahStore
+from .boxes import BATCH
 from .common import MAX_SELECTION, _key_for, _pick, _store
 
 
@@ -141,6 +142,7 @@ def _note_booking(
         vol.Optional("ready"): {
             vol.Required("shares"): [vol.All(vol.Coerce(float), vol.Range(min=0, max=100))],
             vol.Required("grams"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=500)),
+            vol.Optional("batch"): BATCH,
         },
     }
 )
@@ -227,7 +229,7 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     if ready is not None and any(b["grams"] > 0 for b in booked):
         mix = (ids, ready["shares"], ready["grams"], key, booking["id"] if booking else "", booking is None)
         with suppress(ValueError):  # the list is full; the grams are taken all the same
-            item = store.add_ready(*mix)
+            item = store.add_ready(*mix, batch=ready.get("batch"))
     await async_refresh(hass, store, force=True)
     connection.send_result(
         msg["id"],

@@ -17,7 +17,7 @@ export const ReadyPart = (Base) => class extends Base {
   _daysSince(ts) { return Math.max(0, Math.round((new Date(this._today()) - new Date(new Date(ts).toLocaleDateString("sv-SE"))) / 86400e3)); }
 
   // ---- "Mixed": deducts after the question and remembers the mix; without grams it only remembers it ----
-  async _mixedNow(only = false) {
+  async _mixedNow(only = false, batch = null) {
     const s = this._s, t = this._t;
     if (s.taking) return;
     if (!only && this._can("grams") && this._takeItems().length) { await this._takeGrams(false, true); return; }
@@ -25,7 +25,7 @@ export const ReadyPart = (Base) => class extends Base {
     const key = this._curKey(), same = this._ready().filter((r) => r.content.key === key).at(-1), shares = s.shares || s.mix?.shares;
     if (!shares || (same && this._hoursAgo(same.content.ts) < 1 && !window.confirm(t.rdAgain))) return;
     s.taking = true; this._render();
-    const r = await this._boxDo("ready_add", { ids: s.selected, shares, grams: Number(this._amount()) || 20, key });
+    const r = await this._boxDo("ready_add", { ids: s.selected, shares, grams: batch?.grams || Number(this._amount()) || 20, key, ...(batch ? { batch: batch.batch } : {}) });
     s.taking = false;
     if (r) this._mixedDone(r.box, { title: t.rdDone, lines: [] });
     else { s.took = { key, title: s.bxNote.bad, lines: [] }; s.bxNote = null; }
@@ -75,7 +75,7 @@ export const ReadyPart = (Base) => class extends Base {
     const ask = s.rdAsk === r.id ? `<div class="why" id="rdask"><p style="margin:4px 0">${esc(this._readyBooking(r) ? t.rdDropQ : t.rdDropQ0)}</p><div class="row">
       ${this._readyBooking(r) ? btn("rdGrams", "mdi:undo", t.rdGramsBack) : ""}${btn("rdDrop", "mdi:close", t.rdDropOnly)}<button class="btn sec" data-a="rdAsk" ${at}>${esc(t.cancel)}</button></div></div>` : "";
     const take = this._unbooked(r.content) && s.took?.ready !== r.id ? `<div class="warn">${esc(t.bxUnbooked)}</div><div class="row">${btn("bxTake", "mdi:scale", t.bxTake)}</div>` : "";
-    return `${take}<div class="row rdacts">${btn("bxSmoke", "mdi:check-circle-outline", t.smBtn, "")}${btn("rdTimer", "mdi:timer-outline", t.moreTimer)}${free ? btn("rdBox", "mdi:archive-arrow-down-outline", t.bxMixBtn) : ""}${s.selected.length ? "" : btn("bxOpen", "mdi:tune-variant", t.tabMix)}${free ? btn("rdAsk", "mdi:delete-outline", t.rdRemove) : ""}</div>${ask}`;
+    return `${this._btInfo(r)}${take}<div class="row rdacts">${btn("bxSmoke", "mdi:check-circle-outline", this._btSmokeText(r.content), "")}${btn("rdTimer", "mdi:timer-outline", t.moreTimer)}${free ? btn("rdBox", "mdi:archive-arrow-down-outline", t.bxMixBtn) : ""}${s.selected.length ? "" : btn("bxOpen", "mdi:tune-variant", t.tabMix)}${free ? btn("rdAsk", "mdi:delete-outline", t.rdRemove) : ""}</div>${this._btTools(r)}${ask}`;
   }
 
   // ---- the list: on the start page with the containers, on the page of the containers without them ----
@@ -91,7 +91,7 @@ export const ReadyPart = (Base) => class extends Base {
     const rows = list.map((r) => {
       const c = r.content, on = this._readyOn() === r.id, known = this._colors(c.ids);
       return `<div class="rdrow ${on ? "open" : ""}"><button class="rdhead" data-a="rdOpen" data-id="${esc(r.id)}" aria-expanded="${on}"><span class="rddots" aria-hidden="true">${known.map((x) => `<i style="background:${x}"></i>`).join("")}</span>
-        <span class="mxtext"><strong>${esc(this._boxMix(c))}</strong><small>${esc(`${this._num(c.grams, c.grams % 1 ? 1 : 0)} ${t.g}, ${r.name ? t.rdIn.replace("{b}", r.name) : this._madeWhen(c)}`)}</small></span><ha-icon icon="${on ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${on ? this._readyActs(r) : ""}</div>`;
+        <span class="mxtext"><strong>${esc(this._boxMix(c))}</strong><small>${esc(`${this._num(c.grams, c.grams % 1 ? 1 : 0)} ${t.g}, ${r.name ? t.rdIn.replace("{b}", r.name) : this._madeWhen(c)}${on ? "" : this._btShort(c)}`)}</small></span><ha-icon icon="${on ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${on ? this._readyActs(r) : ""}</div>`;
     }).join("");
     return `<div class="card" id="ready">${list.length ? `<h2>${esc(t.rdTitle)}</h2>` : ""}${note ? this._boxNote(n) : ""}${rows}${back}</div>`;
   }

@@ -31,6 +31,7 @@ from .barcodes import (
 )
 from .bookings import ws_opened, ws_take_grams, ws_undo_take, ws_used_up
 from .boxes import (
+    ws_batch_set,
     ws_box_book,
     ws_box_delete,
     ws_box_empty,
@@ -174,6 +175,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_box_empty,
         ws_box_fill,
         ws_box_notify,
+        ws_batch_set,
         ws_box_save,
         ws_box_seen,
         ws_box_subscribe,
@@ -328,6 +330,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "bin": store.bin_json(),
             "supplies": store.supplies_json(),
             "box_notify": store.box_notify,
+            "rest_phone": sum(not t["speaker"] for t in store.timer["targets"]),  # who is told when a mix has rested
             "tags": store.tags_on,
             "scan": store.recent_scan(),
             "opinions": store.opinions,

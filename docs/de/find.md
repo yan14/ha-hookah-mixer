@@ -19,6 +19,7 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | nachsehen, wie ein Mix war | „Meine Mixe“, dort den Mix antippen |
 | sehen, was du an einem Tag geraucht hast | „Mehr → Tagebuch nach Datum“ |
 | Pods oder fertigen Tabak aufbewahren | „Mehr → Behälter“ |
+| eine größere Menge für mehrere Köpfe mischen | im Mixer „Mehr zu diesem Mix“, dort „Auf Vorrat mischen“ |
 | wissen, mit welcher Hitze ein Mix gut wird | im Mixer „Tipps zum Mix“ |
 | an Kohle und Hitze erinnert werden | „Mehr → Timer“ |
 | Kohlen, Alufolie und Mundstücke mitzählen | „Mehr → Kohle und Zubehör“ |

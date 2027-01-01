@@ -22,6 +22,16 @@
   - Sammlungen und Papierkorb stehen im Backup, aber nie in geteilten Mixen, QR-Codes oder Sensoren.
 - **Nichts geht aus Versehen verloren:** Jeder Mix aus Mix and Match bleibt unter „Zuletzt vorgeschlagen“ erhalten, und der Mix im Mixer ist auch noch da, wenn du Mixmaker zwischendurch verlässt. „Mix verwerfen“ entfernt ihn und lässt nur den Grundtabak stehen; hat der Mix einen Namen, Sterne, eine Notiz oder ein Tagebuch, fragt Mixmaker vorher.
 
+## Auf Vorrat mischen
+
+Einmal mischen, mehrmals rauchen: Im Mixer steht „Auf Vorrat mischen“ unter „Mehr zu diesem Mix“. Das geht mit Larder, mit eigenen Packungen und ganz ohne Gramm.
+
+- **Mischen:** Trag die Köpfe und die Gramm je Kopf ein, oder die Menge unter „Insgesamt“. Mixmaker rechnet die Gramm je Tabak aus und sagt, was fehlt. „Gemixt“ bucht erst nach einer Frage ab, und zwar die ganze Menge auf einmal.
+- **Rauchen:** Der Vorrat steht im Mixer und unter „Mehr → Behälter“ und zeigt, wie viele Köpfe noch da sind, seit wann und was ein Kopf kostet. „1 Kopf geraucht“ nimmt einen heraus und schreibt das Tagebuch, ohne noch einmal abzubuchen. Auch der Timer nimmt nur einen Kopf. „Andere Menge geraucht“ nimmt so viele Gramm, wie du sagst. Den letzten Kopf kannst du einen Tag lang zurücknehmen.
+- **Ins Glas:** Mit „In Behälter“ kommt alles oder ein Teil in einen Behälter und zählt dort weiter. Was schon in einem Behälter ist, machst du mit „Köpfe und Ruhezeit“ nachträglich zum Vorrat.
+- **Ruhen lassen:** Wenn du willst, trägst du Stunden oder Tage ein. Mixmaker schlägt keinen Wert vor und sagt nichts dazu, wie lange ein Mix hält. Ist die Zeit um, steht es beim Vorrat. Aufs Handy kommt eine Nachricht, wenn du im [Timer](timer.md) ausgewählt hast, wer Bescheid bekommt; Lautsprecher bleiben still. Rauchen geht jederzeit auch früher.
+- **Abend und Reisetasche:** Beide zeigen, was schon fertig gemischt ist, und rechnen dafür keinen Tabak mehr ein.
+
 ## Behälter für Pods
 
 Für fertige Pods oder schon gemischten Tabak: „Mehr → Behälter“ zeigt, was wo drin ist und seit wann. Das geht ohne Larder und ohne NFC-Tag.

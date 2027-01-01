@@ -15,8 +15,9 @@ from .common import MAX_BOX_NAME, MAX_BOX_PLACE, MAX_BOXES, MAX_DIARY, MAX_NAME,
 SCAN_SECONDS = 45
 UNDO_HOURS = 24  # so long emptying a container can be taken back
 LABEL_TAG = "mixmaker-"  # the id of a container after this is what the QR code on its label says
+MAX_REST_H = 24 * 90
 REST_G = 0.5  # what is left of a ready mix below this is nothing
-_HOW = ("smoked", "emptied", "replaced")
+_HOW = ("smoked", "emptied", "replaced", "bowl")  # "bowl": one of several, the others are still in there
 
 
 class BoxStore:
@@ -40,6 +41,11 @@ class BoxStore:
             "name": " ".join(str(raw.get("name") or "").split())[:MAX_NAME],
             "ts": str(raw["ts"]),
             "booked": cls._clean_booked(raw.get("booked")),
+            # a batch for several bowls, and how long it shall rest; new in 1.42
+            "bowl": round(float(raw["bowl"]), 1) if _number(raw.get("bowl")) and 0.5 <= raw["bowl"] <= 500 else None,
+            "rest": str(raw["rest"]) if dt_util.parse_datetime(str(raw.get("rest") or "")) else "",
+            "rested": raw.get("rested") is True,
+            "tell": raw.get("tell") is True,
         }
 
     @classmethod
@@ -151,12 +157,17 @@ class BoxStore:
         key: str = "",
         booking: str = "",
         deducted: bool = False,
+        batch: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """A mix is made and will be smoked later. The same mix can be there several times."""
+        """A mix is made and will be smoked later. The same mix can be there several times.
+
+        ``batch``: for several bowls, see ``set_batch``.
+        """
         self._tidy_ready()
         if sum(1 for r in self.ready if r["content"]) >= MAX_READY:
             raise ValueError("too_many_ready")
-        content = self._mixed(ids, shares, grams, key)
+        content = self._mixed(ids, shares, grams, key, (batch or {}).get("bowl"))
+        self._as_batch(content, **(batch or {}))
         item = {"id": f"r{uuid.uuid4().hex[:9]}", "name": "", "place": "", "tag": "", "content": content, "last": None}
         self.ready.append(item)
         self._claim(content, booking, deducted)
@@ -186,14 +197,8 @@ class BoxStore:
             raise ValueError("full")
         rest = round(content["grams"] - grams, 1)
         part = {**content, "grams": round(min(grams, content["grams"]), 1)}
-        if rest > REST_G and content["booked"]:
-            booked = content["booked"]
-            gone = round(booked["grams"] * part["grams"] / content["grams"], 1)
-            cost = booked["cost"]
-            paid = round(cost * part["grams"] / content["grams"], 2) if cost is not None else None
-            part["booked"] = {**booked, "grams": gone, "cost": paid}
-            left = round(cost - paid, 2) if cost is not None and paid is not None else None
-            content["booked"] = {**booked, "grams": round(booked["grams"] - gone, 1), "cost": left}
+        if rest > REST_G:
+            part["booked"], content["booked"] = self._split_booked(content, part["grams"])
         now = dt_util.utcnow().isoformat()
         box["last"] = {"how": "replaced", "ts": now, "entry": "", "content": old, "ready": True} if old else None
         box["content"] = self._clean_content(part)
@@ -204,15 +209,76 @@ class BoxStore:
         self._save(shelf=False)
         return box
 
-    def _mixed(self, ids: list[str], shares: list[float], grams: float, key: str | None) -> dict[str, Any]:
-        """The content for a mix of now; the mix is saved for it."""
+    @staticmethod
+    def _split_booked(content: dict[str, Any], grams: float) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        """What was deducted, for so many grams of the content and for the rest."""
+        booked = content["booked"]
+        if booked is None:
+            return None, None
+        gone = round(booked["grams"] * grams / content["grams"], 1)
+        cost = booked["cost"]
+        paid = round(cost * grams / content["grams"], 2) if cost is not None else None
+        left = round(cost - paid, 2) if cost is not None and paid is not None else None
+        rest = {**booked, "grams": round(booked["grams"] - gone, 1), "cost": left}
+        return {**booked, "grams": gone, "cost": paid}, rest
+
+    # ---- a batch for several bowls ----
+    @staticmethod
+    def _as_batch(
+        content: dict[str, Any], bowl: float | None = None, rest_h: float | None = None, tell: bool = False
+    ) -> None:
+        content["bowl"] = round(bowl, 1) if bowl else None
+        until = dt_util.utcnow() + timedelta(hours=min(rest_h, MAX_REST_H)) if rest_h else None
+        content.update(rest=until.isoformat() if until else "", rested=False, tell=bool(tell and until))
+
+    def set_batch(self, box_id: str, bowl: float | None, rest_h: float | None, tell: bool) -> dict[str, Any]:
+        """Say how much a bowl is, and how long it shall rest from now on (``None``: leave the rest, 0: none)."""
+        box = self.box(box_id)
+        content = box["content"]
+        if content is None:
+            raise ValueError("empty")
+        if rest_h is None:
+            content["bowl"] = round(bowl, 1) if bowl else None
+            content["tell"] = bool(tell and content["rest"])
+        else:
+            self._as_batch(content, bowl, rest_h, tell)
+        self._save(shelf=False)
+        return box
+
+    def next_rest(self) -> str:
+        """When the next one is done resting."""
+        return min(
+            (c["rest"] for b in self.held() if (c := b["content"]) and c["rest"] and not c["rested"]), default=""
+        )
+
+    def rested(self) -> list[dict[str, Any]]:
+        """What is done resting since the last time this was asked."""
+        now, out = dt_util.utcnow(), []
+        for box in self.held():
+            content = box["content"]
+            when = dt_util.parse_datetime(content["rest"]) if content and content["rest"] else None
+            if when is not None and not content["rested"] and when <= now:
+                content["rested"] = True
+                out.append(box)
+        if out:
+            self._save(shelf=False)
+        return out
+
+    def in_jars(self, key: str) -> float:
+        """How many grams of a saved mix are made already."""
+        return round(sum(c["grams"] for b in self.held() if (c := b["content"]) and c["key"] == key), 1)
+
+    def _mixed(
+        self, ids: list[str], shares: list[float], grams: float, key: str | None, bowl: float | None = None
+    ) -> dict[str, Any]:
+        """The content for a mix of now; the mix is saved for it, with the grams of one ``bowl``."""
         saved = self.mixes.get(key or "") or self.mixes.get(mix_key(ids))
         if saved is not None and mix_key(saved["ids"]) != mix_key(ids):
             saved = None
         same = saved is not None and saved["shares"] and dict(zip(saved["ids"], saved["shares"], strict=True))
         if saved is None or saved["suggested"] or same != {i: round(s, 1) for i, s in zip(ids, shares, strict=True)}:
             known = entry_key(saved) if saved is not None else None
-            total = None if saved is not None and saved["total_g"] else grams
+            total = None if saved is not None and saved["total_g"] else bowl or grams
             saved = self.save_mix(ids, shares=shares, total_g=total, key=known)
         now = dt_util.utcnow().isoformat()
         content = {"ids": ids, "shares": shares, "grams": grams, "key": entry_key(saved), "name": saved["name"]}
@@ -240,6 +306,11 @@ class BoxStore:
         items = booking["items"]
         total = sum(i["grams"] for i in items)
         used = sum(b["content"]["booked"]["grams"] for b in self.held() if self._booked_id(b) == booking_id)
+        used += sum(  # smoked out of a container or a batch already
+            e["booked"]["grams"]
+            for e in (mix or {"diary": []})["diary"]
+            if e["later"] and e["booked"] and e["booked"]["id"] == booking_id
+        )
         grams = min(content["grams"], round(total - used, 1))
         if grams <= 0:
             return
@@ -264,16 +335,28 @@ class BoxStore:
     def _booked_id(box: dict[str, Any]) -> str:
         return ((box["content"] or {}).get("booked") or {}).get("id") or ""
 
-    def empty_box(self, box_id: str, smoked: bool, when: float | None = None) -> dict[str, Any]:
-        """Take out what is in there. ``smoked`` writes it into the diary, with the time of now or ``when``; nothing is deducted."""
+    def empty_box(
+        self, box_id: str, smoked: bool, when: float | None = None, grams: float | None = None
+    ) -> dict[str, Any]:
+        """Take out what is in there. ``smoked`` writes it into the diary, with the time of now or ``when``.
+
+        Nothing is deducted. Of a batch only one bowl is smoked, or so many ``grams``; the rest stays.
+        """
         box = self.box(box_id)
         content = box["content"]
         if content is None:
             raise ValueError("empty")
         now = dt_util.utcnow().isoformat()
-        box["last"] = {"how": "smoked" if smoked else "emptied", "ts": now, "entry": "", "content": content}
-        box["last"]["ready"] = False
-        box["content"] = None
+        part = (grams or content["bowl"] or content["grams"]) if smoked else content["grams"]
+        rest = round(content["grams"] - part, 1)
+        if rest > REST_G:
+            jar, content = content, self._clean_content({**content, "grams": part})
+            content["booked"], jar["booked"] = self._split_booked(jar, part)
+            jar["grams"] = rest
+        else:
+            box["content"] = None
+        how = "bowl" if box["content"] else "smoked" if smoked else "emptied"
+        box["last"] = {"how": how, "ts": now, "entry": "", "content": content, "ready": False}
         if smoked:
             mix = self.mixes.get(content["key"])
             if mix is None or mix_key(mix["ids"]) != mix_key(content["ids"]):
@@ -301,7 +384,16 @@ class BoxStore:
             self.ready.append(
                 {**box, "id": f"r{uuid.uuid4().hex[:9]}", "name": "", "place": "", "tag": "", "last": None}
             )
-        box["content"], box["last"] = last["content"], None
+        if last["how"] == "bowl":
+            jar, back = box["content"], last["content"]["booked"]
+            jar["grams"] = round(jar["grams"] + last["content"]["grams"], 1)
+            if back and jar["booked"] and back["id"] == jar["booked"]["id"]:
+                known = jar["booked"]["cost"] is not None and back["cost"] is not None
+                jar["booked"]["grams"] = round(jar["booked"]["grams"] + back["grams"], 1)
+                jar["booked"]["cost"] = round(jar["booked"]["cost"] + back["cost"], 2) if known else None
+        else:
+            box["content"] = last["content"]
+        box["last"] = None
         if last["entry"]:
             self.delete_diary(last["content"]["key"], last["entry"])
         self._save(shelf=False)
@@ -312,7 +404,11 @@ class BoxStore:
         """What was taken out last, as long as nothing else was put in since."""
         last = box["last"]
         limit = (dt_util.utcnow() - timedelta(hours=UNDO_HOURS)).isoformat()
-        if last is None or last["ts"] < limit or (box["content"] is not None and last["how"] != "replaced"):
+        if last is None or last["ts"] < limit:
+            return None
+        if last["how"] == "bowl":  # the others have to be in there still
+            return last if box["content"] is not None else None
+        if box["content"] is not None and last["how"] != "replaced":
             return None
         return last
 

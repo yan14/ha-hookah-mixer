@@ -26,8 +26,18 @@ LARDER_EVENTS = ("larder_dose_scanned", "larder_compartment_scanned", "larder_sh
 WAIT_OTHERS = 0.7  # seconds: until then Larder has said that the tag is one of its own
 WAIT_SEEN = 1.2  # seconds: a phone that shows Mixmaker right now needs no message
 TEXTS = {
-    "de": {"filled": "Gefüllt am {d}. Antippen für mehr.", "empty": "Leer. Antippen für mehr."},
-    "en": {"filled": "Filled on {d}. Tap for more.", "empty": "Empty. Tap for more."},
+    "de": {
+        "filled": "Gefüllt am {d}. Antippen für mehr.",
+        "left": "Noch {n} Köpfe.",
+        "left1": "Noch 1 Kopf.",
+        "empty": "Leer. Antippen für mehr.",
+    },
+    "en": {
+        "filled": "Filled on {d}. Tap for more.",
+        "left": "{n} bowls left.",
+        "left1": "1 bowl left.",
+        "empty": "Empty. Tap for more.",
+    },
 }
 
 
@@ -106,6 +116,14 @@ class TagWatch:
                 return f"mobile_app_{slugify(name)}"
         return None
 
+    def _left(self, words: dict[str, str], content: dict[str, Any]) -> str:
+        """How many bowls a batch is still good for."""
+        n = round(content["grams"] / content["bowl"], 1) if content["bowl"] else 0
+        if not n:
+            return ""
+        count = f"{n:g}".replace(".", "," if language(self.hass) == "de" else ".")
+        return f"{words['left1'] if n == 1 else words['left'].format(n=count)} "
+
     async def _async_tell(self, box_id: str, service: str) -> None:
         try:
             box = self.store.box(box_id)
@@ -115,7 +133,7 @@ class TagWatch:
         text = words["empty"]
         if content:
             day = self.store.local_day(content["ts"])
-            text = f"{content['name'] or self.store.names_of(content['ids'])}. {words['filled'].format(d=day)}"
+            text = f"{content['name'] or self.store.names_of(content['ids'])}. {self._left(words, content)}{words['filled'].format(d=day)}"
         url = f"/{PANEL_URL_PATH}?page=boxes&box={box_id}"
         extra = {"tag": f"mixmaker_box_{box_id}", "url": url, "clickAction": url, "ttl": 0, "priority": "high"}
         try:

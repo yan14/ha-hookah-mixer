@@ -10,6 +10,7 @@ import { TEXT } from "./panel/texts.js";
 import { WordsPart } from "./panel/words.js";
 import { AskPart } from "./panel/ask.js";
 import { BarcodesPart } from "./panel/barcodes.js";
+import { BatchPart } from "./panel/batch.js";
 import { BoxesPart } from "./panel/boxes.js";
 import { CalendarPart } from "./panel/calendar.js";
 import { AnswersPart } from "./panel/answers.js";
@@ -54,7 +55,7 @@ import { TuningPart } from "./panel/tuning.js";
 import { WaysPart } from "./panel/ways.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, TidyPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, TidyPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, BatchPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -349,6 +350,7 @@ class HookahMixerPanel extends Parts {
     else if (a === "nmUndo") this._nameSet(s.nmDone.product, s.nmDone.brand, "");
     else if (/^yr[A-Z]/.test(a)) this._yearAction(a, el);
     else if (/^ev[A-Z]/.test(a)) this._eveningAction(a, el);
+    else if (/^bt[A-Z]/.test(a)) this._batchAction(a, el);
     else if (/^bx[A-Z]/.test(a)) this._boxAction(a, el);
     else if (/^rd[A-Z]/.test(a)) this._readyAction(a, el);
     else if (/^ln[A-Z]/.test(a)) this._learnAction(a, el);
@@ -567,6 +569,7 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "tmf") this._timerChange(t);
     else if (t.dataset?.a === "nmPick") { if (t.value) this._nameSet(t.dataset.p, t.dataset.b, t.value); }
     else if (t.dataset.a === "tnf") this._tinChange(t);
+    else if (t.dataset.a === "btf") this._batchChange(t);
     else if (t.id === "bxg") { const g = Number(t.value); if (s.bxPut && g > 0 && g <= 500) s.bxPut.grams = Math.round(g * 10) / 10; this._render(); }
     else if (t.id === "bxnotify") { s.data.box_notify = t.checked; this._change("box_notify", { on: t.checked }, () => {}); }
     else if (t.id === "evn" || t.id === "evg") this._eveningChange(t);
