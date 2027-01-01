@@ -29,6 +29,7 @@ from .saved import SavedData
 from .shelf import ShelfStore
 from .supplies import SupplyStore
 from .timer import TimerStore
+from .tuning import TuningStore
 
 if TYPE_CHECKING:
     from ..session_timer import SessionTimer
@@ -40,6 +41,7 @@ class HookahStore(
     CareStore,
     AnswerStore,
     SupplyStore,
+    TuningStore,
     BarcodeStore,
     MenuStore,
     OwnPackStore,
@@ -89,6 +91,7 @@ class HookahStore(
         self.wished: list[dict[str, str]] = []  # what guests tapped on it, the oldest first
         self.guests_count = False  # whether suggestions follow the stars of guests where you gave none
         self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
+        self.tuning: dict[str, dict[str, Any]] = {}  # confirmed corrections per flavour, see ``tuning``
         self.supplies: dict[str, Any] = self._clean_supplies(None)  # coals, foil, mouthpieces, see ``supplies``
         self.own_stock: dict[str, Any] = self._clean_own_stock(None)  # packs with grams, without Larder
         self.box_notify = True  # tell the phone that scanned the tag of a container what is in it
@@ -194,6 +197,8 @@ class HookahStore(
             self.ready = data["ready"]
         if data["menu"] is not None:  # new in 1.33
             self.menu = data["menu"]
+        if data["tuning"] is not None:  # new in 1.40
+            self.tuning = data["tuning"]
         if data["care"] is not None:  # new in 1.35
             self.care = data["care"]
         if data["supplies"] is not None:  # new in 1.36
@@ -237,6 +242,7 @@ class HookahStore(
             "ready": self.ready,
             "menu": self.menu,
             "care": self.care,
+            "tuning": self.tuning,
             "supplies": self.supplies,
             "own_stock": self.own_stock,
             "settings": {

@@ -187,6 +187,7 @@ class SavedData:
             "boxes": cls._clean_boxes(data["boxes"]) if "boxes" in data else None,  # nor before 1.27
             "ready": cls._clean_boxes(data["ready"], names=False) if "ready" in data else None,  # nor before 1.32
             "menu": cls._clean_menu(data["menu"]) if "menu" in data else None,  # nor before 1.33
+            "tuning": cls._clean_tuning(data["tuning"]) if "tuning" in data else None,  # nor before 1.40
             "care": cls._clean_care(data["care"]) if "care" in data else None,  # nor before 1.35
             "supplies": cls._clean_supplies(data["supplies"]) if "supplies" in data else None,  # nor before 1.36
             "own_stock": cls._clean_own_stock(data["own_stock"]) if "own_stock" in data else None,  # nor before 1.31
@@ -439,6 +440,11 @@ class SavedData:
                     "taste": cls._clean_taste(e.get("taste")),
                     "guests": cls._clean_answers(e.get("guests")),
                     "guessed": cls._clean_guessed(e.get("guessed")),
+                    "shares": {  # what it was smoked with; not known before 1.40
+                        str(i): round(float(v), 1)
+                        for i, v in (e["shares"].items() if isinstance(e.get("shares"), dict) else ())
+                        if _number(v) and 0 <= v <= 100
+                    },
                 }
             )
         return out[-MAX_DIARY:]

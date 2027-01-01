@@ -49,7 +49,7 @@ def mixer_data(source: HookahStore | MixerData) -> MixerData:
         templates=tuple(source.own_templates()),
         recent=tuple(tuple(ids) for ids in source.recent),
         ratings=tuple((tuple(ids), stars) for ids, stars in source.ratings()),
-        habits=dict(source.habits()),
+        habits=dict(source.moves()),
         opinions=deepcopy(source.opinions),
         blocked=source.blocked_rules(),
         avoid=frozenset(source.avoid),

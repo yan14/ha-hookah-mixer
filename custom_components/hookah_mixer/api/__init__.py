@@ -126,6 +126,7 @@ from .timer import (
     ws_timer_test,
 )
 from .tips import ws_tips_save
+from .tuning import ws_tuning, ws_tuning_back, ws_tuning_decide
 from .words import ws_ai_mix, ws_say, ws_set_ai
 
 
@@ -220,6 +221,9 @@ def async_register(hass: HomeAssistant) -> None:
         ws_mix_share,
         ws_menu_save,
         ws_tips_save,
+        ws_tuning,
+        ws_tuning_back,
+        ws_tuning_decide,
         ws_care_save,
         ws_compare,
         ws_guest_said,
@@ -313,6 +317,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "tips": store.tips,
             "guests_count": store.guests_count,
             "care": store.care_json(),
+            "tuning_open": store.tuning_open(),
             "supplies": store.supplies_json(),
             "box_notify": store.box_notify,
             "tags": store.tags_on,

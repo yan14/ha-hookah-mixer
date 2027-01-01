@@ -1186,6 +1186,34 @@ def learned_shares(d: Dashboard) -> None:
     assert d.ask(start, pairs[4])["shares"] == before["shares"]
 
 
+def correct_an_estimate(d: Dashboard) -> None:
+    """The diary says mint is too much: look at it, take it, undo it, take it back; the saved mixes stay."""
+    saved = d.ask("JSON.stringify(e._s.data.mixes.map((m) => m.shares))")
+    assert d.ask("e._s.data.tuning_open") == 1
+    d.more("stats")
+    d.el("#tuning .tunew[data-note=mint]").wait_for()
+    one = d.ask("e._s.tuning.suggest[0]")
+    at = [i for i, (x, y) in enumerate(zip(one["before"], one["after"], strict=True)) if y < x]
+    assert at and one["agree"] == 4 and one["mixes"] == 2, one
+    start = "e._ws('suggest', { selected: a, limit: 1 }).then((r) => r.mix)"
+    assert d.ask(start, one["ids"])["shares"] == one["before"]
+    d.click("tuYes")
+    d.until("e._s.tuning.active.length === 1 && !e._s.tuning.suggest.length")
+    got = d.ask(start, one["ids"])
+    assert got["shares"] == one["after"] and got["habits"][0]["tuned"], got
+    d.click("tuUndo")
+    d.until("e._s.tuning.suggest.length === 1")
+    d.click("tuYes")
+    d.until("e._s.tuning.active.length === 1")
+    d.ask("e._s.selected = a, e._s.shares = null, e._refresh().then(() => 1)", one["ids"])
+    d.tab("mix")
+    d.el(".glad [data-v=stats]").click()
+    d.click("tuBack")
+    d.until("!e._s.tuning.active.length && !e._s.tuning.suggest.length")
+    assert d.ask(start, one["ids"])["shares"] == one["before"]
+    assert d.ask("JSON.stringify(e._s.data.mixes.map((m) => m.shares))") == saved
+
+
 def rate_a_tobacco(d: Dashboard) -> None:
     """Taste, tolerability, heat and a note on the shelf card and in the editor; filters, and hints in the mixer."""
     d.tab("shelf")
@@ -2385,6 +2413,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     automatic_heat,
     mood_and_classics,
     learned_shares,
+    correct_an_estimate,
     rate_a_tobacco,
     never_again,
     evening,

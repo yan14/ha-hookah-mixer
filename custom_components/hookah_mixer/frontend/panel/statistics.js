@@ -38,7 +38,8 @@ export const StatisticsPart = (Base) => class extends Base {
   _habitNotes() {
     const s = this._s, t = this._t, used = s.mix?.habits || [];
     if (!used.length || (s.shares && s.shares.some((v, i) => Math.abs(v - s.mix.shares[i]) > 0.05))) return "";
-    return `<div class="glad"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${esc(t.hbSay.replace("{x}", [true, false].map((less) => used.filter((h) => h.less === less)).filter((l) => l.length).map((l) => t[l[0].less ? "hbLess" : "hbMore"].replace("{x}", l.map((h) => this._wishName(h.group)).join(` ${t.hbAnd} `))).join(", ")))} <button class="link" data-a="moreItem" data-v="stats">${esc(t.hbEdit)}</button></span></div>`;
+    const say = (used, text) => (used.length ? text.replace("{x}", [true, false].map((less) => used.filter((h) => h.less === less)).filter((l) => l.length).map((l) => t[l[0].less ? "hbLess" : "hbMore"].replace("{x}", l.map((h) => this._wishName(h.group)).join(` ${t.hbAnd} `))).join(", ")) : "");
+    return `<div class="glad"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${esc([say(used.filter((h) => !h.tuned), t.hbSay), say(used.filter((h) => h.tuned), t.tuSay)].filter(Boolean).join(" "))} <button class="link" data-a="moreItem" data-v="stats">${esc(t.hbEdit)}</button></span></div>`;
   }
 
   async _loadHist(id) {
@@ -76,7 +77,7 @@ export const StatisticsPart = (Base) => class extends Base {
       body += list(t.stUsedUp, st.used_up.map((x) => line(x.label, this._date(x.ts))));
       body += list(t.stAdded, st.added.map((x) => line(x.label, this._date(x.ts))));
     }
-    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._gsStats()}${this._tasteCard()}${this._habitsCard()}`;
+    return `${this._back()}<div class="card"><h2>${esc(t.statsTitle)}</h2><div class="chips" style="margin:6px 0">${chips}</div>${body}</div>${extra}${this._gsStats()}${this._tasteCard()}${this._tuningCard()}${this._habitsCard()}`;
   }
 
   // what Larder says was really taken out: per month, per tobacco, per mix

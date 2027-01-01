@@ -280,7 +280,10 @@ class BoxStore:
                 mix = self.save_mix(content["ids"], shares=content["shares"], total_g=content["grams"])
                 content["key"] = entry_key(mix)
             entry = (dt_util.utc_from_timestamp(when) if when else dt_util.utcnow()).isoformat()
-            new = self._clean_diary([{"ts": entry, "booked": content["booked"], "box": box["name"], "later": True}])[0]
+            had = {"shares": dict(zip(content["ids"], content["shares"], strict=True))}
+            new = self._clean_diary(
+                [{"ts": entry, "booked": content["booked"], "box": box["name"], "later": True} | had]
+            )[0]
             mix["diary"] = sorted([*mix["diary"], new], key=lambda e: e["ts"])[-MAX_DIARY:]
             mix["ts"] = now
             self._smoked(mix)

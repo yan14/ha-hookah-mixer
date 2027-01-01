@@ -26,6 +26,7 @@ from ..engine import (
     use_rest,
 )
 from ..engine.compare import describe
+from ..engine.tuning import loudness
 from ..larder_source import async_refresh
 from ..mixer_data import mixer_data, rests_of
 from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
@@ -90,7 +91,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
                 }
                 for s in ranked
             ],
-            "mix": _mix_json(chosen, store.habits()) if len(chosen) >= 2 else None,
+            "mix": _mix_json(chosen, store.moves()) if len(chosen) >= 2 else None,
         },
     )
 
@@ -198,7 +199,7 @@ async def ws_grams(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
         return
     short = [{"id": t.id, "missing_g": missing} for t, missing in stock_shortages(chosen, grams)]
     # whether it is too sweet or too sharp depends on the shares that are set, the score does not
-    value, taste = balance(chosen, shares)
+    value, taste = balance(chosen, shares, [loudness(t, store.levels()) for t in chosen])
     connection.send_result(
         msg["id"],
         {
@@ -382,5 +383,5 @@ def ws_compare(hass: HomeAssistant, connection: websocket_api.ActiveConnection, 
         if len(shares) != len(chosen) or sum(shares) <= 0:
             connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
             return
-        out.append({"shares": list(shares), **describe(chosen, shares)})
+        out.append({"shares": list(shares), **describe(chosen, shares, [loudness(t, store.levels()) for t in chosen])})
     connection.send_result(msg["id"], {"mixes": out})

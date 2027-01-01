@@ -62,6 +62,6 @@ async def ws_swipe(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "cards": [c for c in cards if c["id"] not in passed],
             "passed_fit": sum(1 for c in cards if c["id"] in passed),
             "shelf": len(pool),
-            "mix": _mix_json(hits, store.habits()) if len(hits) >= 2 else None,
+            "mix": _mix_json(hits, store.moves()) if len(hits) >= 2 else None,
         },
     )

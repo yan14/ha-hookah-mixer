@@ -56,13 +56,20 @@ MIXES = [
     ("breakfast", ["Apfelgarten", "Vanillekipferl"], [65, 35], 4, True, 4),
     ("roses", ["Beerentraum", "Rosengarten", "Eisbrise"], [50, 40, 10], 3, False, 1),
 ]
-SESSIONS = {"evening": (47, 24, 9), "cinema": (24, 4), "breakfast": (38,)}  # days ago, the oldest first
+SESSIONS = {"evening": (47, 24, 9), "cinema": (24, 4), "breakfast": (38,), "roses": (17,)}  # days ago, the oldest first
 SESSION = {"setup": {"device": "hmd", "head": "phunnel"}, "smoke": {"coals": "2x 27", "minutes": 70}}
 RATED = {  # sessions with another set-up, stars and flavours, by days ago
-    47: {"setup": {"device": "foil", "head": "vortex"}, "smoke": {"coals": "3x 26", "minutes": 50}, "stars": 3},
+    47: {
+        "setup": {"device": "foil", "head": "vortex"},
+        "smoke": {"coals": "3x 26", "minutes": 50},
+        "stars": 3,
+        "taste": {"mint": "much"},
+    },
     24: {"start": {"minutes": 7}, "stars": 5, "taste": {"mango": "yes", "mint": "much"}},
+    17: {"taste": {"mint": "much", "rose": "yes"}},
     9: {"start": {"minutes": 8}, "stars": 5, "taste": {"mint": "much"}},
 }
+HAD = {"evening": [65, 30, 5], "roses": [70, 25, 5]}  # the shares of these sessions, the mixes were changed since
 PAST = (1, 4, 8, 15, 19, 27, 33, 41, 52, 60, 75, 88, 101, 120, 133, 150)
 
 
@@ -152,7 +159,8 @@ def user_data(lang: str, now: datetime, tobacco_id: Any) -> dict[str, Any]:
                         {
                             "ts": (now - timedelta(days=d, hours=2)).isoformat(),
                             **SESSION,
-                            **(RATED.get(d, {}) if key == "evening" else {}),
+                            **(RATED.get(d, {}) if key in ("evening", "roses") else {}),
+                            "shares": dict(zip([ids[n] for n in names], HAD.get(key, shares), strict=True)),
                             **({"guests": GUESTS} if key == "evening" and d == min(SESSIONS["evening"]) else {}),
                         }
                         for d in SESSIONS.get(key, ())

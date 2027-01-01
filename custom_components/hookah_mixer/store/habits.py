@@ -42,6 +42,7 @@ class HabitStore:
         """What was learned, also while it is switched off."""
         lessons = self._lessons()
         state = (self._state(), tuple((k, m["ts"], tuple(m["shares"])) for k, m in lessons.items()))
+        state += (str(self.tuning),)
 
         def work() -> dict[str, Habit]:
             by_id = {t.id: t for t in self.tobaccos()}
@@ -49,6 +50,7 @@ class HabitStore:
                 ([by_id[i] for i in m["ids"]], m["shares"])
                 for m in lessons.values()
                 if all(i in by_id for i in m["ids"])
+                and not self._as_corrected([by_id[i] for i in m["ids"]], m["shares"])
             )
 
         return self._remember("habits", state, work)

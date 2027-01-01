@@ -292,7 +292,7 @@ def usual_total(store: HookahStore) -> float:
 
 def start_shares(store: HookahStore, tobaccos: Sequence[Tobacco]) -> list[float]:
     """The shares a mix starts with: by the roles, and a bit towards what the user usually makes of them."""
-    return list(apply_habits(tobaccos, build_mix(tobaccos).shares, store.habits())[0])
+    return list(apply_habits(tobaccos, build_mix(tobaccos).shares, store.moves())[0])
 
 
 def describe(
@@ -346,7 +346,7 @@ def mix_of_the_day(store: HookahStore, day: str) -> dict[str, Any]:
             blocked=blocked,
         )
         if mix is not None:
-            shares, _ = apply_habits(mix.tobaccos, mix.shares, store.habits())
+            shares, _ = apply_habits(mix.tobaccos, mix.shares, store.moves())
             made = {"date": day, "ids": [t.id for t in mix.tobaccos], "shares": list(shares), "score": mix.score}
             store.set_daily(made)
             return made

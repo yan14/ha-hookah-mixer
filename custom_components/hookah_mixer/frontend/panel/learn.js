@@ -63,7 +63,7 @@ export const LearnPart = (Base) => class extends Base {
     const rows = this._lnNotes(m).sort((a, b) => this._lnShareOf(m, d, b) - this._lnShareOf(m, d, a)).map((n) => `<tr><th scope="row">${esc(this._noteName(n))}</th><td>${esc(this._pct(this._lnShareOf(m, d, n)))} %</td><td>${esc(d.taste[n] ? this._lnCounts(d.taste[n]) : "–")}</td></tr>`).join("");
     const other = d.shares ? `<p style="margin:10px 0 4px">${esc(t.lnShares)}</p>${m.ids.map((id, i) => `<div class="cl"><i style="background:${this._colors(m.ids)[i]}"></i><span>${esc(this._label(id))}</span><b>${esc(this._pct(d.now[i]))} → ${esc(this._pct(d.shares[i]))} %</b></div>`).join("")}
       <button class="btn sec" data-a="lnShares" data-k="${esc(m.key)}"><ha-icon icon="mdi:tune-variant"></ha-icon>${esc(t.lnTry)}</button>` : "";
-    return `<h3>${esc(t.lnTasteTitle)}</h3><table class="lntab"><thead><tr><th></th><th scope="col">${esc(t.lnExpected)}</th><th scope="col">${esc(t.lnTasted)}</th></tr></thead><tbody>${rows}</tbody></table>${other}
+    return `<h3>${esc(t.lnTasteTitle)}</h3>${this._tuLine()}<table class="lntab"><thead><tr><th></th><th scope="col">${esc(t.lnExpected)}</th><th scope="col">${esc(t.lnTasted)}</th></tr></thead><tbody>${rows}</tbody></table>${other}
       <button class="btn sec" data-a="lnCopy" data-k="${esc(m.key)}"><ha-icon icon="mdi:content-copy"></ha-icon>${esc(t.lnCopy)}</button><p class="muted">${esc(this._s.lnMsg || t.lnCopyHint)}</p>`;
   }
 

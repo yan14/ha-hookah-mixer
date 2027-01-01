@@ -92,6 +92,11 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
     assert store.guests_count is (version >= (1, 37))
     blind = [e["guessed"] for m in store.mixes.values() for e in m["diary"] if e["guessed"]]
     assert blind == ([{"rounds": 4, "found": {"mint": 3}}] if version >= (1, 38) else [])
+    if version >= (1, 40):
+        assert store.levels() == {"mint": 1} and store.tuning["mint"]["ts"]
+        assert all(e["shares"] for m in store.mixes.values() for e in m["diary"])
+    else:
+        assert store.tuning == {} and not any(e["shares"] for m in store.mixes.values() for e in m["diary"])
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):
@@ -153,6 +158,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     assert [w["item"] for w in store.wished] == [i["id"] for i in store.menu["items"]]  # not in a backup
     before["menu"] = before["menu"] or HookahStore._clean_menu(None)
     before["care"] = before["care"] or HookahStore._clean_care(None)
+    before["tuning"] = before["tuning"] or {}
     before["supplies"] = before["supplies"] or HookahStore._clean_supplies(None)
     before["own_stock"] = before["own_stock"] or HookahStore._clean_own_stock(None)
     before["larder_names"] = before["larder_names"] or {}

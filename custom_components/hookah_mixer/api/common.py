@@ -140,7 +140,7 @@ def _mix_json(tobaccos: list[Tobacco], habits: Mapping[str, Habit]) -> dict[str,
             {"a": p.a_id, "b": p.b_id, "score": p.score, "reasons": _reasons_json(p.reasons)} for p in result.pairs
         ],
         "shares": list(shares),
-        "habits": [{"group": h.group, "less": h.less} for h in used],
+        "habits": [{"group": h.group, "less": h.less, "tuned": h.tuned} for h in used],
         "roles": list(assign_roles(tobaccos)),
     }
 

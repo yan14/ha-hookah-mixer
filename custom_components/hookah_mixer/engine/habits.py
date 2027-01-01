@@ -24,6 +24,7 @@ MOVED = 0.1  # about a tenth more or less counts as moved
 AGREE = 0.75  # so many of them have to go the same way
 PART = 0.6  # how much of the usual change is applied
 MAX_CHANGE = 0.35  # at most about 30 % less or 40 % more of a tobacco
+MAX_TUNED = 0.4  # confirmed corrections: at most a third less or half more
 FULL = 1.0  # a single mix never counts more than this
 
 
@@ -34,6 +35,7 @@ class Habit:
     group: str
     change: float
     mixes: int
+    tuned: bool = False  # a correction the user confirmed, see ``tuning``
 
     @property
     def less(self) -> bool:
@@ -89,8 +91,17 @@ def learn_habits(mixes: Iterable[tuple[Sequence[Tobacco], Sequence[float]]]) -> 
     return out
 
 
-def _habit_of(note: str, habits: Mapping[str, Habit]) -> Habit | None:
+def habit_of(note: str, habits: Mapping[str, Habit]) -> Habit | None:
+    """What counts for a flavour: its own habit, else the one of its family."""
     return habits.get(note) or habits.get(FAMILY_PREFIX + family_of(note))
+
+
+def _change(tobacco: Tobacco, habits: Mapping[str, Habit]) -> float:
+    """What a tobacco is moved by: its flavours on average, but a correction of one of them counts in full."""
+    found = [habit_of(n, habits) for n in tobacco.notes]
+    if tuned := [h.change for h in found if h and h.tuned]:
+        return max(-MAX_TUNED, min(MAX_TUNED, sum(tuned)))
+    return fmean([h.change if h else 0.0 for h in found]) if found else 0.0
 
 
 def apply_habits(
@@ -99,9 +110,7 @@ def apply_habits(
     """The shares a bit closer to what the user makes of them, and the habits that made a difference."""
     if not habits or len(tobaccos) < 2 or sum(shares) <= 0:
         return tuple(shares), ()
-    changes = [
-        fmean([h.change if (h := _habit_of(n, habits)) else 0.0 for n in t.notes]) if t.notes else 0.0 for t in tobaccos
-    ]
+    changes = [_change(t, habits) for t in tobaccos]
     if not any(changes):
         return tuple(shares), ()
     raw = [s * exp(c) for s, c in zip(shares, changes, strict=True)]
@@ -114,6 +123,6 @@ def apply_habits(
     for t, change, before, after in zip(tobaccos, changes, shares, new, strict=True):
         if change and (after - before) * change > 0 and abs(after - before) >= 1:
             for note in t.notes:
-                if (h := _habit_of(note, habits)) and h.change * change > 0:
+                if (h := habit_of(note, habits)) and h.change * change > 0:
                     used[h.group] = h
     return (tuple(new), tuple(used.values())) if used else (tuple(shares), ())

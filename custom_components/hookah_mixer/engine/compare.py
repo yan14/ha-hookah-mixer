@@ -20,10 +20,12 @@ def weighted_notes(tobaccos: Sequence[Tobacco], shares: Sequence[float]) -> list
     return sorted(notes, key=lambda n: -notes[n])
 
 
-def describe(tobaccos: Sequence[Tobacco], shares: Sequence[float]) -> dict[str, Any]:
+def describe(
+    tobaccos: Sequence[Tobacco], shares: Sequence[float], loud: Sequence[float] | None = None
+) -> dict[str, Any]:
     """Score, strength, balance, leaf and flavours. ``None`` or an empty word means: not known."""
     result = mix_score(list(tobaccos))
-    value, word = balance(tobaccos, shares)
+    value, word = balance(tobaccos, shares, loud)
     strength = level(tobaccos, shares)
     named = [t.id for t in tobaccos if not t.notes]
     return {

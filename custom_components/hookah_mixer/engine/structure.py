@@ -238,15 +238,19 @@ def hold_shares(tobaccos: Sequence[Tobacco], shares: Sequence[float], held: Mapp
     return tuple(tenths)
 
 
-def balance(tobaccos: Sequence[Tobacco], shares: Sequence[float] | None = None) -> tuple[float, str | None]:
+def balance(
+    tobaccos: Sequence[Tobacco], shares: Sequence[float] | None = None, loud: Sequence[float] | None = None
+) -> tuple[float, str | None]:
     """How balanced the mix is (0..1) and, if not, why (``too_sweet`` or ``too_sharp``).
 
     Sweet and rich flavours need something to lift them (tart, fresh) - sweet needs sour, fat needs
-    acid. Too little lift is cloying, too much is sharp.
+    acid. Too little lift is cloying, too much is sharp. ``loud``: how much louder than estimated each one is.
     """
     if len(tobaccos) < 2:
         return 1.0, None
     shares = shares if shares is not None else role_shares(tobaccos)
+    if loud is not None:
+        shares = [s * v for s, v in zip(shares, loud, strict=True)]
     total = sum(shares) or 1.0
     sweet = tart = fresh = rich = 0.0
     for tobacco, share in zip(tobaccos, shares, strict=True):
