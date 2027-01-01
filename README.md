@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.40:** **🎚️ Learns from your sessions** – If mint was too much for you again and again, Mixmaker offers a correction, only for you.
+>
 > **1.39:** **⚖️ Two mixes side by side** – Compare any two mixes, from flavours to cost. What differs stands out.
 >
 > **1.38:** **🙈 What is in it?** – Your guests taste blind and guess the flavours on your tablet. Only you show the solution.
->
-> **1.37:** **⭐ How was it for everybody?** – After a session your guests give stars on your tablet, without names.
 
 All versions: [changelog](CHANGELOG.md).
 

@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.40:** **🎚️ Lernt aus deinen Sitzungen** – War dir die Minze immer wieder zu viel, bietet Mixmaker eine Korrektur an, nur für dich.
+>
 > **1.39:** **⚖️ Zwei Mixe nebeneinander** – Vergleiche zwei beliebige Mixe, von den Aromen bis zu den Kosten. Unterschiede fallen auf.
 >
 > **1.38:** **🙈 Was ist drin?** – Deine Gäste probieren blind und raten die Aromen auf dem Tablet. Die Auflösung zeigst nur du.
->
-> **1.37:** **⭐ Wie war's für alle?** – Nach der Sitzung geben deine Gäste auf dem Tablet Sterne, ohne Namen.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 

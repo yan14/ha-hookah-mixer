@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.40.0 - 2027-01-01
+
+Block B54 "Learn from your sessions" (#141).
+
+- **When your diary contradicts an estimate:** say "too much" or "too little" about a flavour in several sessions, and under "More → Statistics" Mixmaker tells you that it is stronger or weaker to you than it thought, what that is based on, and how one of your mixes would change.
+- **Careful:** it takes at least four sessions from two mixes that agree. "Too much" only counts when there was not more in it than suggested. Contradicting notes lead to no suggestion, and what guests said does not count.
+- **You decide:** nothing changes until you tap "Use it". A correction is a small step, two at most, and changes suggested shares and the warning about too sweet or too sharp. Saved mixes and your own shares stay. Every correction can be taken back, or all of them at once, and it is in the backup.
+- **Only for you:** nothing is sent. If you want to help with the estimates for everybody (#7), you can copy a text with only flavours, estimates and counts.
+- **The diary now remembers the shares of a session,** also when you change the mix later. Sessions from before this version mostly do not count for this, as their shares were not saved.
+
 ## 1.39.0 - 2027-01-01
 
 Block B53 "Two mixes side by side" (#140).
