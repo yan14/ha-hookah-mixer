@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.42:** **🫙 Mix a batch** – Mix once for several bowls. Mixmaker counts what is left and reminds you after a rest, if you like.
+>
 > **1.41:** **🗂️ Order in My mixes** – Collections of your own, sorting, and a bin: a deleted mix can come back for 30 days.
 >
 > **1.40:** **🎚️ Learns from your sessions** – If mint was too much for you again and again, Mixmaker offers a correction, only for you.
->
-> **1.39:** **⚖️ Two mixes side by side** – Compare any two mixes, from flavours to cost. What differs stands out.
 
 All versions: [changelog](CHANGELOG.md).
 

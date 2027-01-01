@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.42.0 - 2027-01-01
+
+Block B56 "Mix a batch" (#143).
+
+- **Mix once, smoke several times:** "Mix a batch" in the mixer (under "More for this mix") takes bowls and grams per bowl, or the amount in total, and says what is missing. The whole amount is deducted once, after the usual question.
+- **Bowls left:** the batch waits in the mixer and under "Containers" and shows how many bowls are left, since when, and what one costs. "Smoked 1 bowl" writes the diary and deducts nothing again; another amount works too, and the last one can be taken back. The timer takes only one bowl of it as well.
+- **In a container or without one:** a batch or a part of it goes into a container and keeps counting there. What is in a container already can become a batch.
+- **Let it rest, if you like:** only your own number of hours or days. Mixmaker suggests none and says nothing about how long a mix keeps. When it is over the batch says so, and your phone if you chose that.
+- **Evening and travel bag** know what is mixed already and need no more tobacco for it.
+- **Fixed:** grams that were deducted for a container and smoked from it counted as deducted for the next container of the same mix, within a day.
+
 ## 1.41.0 - 2027-01-01
 
 Block B55 "Order in My mixes" (#142).
