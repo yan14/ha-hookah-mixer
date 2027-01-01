@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.41.0 - 2027-01-01
+
+Block B55 "Order in My mixes" (#142).
+
+- **Bin:** a deleted mix stays for 30 days and comes back with diary, stars, note, variations and collections. "Undo" shows right after deleting, so there is no question before it any more. In the bin you can bring a mix back, delete it for good or empty the bin; that asks first.
+- **While it is in the bin it counts nowhere:** not in suggestions, taste, statistics, care, sensors or on the menu for guests. Those numbers change until you bring it back. Your stock and the history of Larder stay as they are.
+- **Collections of your own,** such as "Summer" or "For guests": a mix can be in several, and deleting a collection never deletes a mix.
+- **Sort and filter:** from eight saved mixes on by name, stars, smoked last, smoked often or newest, and only what there is enough of for a bowl. This device remembers your choice. A short list looks as before.
+- Collections and the bin are in the backup, but never in shared mixes, QR codes or sensors.
+- **Fixed:** when a filter hid all mixes, "My mixes" said that nothing was saved yet.
+
 ## 1.40.0 - 2027-01-01
 
 Block B54 "Learn from your sessions" (#141).
