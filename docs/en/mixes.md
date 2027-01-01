@@ -52,6 +52,18 @@ Mixmaker names a linked tag that has no name in Home Assistant, so you recognise
 - **Statistics:** "More → Statistics" shows what you smoke most, which tobaccos on your shelf you never smoked, your best rated mixes, favourite brands and what you used up or added lately, for the last 30 days, the year or all time.
 - **Year in review:** "More → Year in review" shows the favourite mix, the most smoked tobacco, costs, discoveries, flavours and the diary of a year. It only uses what is already there and says so when that is little. With Larder, grams and costs come from its history, else they are estimated from your mixes. In January you see the old year first. "Make a picture" turns it into a picture without guests, notes, costs and the diary.
 
+## Compare two mixes
+
+"More → Compare two mixes" puts any two mixes side by side: the one in the mixer, saved ones, the planned evening, or what is mixed and waits. In the mixer under "More for this mix" and in "My mixes" there is "Compare with …" for it.
+
+- **What is the same** is said once. Differences are next to each other and stand out.
+- **You see:** the match and what it is made of, strength, balance, leaf, flavours, shares and grams for one bowl, cost of the tobacco, stock, your stars, the stars of guests and how often you smoked it.
+- **What Mixmaker does not know** is called *unknown*. If it only knows the strength or the leaf of some of the tobaccos, it adds *partly unknown*.
+- **Match and balance** are the same as in the mixer. The shares do not count for the match, but they do for the balance.
+- Mixmaker does not say which mix is better. "Open" brings one of them to the mixer.
+
+You still compare variations of a mix in "My mixes", where your stars count.
+
 ## Coals and accessories
 
 "More → Coals and accessories" counts what you need besides tobacco: coals, foil, mouthpieces or anything else. You enter how many there are and, if you like, the pack size, the price and when it is running low.

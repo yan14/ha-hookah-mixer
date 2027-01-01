@@ -22,6 +22,7 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | wissen, mit welcher Hitze ein Mix gut wird | im Mixer „Tipps zum Mix“ |
 | an Kohle und Hitze erinnert werden | „Mehr → Timer“ |
 | Kohlen, Alufolie und Mundstücke mitzählen | „Mehr → Kohle und Zubehör“ |
+| zwei Mixe nebeneinander sehen | „Mehr → Zwei Mixe vergleichen“ |
 | ans Reinigen erinnert werden | „Mehr → Pflege“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |
 | Gäste blind raten lassen, was im Mix ist | „Mehr zu diesem Mix“ im Mixer, „Meine Mixe“ oder „Mehr → Karte für Gäste“ |

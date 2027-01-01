@@ -61,6 +61,7 @@ from .common import (
 from .evening import ws_evening
 from .menu import menu_state, ws_menu_save, ws_menu_wish, ws_menu_wish_done
 from .mixer import (
+    ws_compare,
     ws_grams,
     ws_habits_set,
     ws_mix_and_match,
@@ -220,6 +221,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_menu_save,
         ws_tips_save,
         ws_care_save,
+        ws_compare,
         ws_guest_said,
         ws_guess_keep,
         ws_guess_start,

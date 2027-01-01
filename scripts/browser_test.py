@@ -31,6 +31,7 @@ SCREENS = {
     "desktop-en-dark": (1280, 850, "en", True, False),
 }
 PAGES = (
+    "compare",
     "supplies",
     "care",
     "menu",
@@ -2117,6 +2118,42 @@ def what_is_in_it(d: Dashboard) -> None:
     d.until("!e._s.guGone")
 
 
+def two_side_by_side(d: Dashboard) -> None:
+    """Any two mixes: the same is said once, what differs is next to each other, and nothing scrolls sideways."""
+    d.mix()
+    d.click("mixMenu") if not d.el("#mixmenu").count() else None
+    d.click("cpNow")
+    d.until("e._s.tab === 'compare'")
+    assert d.el("#cpa").input_value() == "now" and d.el("#cpcard").count() == 0
+    d.el("#cpb").select_option("now")
+    d.until("e._s.cp.b === 'now'")
+    assert d.el(".cptable").count() == 0
+    saved = d.ask("e._s.data.mixes.filter((m) => !m.suggested).map((m) => 'm:' + m.key)")
+    d.el("#cpb").select_option(saved[0])
+    d.el(".cptable").wait_for()
+    score = d.ask("e._num(e._s.mix.score)")
+    assert d.el(".cptable tbody td").first.inner_text().replace("Beide: ", "").replace("Both: ", "").startswith(score)
+    d.click("cpParts")
+    d.until("e._s.cpParts")
+    rows = d.el(".cptable .cplabel").count()
+    assert rows >= 10
+    # both sides the same: one cell for both
+    assert d.ask(
+        "[...e.shadowRoot.querySelectorAll('.cpdiff')].every((r) => new Set([...r.cells].map((c) => c.textContent)).size === 2)"
+    )
+    table, room = d.el(".cptable").bounding_box(), d.el("#cpcard").bounding_box()
+    assert table["x"] >= room["x"] and table["x"] + table["width"] <= room["x"] + room["width"] + 1
+    d.el(".cptable thead [data-a=cpGo]").nth(1).click()
+    d.until("e._s.tab === 'mix' && e._s.mix && e._curKey() === a", saved[0][2:])
+    d.more("compare")
+    d.el(".cptable, #cpa").first.wait_for()
+    # from the saved mixes
+    d.ask("(e._s.cp = null, e._goTo('mixes'), 1)")
+    d.el(".mxhead").first.click()
+    d.click("cpMix")
+    d.until("e._s.tab === 'compare' && e._s.cp.a.startsWith('m:') && !e._s.cp.b")
+
+
 def coals_and_accessories(d: Dashboard) -> None:
     """The diary suggests, a tap deducts, undo gives back; the evening says what is missing; the list only on a tap."""
     amount = "e._s.data.supplies.items.find((i) => i.id === 'coal').amount"
@@ -2320,6 +2357,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     cleaning,
     coals_and_accessories,
     how_was_it_for_everybody,
+    two_side_by_side,
     what_is_in_it,
     tips_for_a_mix,
     into_a_tin,

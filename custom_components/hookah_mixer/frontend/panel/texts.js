@@ -2,6 +2,10 @@
 
 export const TEXT = {
   de: {
+    moreCompare: "Zwei Mixe vergleichen", fw_compare: "Vergleich nebeneinander gegenüberstellen Unterschied besser", cpIntro: "Was gleich ist, steht einmal da, Unterschiede stehen nebeneinander.", cpWith: "Vergleichen mit …", cpFirst: "Erster Mix", cpSecond: "Zweiter Mix", cpChoose: "Auswählen", cpNow: "Gerade im Mixer", cpWaits: "Gemixt oder im Behälter",
+    cpTooFew: "Dafür brauchst du zwei Mixe. Speichere einen oder mische im Mixer.", cpTwice: "Wähl zwei verschiedene Mixe.", cpBoth: "Beide", cpUnknown: "unbekannt", cpPart: "teils unbekannt", cpNone: "noch keine", cpFew: "zu wenige Antworten", cpNotIn: "nicht drin", cpNoMore: "sonst nichts",
+    cpPartsShow: "Woraus die Passung besteht", cpPartsHide: "Passung einklappen", cpNoNotes: "Ohne Aromen ist die Passung nur grob: {x}", cpBalance: "Balance", cp_even: "ausgewogen", cp_too_sweet: "zu süß", cp_too_sharp: "zu spritzig oder kühl", cpLeaf: "Blatt", cpFlavours: "Aromen",
+    cpBowl: "Ein Kopf mit {g} g", cpCost: "Kosten für den Tabak", cpStock: "Dein Vorrat", cpYours: "Deine Erfahrung", cpStars: "Deine Sterne", cpGuests: "Sterne der Gäste", cpSmoked: "So oft geraucht",
     guTitle: "Was ist drin?", guBtn: "Blind probieren", guHint: "Beim blinden Probieren raten deine Gäste auf diesem Gerät die Aromen. Den Namen des Mixes und die Tabake sehen sie nicht.", guHow: "Probier den Mix und tipp an, was du schmeckst. Es sind {n} Aromen.", guChosen: "{n} von {m} gewählt",
     guHits: "{n} von {m} richtig", guSecret: "Welche, sagt dir dein Gastgeber am Ende.", guSolve: "Auflösung: gedrückt halten", guWas: "Das war drin", guFound: "erkannt: {n} von {m}", guWrong: "Öfter getippt, aber nicht drin: {x}", guMore: "Weiter raten", guKeep: "Ins Tagebuch schreiben", guKept: "Steht im Tagebuch.", guNotKept: "Das Speichern hat nicht geklappt.",
     guDiary: "Blind erkannt", guNobody: "nichts, bei {m} Versuchen", guDel: "Blindprobe löschen", guGone: "Blindprobe gelöscht.", guFew: "Zum Raten fehlen Aromen. Mixmaker kennt zu wenige bei: {x}.", guAll: "diesem Mix",
@@ -300,6 +304,10 @@ export const TEXT = {
     impLoading: "Vergleiche …", impEmptyChanged: "Keine Änderungen an vorhandenen Tabaken.",
   },
   en: {
+    moreCompare: "Compare two mixes", fw_compare: "comparison side by side versus difference better", cpIntro: "What is the same is said once, differences are next to each other.", cpWith: "Compare with …", cpFirst: "First mix", cpSecond: "Second mix", cpChoose: "Choose", cpNow: "In the mixer now", cpWaits: "Mixed or in a container",
+    cpTooFew: "You need two mixes for this. Save one or mix in the mixer.", cpTwice: "Choose two different mixes.", cpBoth: "Both", cpUnknown: "unknown", cpPart: "partly unknown", cpNone: "none yet", cpFew: "too few answers", cpNotIn: "not in it", cpNoMore: "nothing else",
+    cpPartsShow: "What the match is made of", cpPartsHide: "Hide the match details", cpNoNotes: "Without flavours the match is only rough: {x}", cpBalance: "Balance", cp_even: "balanced", cp_too_sweet: "too sweet", cp_too_sharp: "too tart or cool", cpLeaf: "Leaf", cpFlavours: "Flavours",
+    cpBowl: "A bowl of {g} g", cpCost: "Cost of the tobacco", cpStock: "Your stock", cpYours: "Your experience", cpStars: "Your stars", cpGuests: "Stars of guests", cpSmoked: "Times smoked",
     guTitle: "What is in it?", guBtn: "Taste blind", guHint: "In a blind tasting your guests guess the flavours on this device. They see neither the name of the mix nor the tobaccos.", guHow: "Taste the mix and tap what you find. There are {n} flavours.", guChosen: "{n} of {m} chosen",
     guHits: "{n} of {m} right", guSecret: "Your host tells you which ones at the end.", guSolve: "Solution: press and hold", guWas: "This was in it", guFound: "found: {n} of {m}", guWrong: "Tapped more than once, but not in it: {x}", guMore: "Go on guessing", guKeep: "Write to the diary", guKept: "It is in the diary.", guNotKept: "Saving did not work.",
     guDiary: "Found blind", guNobody: "nothing, in {m} tries", guDel: "Delete blind tasting", guGone: "Blind tasting deleted.", guFew: "There are not enough flavours to guess. Mixmaker knows too few of: {x}.", guAll: "this mix",

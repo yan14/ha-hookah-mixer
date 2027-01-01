@@ -22,6 +22,7 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | know which heat suits a mix | in the mixer "Tips for this mix" |
 | be reminded of coal and heat | "More → Timer" |
 | count coals, foil and mouthpieces | "More → Coals and accessories" |
+| see two mixes side by side | "More → Compare two mixes" |
 | be reminded to clean | "More → Cleaning" |
 | plan several bowls | "More → Plan an evening" |
 | let guests guess what is in a mix | "More for this mix" in the mixer, "My mixes" or "More → Menu for guests" |

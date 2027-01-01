@@ -71,6 +71,11 @@ def level(tobaccos: Sequence[Tobacco], shares: Sequence[float]) -> float | None:
     return sum(v * s for v, s in known) / total if total else None
 
 
+def level_word(value: float | None) -> str:
+    """A word for the strength of a mix; empty when it is not known."""
+    return "" if value is None else "light" if value < 0.67 else "strong" if value > 1.33 else "medium"
+
+
 def ice_share(tobaccos: Sequence[Tobacco], shares: Sequence[float]) -> float:
     """Percent of the bowl from tobaccos with a cooling flavour."""
     return 100.0 * sum(s for t, s in zip(tobaccos, shares, strict=True) if is_cooling(t)) / (sum(shares) or 1.0)

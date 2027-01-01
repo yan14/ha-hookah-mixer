@@ -11,7 +11,8 @@ import uuid
 
 from homeassistant.util import dt as dt_util
 
-from ..engine.ask import level
+from ..engine.ask import level, level_word
+from ..engine.compare import weighted_notes
 from .common import MAX_MENU, MAX_MENU_NAME, MAX_WISHED, _number
 
 MENU_NOTES = 4  # flavours per mix
@@ -64,13 +65,9 @@ class MenuStore:
         by_id = {t.id: t for t in self.tobaccos()}
         out = []
         for item in self.menu_items():
-            chosen, notes = [by_id[i] for i in item["ids"]], dict[str, float]()
-            for tobacco, share in zip(chosen, item["shares"], strict=True):
-                for at, note in enumerate(tobacco.notes):
-                    notes[note] = notes.get(note, 0) + share / (1 + at / 2)
-            strength = level(chosen, item["shares"])
-            word = "" if strength is None else "light" if strength < 0.67 else "strong" if strength > 1.33 else "medium"
-            best = sorted(notes, key=lambda n: -notes[n])[:MENU_NOTES]
+            chosen = [by_id[i] for i in item["ids"]]
+            word = level_word(level(chosen, item["shares"]))
+            best = weighted_notes(chosen, item["shares"])[:MENU_NOTES]
             out.append({"id": item["id"], "name": item["name"], "notes": best, "strength": word})
         return out
 

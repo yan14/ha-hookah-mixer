@@ -52,6 +52,18 @@ Mixmaker gibt einem verknüpften Tag ohne Namen in Home Assistant einen Namen, d
 - **Statistik:** „Mehr → Statistik“ zeigt, was du am häufigsten rauchst, welche Tabake in deinem Regal du noch nie geraucht hast, deine besten Mixe, Lieblingsmarken und was du zuletzt verbraucht oder hinzugefügt hast, für 30 Tage, das Jahr oder alles.
 - **Jahresrückblick:** „Mehr → Jahresrückblick“ zeigt Lieblingsmix, meistgerauchten Tabak, Kosten, Entdeckungen, Aromen und das Tagebuch eines Jahres. Er nutzt nur, was schon da ist, und sagt es, wenn es wenig ist. Mit Larder kommen Gramm und Kosten aus dessen Verlauf, sonst sind sie aus deinen Mixen geschätzt. Im Januar siehst du zuerst das alte Jahr. „Bild erstellen“ macht daraus ein Bild ohne Gäste, Notizen, Kosten und Tagebuch.
 
+## Zwei Mixe vergleichen
+
+„Mehr → Zwei Mixe vergleichen“ stellt zwei beliebige Mixe nebeneinander: den im Mixer, gespeicherte, den geplanten Abend oder was gemixt ist und wartet. Im Mixer unter „Mehr zu diesem Mix“ und in „Meine Mixe“ gibt es dafür „Vergleichen mit …“.
+
+- **Was gleich ist,** steht einmal da. Unterschiede stehen nebeneinander und sind hervorgehoben.
+- **Du siehst:** Passung und woraus sie besteht, Stärke, Balance, Blatt, Aromen, Anteile und Gramm für einen Kopf, Kosten des Tabaks, Vorrat, deine Sterne, die Sterne der Gäste und wie oft du ihn geraucht hast.
+- **Was Mixmaker nicht weiß,** steht als *unbekannt* da. Kennt es die Stärke oder das Blatt nur bei einem Teil der Tabake, steht *teils unbekannt* dabei.
+- **Passung und Balance** sind dieselben wie im Mixer. Die Anteile zählen bei der Passung nicht mit, bei der Balance schon.
+- Welcher Mix besser ist, sagt Mixmaker nicht. Mit „Öffnen“ kommt einer von beiden in den Mixer.
+
+Varianten eines Mixes vergleichst du weiter in „Meine Mixe“, dort zählen deine Sterne.
+
 ## Kohle und Zubehör
 
 „Mehr → Kohle und Zubehör“ zählt mit, was du neben dem Tabak brauchst: Kohlen, Alufolie, Mundstücke oder etwas anderes. Du trägst die Anzahl ein, auf Wunsch auch Packungsgröße, Preis und ab wann es knapp wird.

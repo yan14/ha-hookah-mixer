@@ -25,6 +25,7 @@ from ..engine import (
     suits,
     use_rest,
 )
+from ..engine.compare import describe
 from ..larder_source import async_refresh
 from ..mixer_data import mixer_data, rests_of
 from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
@@ -354,3 +355,32 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
             ],
         },
     )
+
+
+_COMPARED = vol.Schema(
+    {
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION), vol.Unique()),
+        vol.Optional("shares"): vol.All([vol.All(vol.Coerce(float), vol.Range(min=0))], vol.Length(min=2)),
+    }
+)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/compare", vol.Required("mixes"): vol.All([_COMPARED], vol.Length(min=2, max=2))}
+)
+@websocket_api.require_admin
+@callback
+def ws_compare(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Two mixes side by side: score, strength, balance, leaf and flavours of each."""
+    store, out = _store(hass), []
+    for mix in msg["mixes"]:
+        chosen = _pick(store, mix["ids"])
+        if chosen is None:
+            connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+            return
+        shares = mix.get("shares") or start_shares(store, chosen)
+        if len(shares) != len(chosen) or sum(shares) <= 0:
+            connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "Invalid shares")
+            return
+        out.append({"shares": list(shares), **describe(chosen, shares)})
+    connection.send_result(msg["id"], {"mixes": out})
