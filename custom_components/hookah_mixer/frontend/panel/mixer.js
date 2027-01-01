@@ -192,7 +192,7 @@ export const MixerPart = (Base) => class extends Base {
       ${item("matchNew", "mdi:refresh", t.allNew, `title="${esc(t.allNewHint)}"`)}${item("resetShares", "mdi:restore", t.resetShares)}
       ${item("smoke", "mdi:check-circle-outline", t.smBtn, `title="${esc(this._readyOf(key) ? t.rdSmokeHint : can ? t.smHint : t.smHintOwn)}" ${off}`)}${item("moreItem", "mdi:timer-outline", t.moreTimer, 'data-v="timer" data-for="now"')}${item("bxMix", "mdi:archive-arrow-down-outline", t.bxMixBtn, `title="${esc(t.bxMixHint)}" ${off}`)}
       ${can ? item("takeGrams", "mdi:scale", t.tkBtn, `title="${esc(t.tkHint)}" ${off}`) : ""}${item("shareMix", "mdi:share-variant-outline", t.shShare, `data-k="${esc(key)}"`)}
-      ${m ? item("varTry", "mdi:source-branch", t.varTry, `data-k="${esc(key)}"`) : ""}${item("tplFromMix", "mdi:playlist-plus", t.tplFromMix)}
+      ${m ? item("varTry", "mdi:source-branch", t.varTry, `data-k="${esc(key)}"`) : ""}${item("guMix", "mdi:eye-off-outline", t.guBtn, `title="${esc(t.guHint)}"`)}${item("tplFromMix", "mdi:playlist-plus", t.tplFromMix)}
       ${item("blAsk", "mdi:cancel", t.bl_never)}<button class="btn discard" data-a="discard" title="${esc(t.mxDiscardHint)}"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.mxDiscard)}</span></button>
       ${strict ? `<label class="muted" title="${esc(t.tkStrictHint)}"><input type="checkbox" id="tkstrict" ${s.strict ? "checked" : ""}> ${esc(t.tkStrict)}</label>` : ""}${this._aiMixBox()}</div>` : ""}`;
   }
@@ -400,7 +400,7 @@ export const MixerPart = (Base) => class extends Base {
         ${s.headsEdit ? this._headsEditor() : ""}</div>` : ""}
         ${this._ingRows()}
         ${done && this._mixCost(s.selected, s.grams || []) == null ? "" : this._costLine(s.selected, s.grams, bowlsOf(s.rounds))}
-        ${this._steps(s.selected, shelfCount)}${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._mixMenu(s.selected, this._curKey())}${this._discardAsk()}${this._takeNotes()}
+        ${this._steps(s.selected, shelfCount)}${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._mixMenu(s.selected, this._curKey())}${this._discardAsk()}${this._takeNotes()}${this._guNote()}
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
         ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._habitNotes()}${done ? "" : this._restNote()}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>

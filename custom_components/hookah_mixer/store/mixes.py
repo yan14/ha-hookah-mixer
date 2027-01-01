@@ -263,7 +263,7 @@ class MixStore:
             new = {**last, "booked": new["booked"]}  # noted first, by the timer for example: the same session
             diary = diary[:-1]
         elif not empty and last and self._entry_empty(last) and last["ts"] > yesterday:
-            new = {**new, "ts": last["ts"], **{k: last[k] for k in ("booked", "box", "later", "guests")}}
+            new = {**new, "ts": last["ts"], **{k: last[k] for k in ("booked", "box", "later", "guests", "guessed")}}
             diary = diary[:-1]
         elif new["booked"] or not self._just_booked(key, diary):
             self._smoked(entry)
@@ -303,7 +303,9 @@ class MixStore:
             return None
         moved = day is not None and day != dt_util.as_local(dt_util.parse_datetime(ts) or dt_util.utcnow()).date()
         raw = {"ts": ts, "setup": setup, "start": start, "smoke": smoke, "result": result}
-        raw |= {"stars": stars, "taste": taste} | {k: old[k] for k in ("booked", "box", "later", "fresh", "guests")}
+        raw |= {"stars": stars, "taste": taste} | {
+            k: old[k] for k in ("booked", "box", "later", "fresh", "guests", "guessed")
+        }
         raw["fresh"] = fresh or old["fresh"]
         new = self._clean_diary([raw])[0]
         if self._unwritten(new) and new["booked"] is None and not self._entry_empty(old):

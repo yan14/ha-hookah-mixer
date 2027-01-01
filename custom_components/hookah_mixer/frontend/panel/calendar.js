@@ -59,7 +59,7 @@ export const CalendarPart = (Base) => class extends Base {
   _calRow({ m, e }) {
     const s = this._s, t = this._t, k = `data-k="${esc(m.key)}"`, ts = `data-ts="${esc(e.ts)}"`, name = this._mixName(m), editing = s.dd[m.key]?.edit === e.ts;
     const known = m.ids.every((id) => this._by[id]);
-    const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts), this._gsText([e.guests])].filter(Boolean);
+    const lines = [...this._diaryLines(e), this._bookedText(e.booked), e.box ? t.bxFrom.replace("{b}", e.box) : "", this._suCost(m.key, e.ts), this._gsText([e.guests]), this._guText(e)].filter(Boolean);
     return `<div class="statrow"><span class="n">${known ? `<button class="calmix" data-a="openMix" ${k}>${esc(name)}<ha-icon icon="mdi:chevron-right"></ha-icon></button>` : `<b>${esc(name)}</b><br>`}<span class="muted">${(lines.length ? lines : [t.smBtn]).map(esc).join("<br>")}</span>${this._gsRow(m, e)}</span>
         <button class="btn sec" data-a="diaryEdit" ${k} ${ts} aria-label="${esc(`${t.dEdit}: ${name}`)}" title="${esc(t.dEdit)}"><ha-icon icon="mdi:pencil-outline"></ha-icon></button>
         <button class="btn sec" data-a="diaryDel" ${k} ${ts} aria-label="${esc(`${t.dDel}: ${name}`)}" title="${esc(t.dDel)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></div>

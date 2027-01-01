@@ -217,7 +217,7 @@ export const MixesPart = (Base) => class extends Base {
       ${m.note ? `<div class="why">${esc(m.note)}</div>` : ""}${this._subsHtml(m)}
       <div class="row">${this._stars(m.rating || 0, k)}<button class="heart ${m.favorite ? "on" : ""}" data-a="fav" ${k} title="${esc(t.mxFav)}" aria-label="${esc(t.mxFav)}" aria-pressed="${!!m.favorite}"><ha-icon icon="${m.favorite ? "mdi:heart" : "mdi:heart-outline"}"></ha-icon></button></div>
       <p class="muted">${[m.total_g ? `${esc(this._num(m.total_g))} ${esc(t.g)}` : "", this._usedText(m)].filter(Boolean).join(" · ")}</p>${this._bowlsHtml(m.ids, m.shares)}${this._mixRowCost(m)}
-      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._tipsHtml(m.ids, m.shares, m.key)}${this._diaryHtml(m)}${this._learnHtml({ key: m.key })}</div>`;
+      <div class="row mxacts">${act("shareMix", "mdi:share-variant-outline", t.shShare)}${act("varTry", "mdi:source-branch", t.varTry)}${act("guStart", "mdi:eye-off-outline", t.guBtn)}${this._group(this._root(m)).length > 1 ? `<button class="btn sec" data-a="cmp" data-k="${esc(this._root(m))}"><ha-icon icon="mdi:compare-horizontal"></ha-icon>${esc(t.varCmp)}</button>` : ""}${this._blockBtn(m)}${act("delMix", "mdi:delete-outline", t.mxDelete)}</div>${this._guNote()}${this._tipsHtml(m.ids, m.shares, m.key)}${this._diaryHtml(m)}${this._learnHtml({ key: m.key })}</div>`;
   }
 
   _renderMixes() {

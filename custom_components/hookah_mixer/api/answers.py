@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+import random
 from typing import Any
 
 import voluptuous as vol
@@ -11,8 +12,9 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from ..const import DOMAIN
+from ..engine.guess import tasting, unknown
 from ..engine.learn import SAID
-from .common import _store
+from .common import MAX_SELECTION, _pick, _store
 
 SESSION = {
     vol.Required("key"): vol.All(str, vol.Length(max=1000)),
@@ -65,3 +67,32 @@ def ws_guests_count(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     store.guests_count = msg["on"]
     store._save(notify=False, shelf=False)
     connection.send_result(msg["id"], {"guests_count": store.guests_count})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/guess_start",
+        vol.Required("ids"): vol.All([str], vol.Length(min=2, max=MAX_SELECTION), vol.Unique()),
+        vol.Required("shares"): vol.All([vol.All(vol.Coerce(float), vol.Range(min=0))], vol.Length(min=2)),
+    }
+)
+@websocket_api.require_admin
+@callback
+def ws_guess_start(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The flavours of a mix among others; which ones are unknown when that cannot be said."""
+    chosen = _pick(_store(hass), msg["ids"])
+    if chosen is None or len(chosen) != len(msg["shares"]):
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
+        return
+    found = tasting(chosen, msg["shares"], random.Random())  # noqa: S311 - a game, no secret
+    connection.send_result(msg["id"], found or {"unknown": unknown(chosen)})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/guess_keep", **SESSION, vol.Required("guessed"): vol.Any(None, dict)}
+)
+@websocket_api.require_admin
+@callback
+def ws_guess_keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Write the result of a blind tasting to the diary, or delete it there."""
+    _answer(connection, msg, lambda: _store(hass).keep_guessed(msg["key"], msg["ts"], msg["guessed"]))

@@ -108,6 +108,8 @@ def main(root: str, target: str) -> None:
         for stars, said in ((4, []), (5, ["sweet"]), (4, [])):
             store.guest_said(key, ts, stars, said)
         store.guests_count = True
+    if hasattr(store, "keep_guessed"):  # new in 1.38
+        store.keep_guessed(key, store.mixes[key]["diary"][0]["ts"], {"rounds": 4, "found": {"mint": 3}})
     if packs := do("save_own_pack", None, ids[1], 2, grams=150, size=200, price=19.9, place="Keller", tare=30):
         do("own_take", packs, 12, "Mix: Abend")
         do("move_own_pack", packs[1], "Tasche", 25)

@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..engine.learn import SAID, guests_say
+from ..engine.taxonomy import NOTES
 
 MAX_ANSWERS = 99  # per session
 
@@ -29,10 +30,31 @@ class AnswerStore:
         said = said if isinstance(said, dict) else {}
         return {"stars": [times(n) for n in stars], "said": {w: n for w in SAID if (n := times(said.get(w)))}}
 
+    @staticmethod
+    def _clean_guessed(raw: Any) -> dict[str, Any] | None:
+        """What guests tasted blind: how many guessed, and how often each flavour was found."""
+        raw = raw if isinstance(raw, dict) else {}
+        rounds, found = raw.get("rounds"), raw.get("found")
+        if type(rounds) is not int or not 0 < rounds <= MAX_ANSWERS:
+            return None
+        rows = found.items() if isinstance(found, dict) else ()
+        return {
+            "rounds": rounds,
+            "found": {n: c for n, c in rows if n in NOTES and type(c) is int and 0 < c <= rounds},
+        }
+
+    def keep_guessed(self, key: str, ts: str, guessed: Any) -> dict[str, Any] | None:
+        """Write the result of a blind tasting to its session, or delete it; what was there before."""
+        entry = self._session_of(key, ts)
+        before: dict[str, Any] | None = entry["guessed"]
+        entry["guessed"] = self._clean_guessed(guessed)
+        self._save(notify=False, shelf=False)
+        return before
+
     @classmethod
     def _unwritten(cls, entry: dict[str, Any]) -> bool:
         """Neither you nor a guest said anything about this session."""
-        return cls._entry_empty(entry) and not entry["guests"]  # type: ignore[attr-defined, no-any-return]
+        return cls._entry_empty(entry) and not entry["guests"] and not entry["guessed"]  # type: ignore[attr-defined, no-any-return]
 
     def _session_of(self, key: str, ts: str) -> dict[str, Any]:
         """The diary entry; ``LookupError`` when it is gone."""

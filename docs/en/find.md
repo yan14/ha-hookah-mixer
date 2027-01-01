@@ -24,6 +24,7 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | count coals, foil and mouthpieces | "More → Coals and accessories" |
 | be reminded to clean | "More → Cleaning" |
 | plan several bowls | "More → Plan an evening" |
+| let guests guess what is in a mix | "More for this mix" in the mixer, "My mixes" or "More → Menu for guests" |
 | ask guests how it was | "More → Menu for guests", at the bottom |
 | let friends choose from your mixes | "More → Menu for guests" |
 | label a container | "More → Containers", there "Print labels" |

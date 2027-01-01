@@ -438,6 +438,7 @@ class SavedData:
                     "stars": e["stars"] if type(e.get("stars")) is int and 1 <= e["stars"] <= 5 else 0,
                     "taste": cls._clean_taste(e.get("taste")),
                     "guests": cls._clean_answers(e.get("guests")),
+                    "guessed": cls._clean_guessed(e.get("guessed")),
                 }
             )
         return out[-MAX_DIARY:]

@@ -17,7 +17,7 @@ from ..engine import BASES, CLASSIC_NOTES, DIRECTIONS, FAMILIES, MOODS, NOTES, S
 from ..larder_source import async_refresh
 from ..mixer_data import usual_bowl
 from ..plain_words import ai_state
-from .answers import ws_guest_said, ws_guests_count, ws_guests_set
+from .answers import ws_guess_keep, ws_guess_start, ws_guest_said, ws_guests_count, ws_guests_set
 from .ask import ws_ask
 from .backups import ws_backup_export, ws_backup_preview, ws_backup_restore
 from .barcodes import (
@@ -221,6 +221,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_tips_save,
         ws_care_save,
         ws_guest_said,
+        ws_guess_keep,
+        ws_guess_start,
         ws_guests_count,
         ws_guests_set,
         ws_supply_buy,

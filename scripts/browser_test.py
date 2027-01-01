@@ -2057,6 +2057,7 @@ def how_was_it_for_everybody(d: Dashboard) -> None:
     text = d.el("#gscard").inner_text()
     assert "3,7" in text or "3.7" in text
     d.more("days")
+    d.ask(f"(e._s.calMonth = {ts[:7]!r}, e._render(), 1)")  # at the start of a month it is the last one
     d.click("gsDel")
     d.until(f"!{entry}.guests && e._s.gsGone")
     d.click("gsBack")
@@ -2065,6 +2066,55 @@ def how_was_it_for_everybody(d: Dashboard) -> None:
     d.until("e._s.stats && e.shadowRoot.querySelector('#gsstats .statrow')")
     d.el("#gscount").click()
     d.until("e._s.data.guests_count === true")
+
+
+def what_is_in_it(d: Dashboard) -> None:
+    """Guests guess after the question for the age; which ones were right only the host shows, by holding a button."""
+    d.more("menu")
+    button = d.el("#gscard [data-a=guStart]").first
+    key, ts = button.get_attribute("data-k"), button.get_attribute("data-ts")
+    mix = f"e._s.data.mixes.find((m) => m.key === {key!r})"
+    private = d.ask(f"[e._mixName({mix}), ...{mix}.ids.flatMap((id) => [e._by[id].name, e._by[id].brand])]")
+    button.click()
+    host = d.page.locator("body > div .all")
+    host.locator(".btn").first.wait_for()
+    assert host.locator(".word").count() == 0 and host.locator(".solve").count() == 0
+    right = d.ask("e._mnOf.right")
+    wrong = d.ask("e._mnOf.options.filter((x) => !e._mnOf.right.includes(x))")
+    for chosen in (right, [right[0], wrong[0]]):
+        host.locator(".btn").first.click()
+        assert host.locator(".word").count() == 12 and host.locator(".btn").first.is_disabled()
+        assert not [x for x in private if x and x in host.inner_text()]
+        for x in chosen:
+            host.locator(f".word[value={x}]").click()
+        if len(chosen) == len(right):
+            assert host.locator(".word:disabled").count() == 12 - len(right), "not more than there are"
+        host.locator(".btn").first.click()
+        title = host.locator("h1").inner_text()
+        assert title.startswith(f"{len([x for x in chosen if x in right])} ") and str(len(right)) in title
+        assert not [x for x in d.ask("e._mnOf.right.map((n) => e._noteName(n))") if x in host.inner_text()]
+        host.locator(".btn").first.click()
+    box = host.locator(".solve").bounding_box()
+    d.page.mouse.move(box["x"] + 20, box["y"] + 20)
+    d.page.mouse.down()
+    host.locator(".solution").wait_for()
+    d.page.mouse.up()
+    assert host.locator(".solution li").count() == len(right)
+    host.locator(".btn").first.click()
+    d.until("e._mnOf.kept")
+    host.locator("[role=status]").wait_for()
+    box = host.locator(".leave").bounding_box()
+    d.page.mouse.move(box["x"] + 20, box["y"] + 20)
+    d.page.mouse.down()
+    d.until("!e._mnBox")
+    d.page.mouse.up()
+    d.until(f"{mix}.diary.find((x) => x.ts === {ts!r}).guessed?.rounds === 2")
+    d.more("days")
+    d.ask(f"(e._s.calMonth = {ts[:7]!r}, e._render(), 1)")  # at the start of a month it is the last one
+    d.click("guDel")
+    d.until("e._s.guGone")
+    d.click("guBack")
+    d.until("!e._s.guGone")
 
 
 def coals_and_accessories(d: Dashboard) -> None:
@@ -2270,6 +2320,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     cleaning,
     coals_and_accessories,
     how_was_it_for_everybody,
+    what_is_in_it,
     tips_for_a_mix,
     into_a_tin,
     shelf_extras,

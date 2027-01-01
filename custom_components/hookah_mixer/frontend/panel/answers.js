@@ -22,12 +22,13 @@ export const AnswersPart = (Base) => class extends Base {
     const s = this._s, t = this._t, at = `data-k="${esc(m.key)}" data-ts="${esc(e.ts)}"`, gone = s.gsGone && s.gsGone.key === m.key && s.gsGone.ts === e.ts;
     const ask = Date.now() - Date.parse(e.ts) < ASK_DAYS * 864e5 ? `<button class="link" data-a="gsAsk" ${at}>${esc(t.gsAsk)}</button>` : "";
     const del = e.guests ? `<button class="link" data-a="gsDel" ${at}>${esc(t.gsDel)}</button>` : gone ? `<span role="status">${esc(t.gsGone)}</span> <button class="link" data-a="gsBack" ${at}>${esc(t.bl_undo)}</button>` : "";
-    return ask || del ? `<span class="gsrow">${ask}${del}</span>` : "";
+    const blind = ask ? `<button class="link" data-a="guStart" ${at}>${esc(t.guBtn)}</button>` : "", more = this._guRow(m, e);
+    return ask || del || more ? `<span class="gsrow">${ask}${blind}${del}${more}</span>` : "";
   }
   // on the page of the menu: the host chooses the session, nothing is guessed
   _gsCard() {
     const t = this._t, list = this._gsLately().slice(0, 5);
-    return `<div class="card" id="gscard"><h2>${esc(t.gsTitle)}</h2><p class="muted">${esc(list.length ? t.gsHint : t.gsNone)}</p>${list.map(({ m, e }) => `<div class="statrow wrapit"><span class="n"><b>${esc(this._mixName(m))}</b><br><span class="muted">${esc([this._date(e.ts), this._gsText([e.guests])].filter(Boolean).join(". "))}</span></span><button class="btn sec" data-a="gsAsk" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" aria-label="${esc(`${t.gsAsk}: ${this._mixName(m)}`)}"><ha-icon icon="mdi:tablet"></ha-icon>${esc(t.gsAsk)}</button></div>`).join("")}</div>`;
+    return `<div class="card" id="gscard"><h2>${esc(t.gsTitle)}</h2>${this._guNote()}<p class="muted">${esc(list.length ? t.gsHint : t.gsNone)}</p>${list.map(({ m, e }) => `<div class="statrow wrapit"><span class="n"><b>${esc(this._mixName(m))}</b><br><span class="muted">${esc([this._date(e.ts), this._gsText([e.guests])].filter(Boolean).join(". "))}</span></span><span class="row"><button class="btn sec" data-a="gsAsk" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" aria-label="${esc(`${t.gsAsk}: ${this._mixName(m)}`)}"><ha-icon icon="mdi:tablet"></ha-icon>${esc(t.gsAsk)}</button><button class="btn sec" data-a="guStart" data-k="${esc(m.key)}" data-ts="${esc(e.ts)}" aria-label="${esc(`${t.guBtn}: ${this._mixName(m)}`)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${esc(t.guBtn)}</button></span></div>`).join("")}<p class="muted">${esc(t.guHint)}</p></div>`;
   }
   // with the statistics
   _gsStats() {

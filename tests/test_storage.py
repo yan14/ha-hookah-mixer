@@ -90,6 +90,8 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
     asked = [e["guests"] for m in store.mixes.values() for e in m["diary"] if e["guests"]]
     assert asked == ([{"stars": [0, 0, 0, 2, 1], "said": {"sweet": 1}}] if version >= (1, 37) else [])
     assert store.guests_count is (version >= (1, 37))
+    blind = [e["guessed"] for m in store.mixes.values() for e in m["diary"] if e["guessed"]]
+    assert blind == ([{"rounds": 4, "found": {"mint": 3}}] if version >= (1, 38) else [])
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):
