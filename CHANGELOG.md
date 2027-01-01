@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.38.0 - 2027-01-01
+
+Block B52 "Taste blind" (#139).
+
+- **What is in it?** Your guests taste a mix and tap the flavours they find on this device, twelve to choose from. You start it for a mix in the mixer, in "My mixes", in the diary or on the page of the menu for guests. The question for the age comes first.
+- **No spoilers:** a guest learns how many flavours are right, not which. Only you show the solution, by holding a button: all flavours and how often they were found.
+- **Fair:** flavours too close to a right one, like lime next to lemon, are not among the wrong ones. If Mixmaker does not know the flavours of a tobacco, it says so.
+- **Without names, points or rankings.** Everything is forgotten after the round, unless you write the result to the diary. There you can delete it, with undo. It is in the backup, but never in shared mixes, QR codes, exported lists or sensors.
+
 ## 1.37.0 - 2026-12-31
 
 Block B51 "How was it for everybody?" (#138).

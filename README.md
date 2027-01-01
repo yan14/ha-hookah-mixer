@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.38:** **🙈 What is in it?** – Your guests taste blind and guess the flavours on your tablet. Only you show the solution.
+>
 > **1.37:** **⭐ How was it for everybody?** – After a session your guests give stars on your tablet, without names.
 >
 > **1.36:** **🔥 Enough coals?** – Mixmaker counts coals, foil and mouthpieces, asks after a session and tells you before the evening.
->
-> **1.35:** **🧽 Time to clean?** – Mixmaker counts your sessions and says when bowl, hose or base are due, as often as you want.
 
 All versions: [changelog](CHANGELOG.md).
 
