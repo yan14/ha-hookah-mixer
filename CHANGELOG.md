@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.39.0 - 2027-01-01
+
+Block B53 "Two mixes side by side" (#140).
+
+- **Compare any two mixes:** the one in the mixer, saved ones, the planned evening, or what is mixed and waits. Under "More → Compare two mixes", and with "Compare with …" in the mixer and in "My mixes".
+- **Easy to read:** what is the same is said once, what differs is next to each other, also on a phone without scrolling sideways. You see the match and what it is made of, strength, balance, leaf, flavours, shares and grams for one bowl, cost, stock, your stars, the stars of guests and how often you smoked it.
+- **Honest:** what Mixmaker does not know is called unknown, and it does not say which mix is better.
+
 ## 1.38.0 - 2027-01-01
 
 Block B52 "Taste blind" (#139).
