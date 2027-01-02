@@ -130,6 +130,7 @@ from .timer import (
 )
 from .tips import ws_tips_save
 from .tuning import ws_tuning, ws_tuning_back, ws_tuning_decide
+from .visit import ws_visit_add, ws_visit_end, ws_visit_list, ws_visit_read, ws_visit_remove, ws_visit_set
 from .words import ws_ai_mix, ws_say, ws_set_ai
 
 
@@ -231,6 +232,12 @@ def async_register(hass: HomeAssistant) -> None:
         ws_collection_save,
         ws_mix_collections,
         ws_limit_save,
+        ws_visit_add,
+        ws_visit_end,
+        ws_visit_list,
+        ws_visit_read,
+        ws_visit_remove,
+        ws_visit_set,
         ws_tuning,
         ws_tuning_back,
         ws_tuning_decide,
@@ -282,7 +289,10 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     known = store.tobaccos()
     tobaccos = [_tobacco_json(store, t) for t in known]
     infos, lasts = store.infos(), store.lasts(known, dt_util.utcnow())
+    brought = store.brought()
     for tobacco, data in zip(known, tobaccos, strict=True):
+        if tobacco.id in brought:
+            data.update(brought=True, stock_g=None)  # only the friend has it
         data["low"] = store.is_low(tobacco, infos.get(tobacco.id))
         data["lasts_days"] = lasts.get(tobacco.id)
     connection.send_result(
@@ -328,6 +338,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "guests_count": store.guests_count,
             "care": store.care_json(),
             "limit": store.limit_json(),
+            "visit": store.visit_json(),
             "tuning_open": store.tuning_open(),
             "collections": store.collections,
             "bin": store.bin_json(),

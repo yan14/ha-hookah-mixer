@@ -143,7 +143,7 @@ export const MixesPart = (Base) => class extends Base {
   // a line per missing tobacco of a saved mix, with stand-ins on request
   _subsHtml(m) {
     const s = this._s, t = this._t;
-    return m.ids.filter((id) => this._by[id] && !this._by[id].owned).map((id) => {
+    return m.ids.filter((id) => this._by[id] && !this._usable(this._by[id])).map((id) => {
       const k = `${m.key}:${id}`, r = s.subs[k];
       let body;
       if (r === "loading") body = `<span class="muted">…</span>`;
@@ -164,6 +164,7 @@ export const MixesPart = (Base) => class extends Base {
     let n = Infinity;
     for (let i = 0; i < ids.length; i++) {
       const x = this._by[ids[i]];
+      if (x?.brought) continue; // that is up to the friend
       if (!x || !x.owned || x.stock_g == null) return null;
       if (shares[i] > 0) n = Math.min(n, x.stock_g / ((g * shares[i]) / 100));
     }
@@ -197,7 +198,7 @@ export const MixesPart = (Base) => class extends Base {
 
   _mixRow(m) {
     const s = this._s, t = this._t, open = s.mixOpen === m.key, names = m.ids.map((id) => this._shortName(id)).join(" + ");
-    const gone = m.ids.filter((id) => !this._by[id].owned).length, k = `data-k="${esc(m.key)}"`;
+    const gone = m.ids.filter((id) => !this._usable(this._by[id])).length, k = `data-k="${esc(m.key)}"`;
     const marks = [m.rating ? `<span class="mxst" role="img" aria-label="${esc(t.mxStars.replace("{n}", m.rating))}">${"★".repeat(m.rating)}</span>` : "",
       m.favorite ? `<ha-icon class="mxheart" icon="mdi:heart" role="img" aria-label="${esc(t.mxIsFav)}"></ha-icon>` : "",
       gone ? `<span class="mxgone">${esc(gone === 1 ? t.mxGone1 : t.mxGoneN.replace("{n}", gone))}</span>` : ""].filter(Boolean).join("");

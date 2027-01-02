@@ -115,6 +115,12 @@ def main(root: str, target: str) -> None:
         store.save_mix(ids[2:4], rating=3)
         store.add_diary("|".join(sorted(ids[2:4])), result="deleted")
         store.delete_mix("|".join(sorted(ids[2:4])))
+    if hasattr(store, "bring"):  # new in 1.44
+        brought = {"brand": "Nebelkind", "name": "Plum Night", "notes": ["plum"], "base": "dark"}
+        store.bring([{"id": ids[3]}, brought], "Mia")
+        store.visit["until"] = "2099-01-02T05:00:00+00:00"
+        store.save_mix([ids[1], store.visit["ids"][1]], shares=[50, 50], rating=4)
+        store.add_diary("|".join(sorted([ids[1], store.visit["ids"][1]])), stars=4)
     if hasattr(store, "set_limit"):  # new in 1.43
         store.set_limit(3, date(2099, 1, 1))
     if hasattr(store, "set_batch"):  # new in 1.42

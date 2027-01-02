@@ -21,7 +21,7 @@ export const TidyPart = (Base) => class extends Base {
   _odKeep() { try { localStorage.setItem(KEEP, JSON.stringify({ ...this._od(), fav: !!this._s.onlyFav })); } catch { /* storage is optional */ } }
   _odClear() { const s = this._s; Object.assign(this._od(), { set: "", stock: false }); Object.assign(s, { onlyFav: false, mixTob: [], mixQ: "", mixMood: null }); }
 
-  _enough(m) { const n = this._bowls(m.ids, m.shares); return n == null ? m.ids.every((id) => this._by[id]?.owned) : n >= 1; }
+  _enough(m) { const n = this._bowls(m.ids, m.shares); return n == null ? m.ids.every((id) => this._usable(this._by[id])) : n >= 1; }
   _odFits(m) { const o = this._od(); return (!o.set || m.sets.includes(o.set)) && (!o.stock || this._enough(m)); }
   _odSorted(mixes) {
     const last = (m) => [m.mixed_ts || "", ...(m.diary || []).map((e) => e.ts)].reduce((a, b) => (a > b ? a : b));

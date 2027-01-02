@@ -183,8 +183,12 @@ async def _take_grams(hass: HomeAssistant, connection: websocket_api.ActiveConne
     results: list[dict[str, Any]] = []
     booked: list[dict[str, Any]] = []
     failed = False
+    brought = store.brought()
     for item in msg["items"]:
         tid, grams = item["tobacco_id"], round(item["grams"], 1)
+        if tid in brought:
+            results.append({"id": tid, "taken": 0, "short": 0, "brought": True})  # the friend gives it
+            continue
         line = store.larder_line(tid)
         if line is None and store.own_active() and by_stock[tid] is None:
             results.append({"id": tid, "taken": 0, "short": 0, "unknown": True})  # only ticked: nothing to deduct

@@ -191,6 +191,7 @@ class SavedData:
             "collections": cls._clean_collections(data["collections"]) if "collections" in data else None,
             "bin": cls._clean_bin(data["bin"]) if "bin" in data else None,  # both are new in 1.41
             "tuning": cls._clean_tuning(data["tuning"]) if "tuning" in data else None,  # nor before 1.40
+            "visit": cls._clean_visit(data.get("visit")),
             "limit": cls._clean_limit(data["limit"]) if "limit" in data else None,  # nor before 1.43
             "care": cls._clean_care(data["care"]) if "care" in data else None,  # nor before 1.35
             "supplies": cls._clean_supplies(data["supplies"]) if "supplies" in data else None,  # nor before 1.36
@@ -449,6 +450,8 @@ class SavedData:
                         for i, v in (e["shares"].items() if isinstance(e.get("shares"), dict) else ())
                         if _number(v) and 0 <= v <= 100
                     },
+                    # what a friend brought along for it; new in 1.44
+                    "brought": [str(i) for i in e["brought"]][:6] if isinstance(e.get("brought"), list) else [],
                 }
             )
         return out[-MAX_DIARY:]

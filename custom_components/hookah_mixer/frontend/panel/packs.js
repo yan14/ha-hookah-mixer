@@ -86,12 +86,15 @@ export const PacksPart = (Base) => class extends Base {
   _mixCost(ids, grams) {
     if (!grams || grams.length !== ids.length) return null;
     let sum = 0;
-    for (let i = 0; i < ids.length; i++) { const p = this._perGram(ids[i]); if (p == null) return null; sum += p * grams[i]; }
+    for (let i = 0; i < ids.length; i++) { if (this._by[ids[i]]?.brought) continue; const p = this._perGram(ids[i]); if (p == null) return null; sum += p * grams[i]; }
     return sum;
   }
   // ``bowls``: how many heads or pods the grams are for. Without a cost it says what is missing, a tap leads there.
   _costLine(ids, grams, bowls = 1) {
     if (!grams || grams.length !== ids.length || !this._usesPrices()) return "";
+    const mine = ids.map((id) => !this._by[id]?.brought), guest = mine.includes(false); // only the own part costs something
+    [ids, grams] = [ids, grams].map((list) => list.filter((_, i) => mine[i]));
+    if (!ids.length) return "";
     const t = this._t, c = this._mixCost(ids, grams);
     const fix = (list) => list.map((id) => `<button class="link" data-a="fixPack" data-id="${esc(id)}">${esc(this._label(id))}</button>`).join(", ");
     if (c == null) {
@@ -99,7 +102,7 @@ export const PacksPart = (Base) => class extends Base {
       return `<div class="cost">${known ? `<b>${esc(t.costAtLeast)} ${esc(this._money(known))}</b> · ${esc(t.costMissToo)}` : esc(t.costMissing)} ${fix(ids.filter((id) => this._perGram(id) == null))}</div>`;
     }
     const guess = ids.filter((id) => this._packSize(id).guess);
-    return `<div class="cost" title="${esc(t.costHint)}"><b>${esc(t.costLine)} ${esc(this._money(c))}</b>${bowls > 1 ? ` · ${esc(this._money(c / bowls))} ${esc(t.costBowl)}` : ""}
+    return `<div class="cost" title="${esc(t.costHint)}"><b>${esc(t.costLine)} ${esc(this._money(c))}</b>${bowls > 1 ? ` · ${esc(this._money(c / bowls))} ${esc(t.costBowl)}` : ""}${guest ? ` · ${esc(t.vtCost)}` : ""}
       ${guess.length ? `<div class="muted">${esc(t.costGuess.replace("{n}", this._num(this._s.data.larder.pack_g, 0)))} ${fix(guess)}</div>` : ""}</div>`;
   }
   _dryWarn(ids) {

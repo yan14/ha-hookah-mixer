@@ -28,10 +28,11 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
     """Tobaccos that are missing for good mixes, and those that would go best with the shelf."""
     store = _store(hass)
     await async_refresh(hass, store)
-    tobaccos = {t.id: t for t in store.tobaccos()}
+    tobaccos, brought = {t.id: t for t in store.tobaccos()}, store.brought()
+    theirs = brought | {i for m in store.history() for e in m.get("diary", []) for i in e["brought"]}
     shelf = [t for t in tobaccos.values() if t.available]
     disliked = {i for i, e in store.opinions.items() if never_drawn(e) or e.get("taste") == 1}
-    rest = [t for t in tobaccos.values() if not t.available and t.id not in disliked]
+    rest = [t for t in tobaccos.values() if not t.available and t.id not in disliked | brought]
     ratings = store.ratings()
     useful = await hass.async_add_executor_job(lambda: most_useful(shelf, rest, ratings=ratings))
     connection.send_result(
@@ -40,7 +41,7 @@ async def ws_shopping(hass: HomeAssistant, connection: websocket_api.ActiveConne
             "shelf": len(shelf),
             "missing": [
                 {"id": tid, "mixes": [{"key": entry_key(m), "ids": m["ids"], "name": m["name"]} for m in mixes]}
-                for tid, mixes in missing_in_mixes(store.history(), tobaccos)
+                for tid, mixes in missing_in_mixes(store.history(), tobaccos, never=theirs)
             ],
             "useful": [
                 {

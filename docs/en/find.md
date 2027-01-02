@@ -25,6 +25,8 @@ The magnifier at the top right is the quickest way. It is on every page and find
 | count coals, foil and mouthpieces | "More → Coals and accessories" |
 | see two mixes side by side | "More → Compare two mixes" |
 | be reminded to clean | "More → Cleaning" |
+| mix in the tobacco of a friend | "More → A friend brings tobacco" |
+| show a friend what I have with me | "More → A friend brings tobacco", at the bottom "Put a list together" |
 | smoke less or take a break | "More → Your own limit" |
 | plan several bowls | "More → Plan an evening" |
 | let guests guess what is in a mix | "More for this mix" in the mixer, "My mixes" or "More → Menu for guests" |

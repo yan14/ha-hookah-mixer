@@ -35,7 +35,7 @@ export const OutlookPart = (Base) => class extends Base {
     const back = `<button class="btn sec back" data-a="wiBack"><ha-icon icon="mdi:chevron-left"></ha-icon>${esc(s.wiFrom === "kinds" ? t.moreKinds : t.moreShopping)}</button>`;
     const head = `${back}<div class="ptitle"><h1>${esc(t.wiTitle)}</h1><p class="sub">${esc(t.wiIntro)}</p></div>`;
     if (!x) {
-      const rest = s.data.tobaccos.filter((y) => !y.owned);
+      const rest = s.data.tobaccos.filter((y) => !this._usable(y));
       if (!rest.length) return `${head}<div class="card"><p>${esc(t.wiAll)}</p><button class="btn sec" data-a="moreItem" data-v="kinds"><ha-icon icon="mdi:leaf"></ha-icon>${esc(t.moreKinds)}</button></div>`;
       const pk = this._picker("whatif", rest);
       return `${head}<div class="card"><h2>${esc(t.wiChoose)}</h2>${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((y) => this._tobaccoRow(y, this._wiButton(y.id))).join("")}${pk.more}</div>`;

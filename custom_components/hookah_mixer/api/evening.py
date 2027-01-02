@@ -59,7 +59,7 @@ async def ws_evening(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         keep = [[(b["ids"], b["shares"]) for b in others if b["deducted"] is gone] for gone in (False, True)]
         more = {"at": at, "keep": keep, "old": plan[at]["ids"]}
     # thousands of combinations are scored: in the executor, with a copy of the shelf
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     search = partial(
         plan_evening,
         data,

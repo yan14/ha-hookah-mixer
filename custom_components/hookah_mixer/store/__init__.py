@@ -32,6 +32,7 @@ from .supplies import SupplyStore
 from .tidy import TidyStore
 from .timer import TimerStore
 from .tuning import TuningStore
+from .visit import VisitStore
 
 if TYPE_CHECKING:
     from ..session_timer import SessionTimer
@@ -46,6 +47,7 @@ class HookahStore(
     TuningStore,
     TidyStore,
     LimitStore,
+    VisitStore,
     BarcodeStore,
     MenuStore,
     OwnPackStore,
@@ -97,6 +99,7 @@ class HookahStore(
         self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
         self.tuning: dict[str, dict[str, Any]] = {}  # confirmed corrections per flavour, see ``tuning``
         self.limit: dict[str, Any] = self._clean_limit(None)  # sessions per week, a break; see ``limit``
+        self.visit: dict[str, Any] = self._clean_visit(None)  # the tobacco of a friend, see ``visit``
         self.collections: list[dict[str, str]] = []  # of saved mixes: id, name; see ``tidy``
         self.bin: dict[str, dict[str, Any]] = {}  # deleted mixes, the oldest first
         self.supplies: dict[str, Any] = self._clean_supplies(None)  # coals, foil, mouthpieces, see ``supplies``
@@ -211,6 +214,8 @@ class HookahStore(
         self._only_known_sets()
         if data["tuning"] is not None:  # new in 1.40
             self.tuning = data["tuning"]
+        # new in 1.44; without it nobody is here, as the kinds that came along are in the same data
+        self.visit = data["visit"]
         if data["limit"] is not None:  # new in 1.43
             self.limit = data["limit"]
         if data["care"] is not None:  # new in 1.35
@@ -257,6 +262,7 @@ class HookahStore(
             "menu": self.menu,
             "care": self.care,
             "limit": self.limit,
+            "visit": self.visit,
             "tuning": self.tuning,
             "collections": self.collections,
             "bin": self.bin,

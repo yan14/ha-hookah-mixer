@@ -54,9 +54,10 @@ import { TidyPart } from "./panel/tidy.js";
 import { TimerPart } from "./panel/timer.js";
 import { TuningPart } from "./panel/tuning.js";
 import { WaysPart } from "./panel/ways.js";
+import { VisitPart } from "./panel/visit.js";
 import { FRUIT, WishesPart } from "./panel/wishes.js";
 
-const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, TidyPart, LimitPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, BatchPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
+const PARTS = [MixerPart, AnswersPart, GuessPart, ComparePart, TuningPart, TidyPart, VisitPart, LimitPart, CarePart, SuppliesPart, TipsPart, PrintPart, LabelsPart, MenuPart, ReadyPart, BatchPart, LearnPart, HeadsPart, WishesPart, MoodPart, WaysPart, AskPart, SwipePart, WordsPart, MixesPart, DiaryPart, ShelfPart, EditorPart, OpinionsPart, PacksPart, OwnPacksPart, PickerPart, ImportPagePart, BarcodesPart, ScannerPart, SharePart, StockPart, StatisticsPart, ShoppingPart, TemplatesPart, TimerPart, EveningPart, OutlookPart, HomePart, BoxesPart, TinsPart, CalendarPart, FindPart, MorePart];
 const Parts = PARTS.reduce((base, part) => part(base), HTMLElement);
 
 class HookahMixerPanel extends Parts {
@@ -245,6 +246,7 @@ class HookahMixerPanel extends Parts {
       this._note = Object.fromEntries(d.notes.map((n) => [n.key, n]));
       this._fromLink();
       this._s.selected = this._s.selected.filter((id) => this._by[id]);
+      if (this._s.ev) this._s.ev.bowls = this._s.ev.bowls.filter((b) => b.ids.every((id) => this._by[id]));
       this._initHeads();
       this._restoreCurrent();
       this._fixRounds();
@@ -338,7 +340,7 @@ class HookahMixerPanel extends Parts {
       if (s.tab === "mixes") this._reloadMixes().then(() => { if (s.tab === "mixes") { s.mixOrder = null; this._render(); } }); // the list may have changed since the page was loaded
     }
     else if (a === "more") { s.tab = "more"; s.editing = null; s.headDraft = null; this._render(); window.scrollTo(0, 0); }
-    else if (a === "moreItem") { s.tab = el.dataset.v; s.gsGone = null; s.tuBefore = null; s.tuMsg = ""; s.guGone = null; s.guMsg = ""; s.crUndo = null; s.crEdit = ""; s.suEdit = ""; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") { this._loadStats(); this._tuLoad(); } if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMix = this._tmRef(el.dataset.for || ""); s.tmAgain = null; s.tmTip = false; s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
+    else if (a === "moreItem") { s.tab = el.dataset.v; if (s.vt) { s.vt.gone = null; s.vt.msg = ""; s.vt.list = null; } s.gsGone = null; s.tuBefore = null; s.tuMsg = ""; s.guGone = null; s.guMsg = ""; s.crUndo = null; s.crEdit = ""; s.suEdit = ""; s.editing = null; s.imp = null; s.gd = null; s.impMsg = ""; s.shMsg = ""; s.headDraft = null; this._render(); window.scrollTo(0, 0); if (s.tab === "stats") { this._loadStats(); this._tuLoad(); } if (s.tab === "shopping") this._loadShopping(); if (s.tab === "bag") this._loadBag(); if (s.tab === "year") this._yearLoad(); if (s.tab === "days") this._reloadMixes(); if (s.tab === "timer") { s.tmMix = this._tmRef(el.dataset.for || ""); s.tmAgain = null; s.tmTip = false; s.tmMsg = ""; s.tmNoted = ""; s.tmEnd = false; this._timerLoad(); this._timerChoices(); } s.slMsg = ""; s.td = null; s.tplMsg = ""; s.bk = null; }
     else if (/^(mood|classic)[A-Z]/.test(a)) this._moodAction(a, el);
     else if (/^ask[A-Z]/.test(a)) this._askAction(a, el);
     else if (/^ai[A-Z]/.test(a)) this._aiAction(a, el);
@@ -362,6 +364,7 @@ class HookahMixerPanel extends Parts {
     else if (/^gu[A-Z]/.test(a)) this._guessAction(a, el);
     else if (/^gs[A-Z]/.test(a)) this._answersAction(a, el);
     else if (a === "gzStop") this._gzSave({ sessions: null, until: null });
+    else if (/^vt[A-Z]/.test(a)) this._visitAction(a, el);
     else if (/^cr[A-Z]/.test(a)) this._careAction(a, el);
     else if (/^ti[A-Z]/.test(a)) this._tipsAction(a, el);
     else if (/^lb[A-Z]/.test(a)) this._labelsAction(a, el);
@@ -533,6 +536,7 @@ class HookahMixerPanel extends Parts {
     const id = e.target.id, s = this._s;
     if (id === "bxname" || id === "bxplace") { if (s.bxEdit) s.bxEdit[id.slice(2)] = e.target.value; }
     else if (id === "gname") { if (s.gd) s.gd.name = e.target.value; }
+    else if (/^vt(q$|text|whoin|a-)/.test(id)) this._visitInput(e.target);
     else if (id.startsWith("pq-")) {
       const f = s.f[id.slice(3)]; f.q = e.target.value; f.limit = 60; this._render(id);
     }
@@ -565,6 +569,7 @@ class HookahMixerPanel extends Parts {
     else if (t.dataset.a === "suField") this._suppliesChange(t);
     else if (t.id === "cpa" || t.id === "cpb") this._compareChange(t);
     else if (t.id === "gscount") this._answersChange(t);
+    else if (/^vt(both|file|who2|until)$/.test(t.id) || (t.dataset.a === "vtField" && t.dataset.f !== "aromas")) this._visitChange(t);
     else if (t.dataset.a === "gzField") this._limitChange(t);
     else if (t.dataset.a === "crField") this._careChange(t);
     else if (/^ti(device|offset)/.test(t.id)) this._tipsChange(t);
@@ -745,7 +750,7 @@ class HookahMixerPanel extends Parts {
     let body;
     if (s.error && !s.data) body = `<div class="card err">${esc(t.errorLoad)}</div>`;
     else if (!s.data) body = "";
-    else body = s.tab === "compare" ? this._renderCompare2() : s.tab === "supplies" ? this._renderSupplies() : s.tab === "limit" ? this._renderLimit() : s.tab === "care" ? this._renderCare() : s.tab === "menu" ? this._renderMenu() : s.tab === "labels" ? this._renderLabels() : s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "find" ? this._renderFind() : s.tab === "gaps" ? this._renderGaps() : s.tab === "days" ? this._renderCalendar() : s.tab === "count" ? this._renderCount() : s.tab === "view" || s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
+    else body = s.tab === "compare" ? this._renderCompare2() : s.tab === "supplies" ? this._renderSupplies() : s.tab === "visit" ? this._renderVisit() : s.tab === "limit" ? this._renderLimit() : s.tab === "care" ? this._renderCare() : s.tab === "menu" ? this._renderMenu() : s.tab === "labels" ? this._renderLabels() : s.tab === "mix" ? this._renderMix() : s.tab === "mixes" ? this._renderMixes() : s.tab === "profiles" ? this._renderProfiles() : s.tab === "stats" ? this._renderStats() : s.tab === "more" ? this._renderMore() : s.tab === "shopping" ? this._renderShopping() : s.tab === "bag" ? this._renderBag() : s.tab === "find" ? this._renderFind() : s.tab === "gaps" ? this._renderGaps() : s.tab === "days" ? this._renderCalendar() : s.tab === "count" ? this._renderCount() : s.tab === "view" || s.tab === "settings" ? this._renderSettings() : s.tab === "kinds" ? this._renderKinds() : s.tab === "guests" ? this._renderGuests() : s.tab === "blocked" ? this._renderBlocked() : s.tab === "home" ? this._renderHome() : s.tab === "boxes" ? this._renderBoxes() : s.tab === "timer" ? this._renderTimer() : s.tab === "ask" ? this._renderAsk() : s.tab === "swipe" ? this._renderSwipe() : s.tab === "evening" ? this._renderEvening() : s.tab === "year" ? this._renderYear() : s.tab === "whatif" ? (s.editing ? this._renderEditor() : this._renderWhatIf()) : s.tab === "templates" ? this._renderTemplates() : s.tab === "backup" ? this._renderBackup() : this._renderShelf();
     const tab = (id, label) => `<button class="tab ${s.tab === id || (id === "mix" && (s.tab === "ask" || s.tab === "swipe")) ? "on" : ""}" data-a="tab" data-v="${id}"><ha-icon icon="${ICON[id]}"></ha-icon>${esc(label)}</button>`;
     const moreTab = `<button class="tab ${this._moreOn() ? "on" : ""}" data-a="more"><ha-icon icon="${ICON.more}"></ha-icon>${esc(t.tabMore)}</button>`;
     const menu = this._narrow

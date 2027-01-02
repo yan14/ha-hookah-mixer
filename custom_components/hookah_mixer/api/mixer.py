@@ -29,7 +29,7 @@ from ..engine.compare import describe
 from ..engine.tuning import loudness
 from ..larder_source import async_refresh
 from ..mixer_data import mixer_data, rests_of
-from ..mixing import WEAK_SCORE, make_mix, start_shares, use_up_reasons, wishes_for
+from ..mixing import WEAK_SCORE, make_mix, mix_of_both, start_shares, use_up_reasons, wishes_for
 from ..store.common import MIXER_VIEWS
 from .common import (
     _WISH_LIST,
@@ -63,7 +63,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     if chosen is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
 
     def search() -> list[Suggestion]:
@@ -107,6 +107,7 @@ async def ws_suggest(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         vol.Optional("template"): vol.All(str, vol.Length(max=40)),
         vol.Optional("use_up", default=False): bool,
         vol.Optional("use_rest", default=False): bool,
+        vol.Optional("both", default=False): bool,
         **_WISHES,
     }
 )
@@ -121,10 +122,13 @@ async def ws_mix_and_match(
 
     With ``template`` (a template id, or ``auto`` to let the mixer choose) the mix follows that recipe
     template and ``size`` is ignored; the answer then also names the template that was used.
+
+    ``both``: at least one tobacco from the own shelf and one the friend brought along; ``both`` in the answer says
+    whether that worked.
     """
     store = _store(hass)
     await async_refresh(hass, store)
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     draw = partial(
         make_mix,
@@ -140,7 +144,14 @@ async def ws_mix_and_match(
         held=msg["held"],
     )
 
+    brought = store.brought() if msg["both"] else set()
+    together = partial(
+        mix_of_both, draw, wishes.drawable(list(data.tobaccos)), brought, msg.get("start"), msg["keep"], data.blocked
+    )
+
     def search() -> tuple[Mix | None, str | None, bool]:
+        if brought and (found := together())[0] is not None:
+            return *found, False
         mix, used = draw()
         if mix is not None:
             return mix, used, False
@@ -154,6 +165,9 @@ async def ws_mix_and_match(
     if mix is not None:
         store.add_recent([t.id for t in mix.tobaccos])
     result: dict[str, Any] = {"mix": _mix_result(mix) if mix is not None else None}
+    if brought:
+        ids = {t.id for t in mix.tobaccos} if mix is not None else set()
+        result["both"] = bool(ids & brought) and bool(ids - brought)
     if weak:
         result["weak"] = mix is not None
         result["left"] = sum(1 for t in wishes.drawable(list(data.tobaccos)) if t.notes)
@@ -323,7 +337,7 @@ async def ws_substitutes(hass: HomeAssistant, connection: websocket_api.ActiveCo
         return
     missing = next(t for t in chosen if t.id == msg["missing"])
     others = [t for t in chosen if t.id != missing.id]
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
 
     def search() -> tuple[list[Substitute], list[Suggestion]]:

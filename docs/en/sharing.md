@@ -3,6 +3,13 @@
 [← Back to the README](../../README.md) · 🇬🇧 English · [🇩🇪 Deutsch](../de/sharing.md)
 
 - **Guests:** Add them right in the mixer with "Add a guest" or under "More → Guests and dislikes". Note what they like and dislike, then tap who is there. Disliked flavours are left out, and everybody finds something they like in the mix if that is possible; if not, Mixmaker says why. The names stay in Home Assistant: they are in the backup, but never in shared mixes, QR codes or exported lists.
+- **Two shelves, one mix:** does a friend have tobacco along? Under "More → A friend brings tobacco" it gets into the mixer for this evening.
+  - *Their list:* by QR code, file or text, else by hand. Without Mixmaker one tobacco per line is enough, with the flavours in brackets behind it. You see a preview first and add the flavours of unknown tobaccos.
+  - *Mixing:* "Mix from both shelves" takes at least one tobacco from each. The tick "At least one from each shelf" is among the wishes and counts for Mix and match. Suggestions, the other ways to a mix and the planned evening know the tobaccos too. Below every mix you see who puts in what and how many grams.
+  - *Deducting:* after the usual question and only your part. What you both have counts as yours. The diary says what was brought along.
+  - *Only for today:* it ends at 6 in the morning or whenever you like, after three days at most. "End the visit" works at any time and can be taken back right after. Saved mixes keep their tobaccos, but those are not on your shelf.
+  - *What stays apart:* the tobaccos do not get onto your shelf, into Larder, onto the shopping list or into the mix of the day. The name of your friend stays in Home Assistant, it is only in the backup.
+  - *Your list:* if you are the visitor, tap "Put a list together", choose the tobaccos and show the QR code, or pass the text on yourself. It holds brand, name, flavours and leaf, nothing else. A long list becomes several codes. Mixmaker sends nothing.
 - **Menu for guests:** under "More → Menu for guests" you choose up to twelve mixes: saved ones, the planned evening or new suggestions. Your guests only see name, flavours and strength, never tobaccos, prices, stock, notes, the diary, other guests or blocked mixes.
   - "Show on this device" fills the screen, on a tablet for example. The question for the age comes first, then the guest taps a wish, and it shows up in your mixer. Who it was is not saved. To leave, hold the button at the bottom. This is not a lock: if nobody should get at the rest of the tablet, also use its guided access or kiosk mode.
   - "QR code for phones" puts the whole menu into the code. Your guest needs no account, and nothing goes to a server. The guest shows or tells you the wish.

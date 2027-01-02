@@ -39,11 +39,15 @@ class MixerData:
     rests: Mapping[str, float]  # grams of what is nearly empty
 
 
-def mixer_data(source: HookahStore | MixerData) -> MixerData:
-    """The copy; call it on the event loop and hand it to the executor job."""
+def mixer_data(source: HookahStore | MixerData, visit: bool = False) -> MixerData:
+    """The copy; call it on the event loop and hand it to the executor job.
+
+    ``visit``: with the tobacco a friend brought along. Only for what the user makes right now in the dashboard, not for
+    the sensors, the actions or the mix of the day.
+    """
     if isinstance(source, MixerData):
         return source
-    tobaccos = tuple(source.tobaccos())
+    tobaccos = tuple(source.here() if visit else source.tobaccos())
     return MixerData(
         tobaccos=tobaccos,
         templates=tuple(source.own_templates()),

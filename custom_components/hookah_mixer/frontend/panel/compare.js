@@ -63,7 +63,7 @@ export const ComparePart = (Base) => class extends Base {
     const share = (x, r, id) => { const i = x.ids.indexOf(id); return i < 0 ? t.cpNotIn : `${num(Math.round(r.shares[i] * 10) / 10)} %, ${num(Math.round(grams(r)[i] * 10) / 10)} ${t.g}`; };
     const tobaccos = [...new Set(pair.flatMap((x) => x.ids))].map((id) => row(this._label(id), (x, r) => share(x, r, id))).join("");
     const leaf = (r) => { const list = Object.entries(r.leaf).sort((a, b) => b[1] - a[1]); return list.length ? part(list.map(([k, v]) => `${list.length > 1 ? `${v} % ` : ""}${t[`base_${k}`] || k}`).join(", "), r.leaf_part) : t.cpUnknown; };
-    const stock = (x, r) => { const gone = x.ids.filter((id) => !this._by[id].owned).length; return gone ? (gone === 1 ? t.mxGone1 : t.mxGoneN.replace("{n}", gone)) : this._bowlsText(this._bowls(x.ids, r.shares)) || t.cpUnknown; };
+    const stock = (x, r) => { const gone = x.ids.filter((id) => !this._usable(this._by[id])).length; return gone ? (gone === 1 ? t.mxGone1 : t.mxGoneN.replace("{n}", gone)) : this._bowlsText(this._bowls(x.ids, r.shares)) || t.cpUnknown; };
     const answers = pair.map((x) => (x.m?.diary || []).map((e) => e.guests).filter(Boolean)), guests = answers.map((l) => (this._gsMean(l) ? this._gsText(l).replace(/^[^:]*: /, "") : l.length ? t.cpFew : t.cpNone));
     const section = (title, rows) => `<tr class="cpsec"><th colspan="2" scope="rowgroup">${esc(title)}</th></tr>${rows}`;
     return `<table class="cptable"><caption class="sr">${esc(t.moreCompare)}</caption><thead><tr>${head}</tr></thead><tbody>

@@ -9,7 +9,7 @@ Pure Python. Two answers:
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -40,9 +40,16 @@ class Useful:
 
 
 def missing_in_mixes(
-    mixes: Iterable[Mapping[str, Any]], tobaccos: Mapping[str, Tobacco], *, limit: int = 5
+    mixes: Iterable[Mapping[str, Any]],
+    tobaccos: Mapping[str, Tobacco],
+    *,
+    limit: int = 5,
+    never: Collection[str] = (),
 ) -> list[tuple[str, list[Mapping[str, Any]]]]:
-    """Tobaccos that are the only missing part of well rated or favourite mixes, the most useful first."""
+    """Tobaccos that are the only missing part of well rated or favourite mixes, the most useful first.
+
+    ``never``: what somebody else brought for a mix is not to be bought.
+    """
     found: dict[str, list[Mapping[str, Any]]] = {}
     for mix in mixes:
         if not (mix.get("favorite") or int(mix.get("rating") or 0) >= GOOD_RATING):
@@ -50,7 +57,7 @@ def missing_in_mixes(
         if any(i not in tobaccos for i in mix["ids"]):
             continue
         missing = [i for i in mix["ids"] if not tobaccos[i].available]
-        if len(missing) == 1:
+        if len(missing) == 1 and missing[0] not in never:
             found.setdefault(missing[0], []).append(mix)
 
     def worth(item: tuple[str, list[Mapping[str, Any]]]) -> tuple[int, int]:

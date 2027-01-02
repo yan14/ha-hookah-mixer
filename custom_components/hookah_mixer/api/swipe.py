@@ -42,7 +42,7 @@ async def ws_swipe(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     if hits is None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "Unknown tobacco")
         return
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     wishes = wishes_for(data, msg["without"], msg["guests"], msg["wanted"], msg["mood"])
     pool = [t for t in wishes.drawable(list(data.tobaccos)) if t.notes]
     bonus = wishes.bonus(pool)

@@ -40,7 +40,7 @@ def _store(hass: HomeAssistant) -> HookahStore:
 
 def _pick(store: HookahStore, ids: list[str]) -> list[Tobacco] | None:
     """The tobaccos for ``ids`` in that order; ``None`` if one is unknown."""
-    by_id = {t.id: t for t in store.tobaccos()}
+    by_id = {t.id: t for t in store.here()}
     if any(i not in by_id for i in ids):
         return None
     return [by_id[i] for i in ids]

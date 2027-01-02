@@ -1,0 +1,1011 @@
+{
+ "bag": {
+  "bowl_g": 15.0,
+  "bowls": {
+   "nordlicht-sorte-0|nordlicht-sorte-1": 2
+  }
+ },
+ "bin": {
+  "nordlicht-sorte-2|nordlicht-sorte-3": {
+   "at": 3,
+   "gone": "2027-01-02T09:08:48.255862+00:00",
+   "heirs": [],
+   "mix": {
+    "count": 1,
+    "diary": [
+     {
+      "booked": null,
+      "box": "",
+      "brought": [],
+      "fresh": 0,
+      "guessed": null,
+      "guests": null,
+      "later": false,
+      "result": "deleted",
+      "setup": {
+       "device": "",
+       "head": "",
+       "head_desc": ""
+      },
+      "shares": {
+       "nordlicht-sorte-2": 90.0,
+       "nordlicht-sorte-3": 10.0
+      },
+      "smoke": {
+       "coals": "",
+       "layout": "",
+       "minutes": null,
+       "steps": []
+      },
+      "stars": 0,
+      "start": {
+       "coals": "",
+       "layout": "",
+       "minutes": null,
+       "steps": []
+      },
+      "taste": {},
+      "ts": "2027-01-02T09:08:48.255768+00:00"
+     }
+    ],
+    "favorite": false,
+    "ids": [
+     "nordlicht-sorte-2",
+     "nordlicht-sorte-3"
+    ],
+    "mixed_ts": "2027-01-02T09:08:48.255841+00:00",
+    "name": "",
+    "note": "",
+    "of": "",
+    "rating": 3,
+    "saved": true,
+    "sets": [],
+    "shares": null,
+    "suggested": false,
+    "total_g": null,
+    "ts": "2027-01-02T09:08:48.255768+00:00",
+    "variant": 0
+   }
+  }
+ },
+ "blocked": [
+  {
+   "id": "mix:nordlicht-sorte-0|nordlicht-sorte-1|nordlicht-sorte-2",
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1",
+    "nordlicht-sorte-2"
+   ],
+   "pair": false,
+   "ts": "2027-01-02T09:08:48.254827+00:00"
+  },
+  {
+   "id": "pair:nordlicht-sorte-0|nordlicht-sorte-2",
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-2"
+   ],
+   "pair": true,
+   "ts": "2027-01-02T09:08:48.254865+00:00"
+  }
+ ],
+ "bookings": [],
+ "boxes": [
+  {
+   "content": {
+    "booked": null,
+    "bowl": null,
+    "brought": [],
+    "grams": 20.0,
+    "ids": [
+     "nordlicht-sorte-0",
+     "nordlicht-sorte-1"
+    ],
+    "key": "nordlicht-sorte-0|nordlicht-sorte-1",
+    "name": "Abend",
+    "rest": "",
+    "rested": false,
+    "shares": [
+     60.0,
+     40.0
+    ],
+    "tell": false,
+    "ts": "2027-01-02T09:08:48.255077+00:00"
+   },
+   "id": "907a70c3",
+   "last": null,
+   "name": "Pod 1",
+   "place": "Schublade",
+   "tag": "tag-1"
+  },
+  {
+   "content": null,
+   "id": "7f150524",
+   "last": null,
+   "name": "Pod 2",
+   "place": "",
+   "tag": ""
+  }
+ ],
+ "care": [
+  {
+   "counts": "head:vortex",
+   "days": null,
+   "id": "bowl",
+   "log": [
+    "2027-01-02T09:08:48.255556+00:00"
+   ],
+   "name": "",
+   "on": true,
+   "sessions": 3,
+   "since": "2027-01-02T09:08:48.255465+00:00"
+  },
+  {
+   "counts": "",
+   "days": null,
+   "id": "hose",
+   "log": [],
+   "name": "",
+   "on": false,
+   "sessions": null,
+   "since": ""
+  },
+  {
+   "counts": "",
+   "days": null,
+   "id": "base",
+   "log": [],
+   "name": "",
+   "on": false,
+   "sessions": null,
+   "since": ""
+  },
+  {
+   "counts": "device:hmd",
+   "days": null,
+   "id": "hmd",
+   "log": [],
+   "name": "",
+   "on": false,
+   "sessions": null,
+   "since": ""
+  },
+  {
+   "counts": "device:ehmd",
+   "days": null,
+   "id": "ehmd",
+   "log": [],
+   "name": "",
+   "on": false,
+   "sessions": null,
+   "since": ""
+  },
+  {
+   "counts": "",
+   "days": 14,
+   "id": "c7a2ea20",
+   "log": [],
+   "name": "Mouthpiece",
+   "on": true,
+   "sessions": null,
+   "since": "2027-01-02T09:08:48.255518+00:00"
+  }
+ ],
+ "codes": {
+  "2000000000022": {
+   "brand": "Nordlicht",
+   "name": "Neu",
+   "notes": [
+    "mint"
+   ],
+   "pack_g": 25.0
+  }
+ },
+ "collections": [
+  {
+   "id": "830e07bc",
+   "name": "Summer"
+  }
+ ],
+ "custom": {
+  "nebelkind-plum-night": {
+   "base": "dark",
+   "brand": "Nebelkind",
+   "name": "Plum Night",
+   "notes": [
+    "plum"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-0": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 0",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-1": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 1",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-2": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 2",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  },
+  "nordlicht-sorte-3": {
+   "base": "dark",
+   "brand": "Nordlicht",
+   "name": "Sorte 3",
+   "notes": [
+    "mint"
+   ],
+   "origin": "",
+   "strength": ""
+  }
+ },
+ "daily": {},
+ "eans": {
+  "2000000000015": "nordlicht-sorte-0"
+ },
+ "events": [
+  {
+   "id": "nordlicht-sorte-0",
+   "kind": "added",
+   "label": "Nordlicht Sorte 0",
+   "ts": "2027-01-02T09:08:48+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-1",
+   "kind": "added",
+   "label": "Nordlicht Sorte 1",
+   "ts": "2027-01-02T09:08:48+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-2",
+   "kind": "added",
+   "label": "Nordlicht Sorte 2",
+   "ts": "2027-01-02T09:08:48+00:00"
+  },
+  {
+   "id": "nordlicht-sorte-3",
+   "kind": "added",
+   "label": "Nordlicht Sorte 3",
+   "ts": "2027-01-02T09:08:48+00:00"
+  }
+ ],
+ "extras": {
+  "nordlicht-sorte-0": {
+   "opened": "2026-11-01",
+   "pack_g": 200.0,
+   "price": 20.0
+  }
+ },
+ "guests": [
+  {
+   "dislikes": [
+    "peach"
+   ],
+   "id": "ae97ba94",
+   "likes": [
+    "mint"
+   ],
+   "name": "Gast"
+  }
+ ],
+ "habits": {
+  "forgotten": {
+   "nordlicht-sorte-0|nordlicht-sorte-1": [
+    60.0,
+    40.0
+   ],
+   "nordlicht-sorte-0|nordlicht-sorte-1#1": [
+    50.0,
+    50.0
+   ],
+   "nordlicht-sorte-1|nordlicht-sorte-2": [
+    50.0,
+    50.0
+   ]
+  },
+  "on": false
+ },
+ "heads": [
+  {
+   "count": 2,
+   "default": true,
+   "grams": 15.0,
+   "id": "92276658",
+   "name": "Kopf"
+  }
+ ],
+ "larder_names": {
+  "nordlicht|srtnll": "nordlicht-sorte-0"
+ },
+ "last_session": null,
+ "limit": {
+  "sessions": 3,
+  "until": "2099-01-01"
+ },
+ "menu": {
+  "card": true,
+  "items": [
+   {
+    "id": "3f98e277",
+    "ids": [
+     "nordlicht-sorte-0",
+     "nordlicht-sorte-1"
+    ],
+    "name": "Fresh one",
+    "shares": [
+     60.0,
+     40.0
+    ]
+   }
+  ],
+  "title": "Tonight"
+ },
+ "mixes": [
+  {
+   "count": 2,
+   "diary": [
+    {
+     "booked": null,
+     "box": "",
+     "brought": [],
+     "fresh": 0,
+     "guessed": {
+      "found": {
+       "mint": 3
+      },
+      "rounds": 4
+     },
+     "guests": {
+      "said": {
+       "sweet": 1
+      },
+      "stars": [
+       0,
+       0,
+       0,
+       2,
+       1
+      ]
+     },
+     "later": false,
+     "result": "fein",
+     "setup": {
+      "device": "ehmd",
+      "head": "phunnel",
+      "head_desc": "Ton"
+     },
+     "shares": {
+      "nordlicht-sorte-0": 60.0,
+      "nordlicht-sorte-1": 40.0
+     },
+     "smoke": {
+      "coals": "",
+      "layout": "",
+      "minutes": 60,
+      "steps": []
+     },
+     "stars": 4,
+     "start": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": [
+       {
+        "deg": 310,
+        "minutes": 8
+       }
+      ]
+     },
+     "taste": {
+      "mint": "much"
+     },
+     "ts": "2027-01-02T09:08:48.253601+00:00"
+    }
+   ],
+   "favorite": true,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1"
+   ],
+   "mixed_ts": "2027-01-02T09:08:48.253647+00:00",
+   "name": "Abend",
+   "note": "gut",
+   "of": "",
+   "rating": 5,
+   "saved": true,
+   "sets": [
+    "830e07bc"
+   ],
+   "shares": [
+    60.0,
+    40.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2027-01-02T09:08:48.253601+00:00",
+   "variant": 0
+  },
+  {
+   "count": 2,
+   "diary": [
+    {
+     "booked": null,
+     "box": "",
+     "brought": [],
+     "fresh": 0,
+     "guessed": null,
+     "guests": null,
+     "later": true,
+     "result": "",
+     "setup": {
+      "device": "",
+      "head": "",
+      "head_desc": ""
+     },
+     "shares": {
+      "nordlicht-sorte-1": 50.0,
+      "nordlicht-sorte-2": 50.0
+     },
+     "smoke": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "stars": 0,
+     "start": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "taste": {},
+     "ts": "2027-01-02T09:08:48.255253+00:00"
+    }
+   ],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-1",
+    "nordlicht-sorte-2"
+   ],
+   "mixed_ts": "2027-01-02T09:08:48.255303+00:00",
+   "name": "",
+   "note": "",
+   "of": "",
+   "rating": 0,
+   "saved": true,
+   "sets": [],
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2027-01-02T09:08:48.255248+00:00",
+   "variant": 0
+  },
+  {
+   "count": 0,
+   "diary": [],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-1"
+   ],
+   "mixed_ts": "",
+   "name": "Zwei",
+   "note": "",
+   "of": "nordlicht-sorte-0|nordlicht-sorte-1",
+   "rating": 0,
+   "saved": true,
+   "sets": [],
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2027-01-02T09:08:48.253697+00:00",
+   "variant": 1
+  },
+  {
+   "count": 1,
+   "diary": [
+    {
+     "booked": null,
+     "box": "",
+     "brought": [
+      "nebelkind-plum-night"
+     ],
+     "fresh": 0,
+     "guessed": null,
+     "guests": null,
+     "later": false,
+     "result": "",
+     "setup": {
+      "device": "",
+      "head": "",
+      "head_desc": ""
+     },
+     "shares": {
+      "nebelkind-plum-night": 50.0,
+      "nordlicht-sorte-1": 50.0
+     },
+     "smoke": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "stars": 4,
+     "start": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "taste": {},
+     "ts": "2027-01-02T09:08:48.255974+00:00"
+    }
+   ],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-1",
+    "nebelkind-plum-night"
+   ],
+   "mixed_ts": "2027-01-02T09:08:48.256043+00:00",
+   "name": "",
+   "note": "",
+   "of": "",
+   "rating": 4,
+   "saved": true,
+   "sets": [],
+   "shares": [
+    50.0,
+    50.0
+   ],
+   "suggested": false,
+   "total_g": null,
+   "ts": "2027-01-02T09:08:48.255974+00:00",
+   "variant": 0
+  },
+  {
+   "count": 1,
+   "diary": [
+    {
+     "booked": null,
+     "box": "",
+     "brought": [],
+     "fresh": 0,
+     "guessed": null,
+     "guests": null,
+     "later": true,
+     "result": "",
+     "setup": {
+      "device": "",
+      "head": "",
+      "head_desc": ""
+     },
+     "shares": {
+      "nordlicht-sorte-0": 60.0,
+      "nordlicht-sorte-2": 40.0
+     },
+     "smoke": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "stars": 0,
+     "start": {
+      "coals": "",
+      "layout": "",
+      "minutes": null,
+      "steps": []
+     },
+     "taste": {},
+     "ts": "2027-01-02T09:08:48.256149+00:00"
+    }
+   ],
+   "favorite": false,
+   "ids": [
+    "nordlicht-sorte-0",
+    "nordlicht-sorte-2"
+   ],
+   "mixed_ts": "2027-01-02T09:08:48.256162+00:00",
+   "name": "",
+   "note": "",
+   "of": "",
+   "rating": 0,
+   "saved": true,
+   "sets": [],
+   "shares": [
+    60.0,
+    40.0
+   ],
+   "suggested": false,
+   "total_g": 20.0,
+   "ts": "2027-01-02T09:08:48.256136+00:00",
+   "variant": 0
+  }
+ ],
+ "opinions": {
+  "nordlicht-sorte-0": {
+   "heat": "much",
+   "note": "Abends",
+   "taste": 4,
+   "tolerate": 2
+  }
+ },
+ "overrides": {},
+ "own_stock": {
+  "log": [
+   {
+    "how": "taken",
+    "id": "ca02135e92b1",
+    "note": "Mix: Abend",
+    "parts": [
+     {
+      "delta": -12.0,
+      "new": false,
+      "pack": {
+       "added": "2027-01-02",
+       "grams": 150.0,
+       "id": "6bf46c697d",
+       "opened": "",
+       "place": "Keller",
+       "price": 19.9,
+       "size": 200.0,
+       "tare": 30.0,
+       "tobacco": "nordlicht-sorte-1"
+      }
+     }
+    ],
+    "ts": "2027-01-02T09:08:48.256354+00:00"
+   }
+  ],
+  "packs": [
+   {
+    "added": "2027-01-02",
+    "grams": 138.0,
+    "id": "6bf46c697d",
+    "opened": "2027-01-02",
+    "place": "Keller",
+    "price": 19.9,
+    "size": 200.0,
+    "tare": 30.0,
+    "tobacco": "nordlicht-sorte-1"
+   },
+   {
+    "added": "2027-01-02",
+    "grams": 125.0,
+    "id": "13deef86ab",
+    "opened": "2027-01-02",
+    "place": "Keller",
+    "price": 19.9,
+    "size": 200.0,
+    "tare": 30.0,
+    "tobacco": "nordlicht-sorte-1"
+   },
+   {
+    "added": "2027-01-02",
+    "grams": 25,
+    "id": "5712424250",
+    "opened": "2027-01-02",
+    "place": "Tasche",
+    "price": 19.9,
+    "size": 200.0,
+    "tare": null,
+    "tobacco": "nordlicht-sorte-1"
+   }
+  ],
+  "prices": [
+   {
+    "day": "2027-01-02",
+    "price": 19.9,
+    "size": 200.0,
+    "tobacco": "nordlicht-sorte-1"
+   }
+  ]
+ },
+ "owned": [
+  "nordlicht-sorte-0",
+  "nordlicht-sorte-1",
+  "nordlicht-sorte-2",
+  "nordlicht-sorte-3"
+ ],
+ "ready": [
+  {
+   "content": {
+    "booked": null,
+    "bowl": null,
+    "brought": [],
+    "grams": 18.0,
+    "ids": [
+     "nordlicht-sorte-0",
+     "nordlicht-sorte-1"
+    ],
+    "key": "nordlicht-sorte-0|nordlicht-sorte-1",
+    "name": "Abend",
+    "rest": "",
+    "rested": false,
+    "shares": [
+     60.0,
+     40.0
+    ],
+    "tell": false,
+    "ts": "2027-01-02T09:08:48.255181+00:00"
+   },
+   "id": "rc6f877186",
+   "last": null,
+   "name": "",
+   "place": "",
+   "tag": ""
+  },
+  {
+   "content": null,
+   "id": "rec66a7879",
+   "last": {
+    "content": {
+     "booked": null,
+     "bowl": null,
+     "brought": [],
+     "grams": 20.0,
+     "ids": [
+      "nordlicht-sorte-1",
+      "nordlicht-sorte-2"
+     ],
+     "key": "nordlicht-sorte-1|nordlicht-sorte-2",
+     "name": "",
+     "rest": "",
+     "rested": false,
+     "shares": [
+      50.0,
+      50.0
+     ],
+     "tell": false,
+     "ts": "2027-01-02T09:08:48.255220+00:00"
+    },
+    "entry": "2027-01-02T09:08:48.255253+00:00",
+    "how": "smoked",
+    "ready": false,
+    "ts": "2027-01-02T09:08:48.255248+00:00"
+   },
+   "name": "",
+   "place": "",
+   "tag": ""
+  },
+  {
+   "content": {
+    "booked": null,
+    "bowl": 20,
+    "brought": [],
+    "grams": 40.0,
+    "ids": [
+     "nordlicht-sorte-0",
+     "nordlicht-sorte-2"
+    ],
+    "key": "nordlicht-sorte-0|nordlicht-sorte-2",
+    "name": "",
+    "rest": "2027-01-04T09:08:48.256119+00:00",
+    "rested": false,
+    "shares": [
+     60.0,
+     40.0
+    ],
+    "tell": true,
+    "ts": "2027-01-02T09:08:48.256099+00:00"
+   },
+   "id": "r5790f82ec",
+   "last": {
+    "content": {
+     "booked": null,
+     "bowl": 20.0,
+     "brought": [],
+     "grams": 20.0,
+     "ids": [
+      "nordlicht-sorte-0",
+      "nordlicht-sorte-2"
+     ],
+     "key": "nordlicht-sorte-0|nordlicht-sorte-2",
+     "name": "",
+     "rest": "2027-01-04T09:08:48.256119+00:00",
+     "rested": false,
+     "shares": [
+      60.0,
+      40.0
+     ],
+     "tell": true,
+     "ts": "2027-01-02T09:08:48.256099+00:00"
+    },
+    "entry": "2027-01-02T09:08:48.256149+00:00",
+    "how": "bowl",
+    "ready": false,
+    "ts": "2027-01-02T09:08:48.256136+00:00"
+   },
+   "name": "",
+   "place": "",
+   "tag": ""
+  }
+ ],
+ "recent": [],
+ "session": null,
+ "settings": {
+  "ai_entity": "ai_task.demo",
+  "areas": [],
+  "avoid": [
+   "anise"
+  ],
+  "box_notify": false,
+  "guests_count": true,
+  "low_g": 30.0,
+  "mixer_view": "smoke",
+  "pack_g": 200.0,
+  "tips": {
+   "device": "xkah_pro",
+   "offset": -5
+  },
+  "todo_list": "",
+  "use_larder": true
+ },
+ "stock_seen": null,
+ "supplies": {
+  "items": [
+   {
+    "added": "2027-01-02T09:08:48.255571+00:00",
+    "amount": 60,
+    "id": "4cdd2055",
+    "kind": "coal",
+    "low": 20,
+    "name": "Coal",
+    "pack": 64,
+    "per": null,
+    "price": 7.5,
+    "size": 27
+   },
+   {
+    "added": "2027-01-02T09:08:48.255596+00:00",
+    "amount": 10,
+    "id": "57ee05cd",
+    "kind": "foil",
+    "low": null,
+    "name": "Foil",
+    "pack": null,
+    "per": 1,
+    "price": null,
+    "size": null
+   }
+  ],
+  "log": [
+   {
+    "cost": 0.47,
+    "id": "9be4bcfc49",
+    "parts": [
+     {
+      "item": "4cdd2055",
+      "n": 4
+     }
+    ],
+    "session": "nordlicht-sorte-0|nordlicht-sorte-1@2027-01-02T09:08:48.253601+00:00",
+    "ts": "2027-01-02T09:08:48.255626+00:00"
+   }
+  ]
+ },
+ "templates": [
+  {
+   "direction": "fresh",
+   "id": "own-923a7369",
+   "name": "Vorlage",
+   "slots": [
+    {
+     "families": [
+      "berry"
+     ],
+     "optional": false,
+     "role": "base"
+    },
+    {
+     "families": [
+      "fresh_cool"
+     ],
+     "optional": false,
+     "role": "fresh"
+    }
+   ]
+  }
+ ],
+ "timer": {
+  "default": "",
+  "helpers": {
+   "coal": {
+    "id": "timer.demo",
+    "until": "replace"
+   }
+  },
+  "last": "",
+  "plans": [
+   {
+    "coals": "",
+    "head_id": null,
+    "id": "18f135d2",
+    "kind": "coal",
+    "layout": "",
+    "loop": null,
+    "name": "Plan",
+    "start_temp": null,
+    "steps": [
+     {
+      "minutes": 7,
+      "say": "turn",
+      "temp": null,
+      "text": "",
+      "wait": false
+     }
+    ]
+   }
+  ],
+  "quiet": {
+   "from": "22:00",
+   "to": "08:00"
+  },
+  "targets": [
+   {
+    "id": "notify.mobile_app_demo",
+    "kind": "action",
+    "speaker": false,
+    "tts": ""
+   }
+  ],
+  "times": {
+   "ehmd": {
+    "0:hot": [
+     10.0,
+     11.5
+    ]
+   }
+  }
+ },
+ "tuning": {
+  "mint": {
+   "level": 1,
+   "ts": "2026-12-30T20:00:00+00:00"
+  }
+ },
+ "visit": {
+  "added": [
+   "nebelkind-plum-night"
+  ],
+  "ids": [
+   "nordlicht-sorte-3",
+   "nebelkind-plum-night"
+  ],
+  "name": "Mia",
+  "until": "2099-01-02T05:00:00+00:00"
+ },
+ "wished": [
+  {
+   "item": "3f98e277",
+   "ts": "2027-01-02T09:08:48.255432+00:00"
+  }
+ ]
+}

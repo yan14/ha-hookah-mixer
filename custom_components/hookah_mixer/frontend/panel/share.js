@@ -102,7 +102,7 @@ export const SharePart = (Base) => class extends Base {
 
   // ---- reading a QR code: a photo, a saved picture or the camera; it stays on this device ----
   _scanned(text) {
-    if (this._labelScanned(text)) return;
+    if (this._labelScanned(text) || this._vtScanned(text)) return;
     const s = this._s, code = String(text || "").match(MIX_CODE);
     if (s.tab === "boxes") { // here only labels are expected, but a shared mix is welcome as well
       if (!code) { s.bxNote = { bad: this._t[text ? "lbOther" : "scanNone"] }; this._render(); return; }

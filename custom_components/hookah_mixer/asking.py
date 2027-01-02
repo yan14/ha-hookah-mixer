@@ -99,7 +99,7 @@ def card_starts(source: HookahStore | MixerData, card: str, shelf: Sequence[Toba
 
 def cards_state(store: HookahStore) -> dict[str, dict[str, Any]]:
     """For the start page: which card works and with how many tobaccos, or what is missing."""
-    data = mixer_data(store)
+    data = mixer_data(store, visit=True)
     shelf = wishes_for(data).drawable(list(data.tobaccos))
     out = {}
     for card in CARDS:

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from itertools import product
 import random
 from typing import Any
 
@@ -16,6 +17,7 @@ from .engine import (
     PUSH,
     TEMPLATES,
     WANTED_POINTS,
+    Blocked,
     Mix,
     Template,
     Tobacco,
@@ -51,6 +53,7 @@ from .store import HookahStore
 MAX_STARTS = 8  # how many random tobaccos a mix may start with until one fits
 WEAK_SCORE = 5.0  # what is still offered, clearly marked, when nothing good fits the wishes
 REST_WEIGHT = 12.0  # how much likelier a nearly empty tobacco is drawn when its rest is to be used up
+MAX_BOTH = 8  # how often a mix of two shelves is tried
 MAX_DRAWS = 8  # how many mixes are drawn until everybody's wish is in one; the best one counts
 
 
@@ -245,6 +248,45 @@ def make_mix(
         stay = {tid: share for tid, share in held.items() if tid in ids}
         mix = replace(mix, shares=hold_shares(mix.tobaccos, mix.shares, stay))
     return mix, used
+
+
+def mix_of_both(
+    draw: Callable[..., tuple[Mix | None, str | None]],
+    shelf: Sequence[Tobacco],
+    brought: Collection[str],
+    start: str | None,
+    keep: Sequence[str],
+    blocked: Blocked,
+) -> tuple[Mix | None, str | None]:
+    """A mix with something from the own shelf and something a friend brought; ``None`` if none turns up.
+
+    ``draw`` is ``make_mix`` with everything else set. First mixes are drawn as always, and the first one with both
+    counts. If there is none, one from every side that is missing is held, and the best of those counts.
+    """
+
+    def both(mix: Mix | None) -> bool:
+        return mix is not None and len({t.id in brought for t in mix.tobaccos}) == 2
+
+    fixed = list(dict.fromkeys([*([start] if start else []), *keep]))
+    known = [t.id for t in shelf if t.notes and t.id not in fixed]
+    random.shuffle(known)
+    sides = [[i for i in known if (i in brought) is theirs] for theirs in (True, False)]
+    need = [
+        s for s, theirs in zip(sides, (True, False), strict=True) if not any((i in brought) is theirs for i in fixed)
+    ]
+    if any(not side for side in need):
+        return None, None
+    for n in range(MAX_BOTH):
+        side = sides[n % 2]  # with nothing chosen the first one comes from either shelf in turn
+        extra = [side[n // 2 % len(side)]] if not fixed else []
+        mix, used = draw(keep=[*keep, *extra])
+        if both(mix):
+            return mix, used
+    held = [x for x in product(*need) if not blocked.mix([*fixed, *x])]
+    pairs = random.sample(held, min(len(held), MAX_BOTH * 2))
+    found = [(mix, used) for extra in pairs for mix, used in [draw(keep=[*keep, *extra])] if both(mix)]
+    found = [x for x in found if not blocked.mix(t.id for t in x[0].tobaccos)]
+    return max(found, key=lambda x: x[0].score, default=(None, None))
 
 
 def _kept(tobacco: Tobacco, promises: Sequence[Sequence[str]]) -> list[Sequence[str]]:

@@ -68,7 +68,7 @@ export const DiaryPart = (Base) => class extends Base {
     const t = this._t, su = e.setup || {}, start = this._phaseText(e.start || {}), smoke = this._phaseText(e.smoke || {});
     const setup = [su.device ? t["dev_" + su.device] : "", su.head ? t["head_" + su.head] : "", su.head_desc].filter(Boolean).join(" · ");
     const taste = Object.entries(e.taste || {}).map(([n, how]) => `${this._noteName(n)}: ${t[`ln_${how}`]}`).join(", ");
-    return [e.stars ? this._sessionStars(e.stars) : "", setup, start ? `${t.dStart}: ${start}` : "", smoke ? `${t.dSmoke}: ${smoke}` : "", taste, e.result].filter(Boolean);
+    return [e.stars ? this._sessionStars(e.stars) : "", setup, start ? `${t.dStart}: ${start}` : "", smoke ? `${t.dSmoke}: ${smoke}` : "", taste, e.brought?.length ? t.vtDiary.replace("{x}", e.brought.map((id) => this._label(id)).join(", ")) : "", e.result].filter(Boolean);
   }
 
   // result and minutes; everything else opens with "More details"

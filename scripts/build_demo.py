@@ -52,6 +52,7 @@ MODULES = (
     "session_notify",
     "session_timer",
     "share",
+    "shelf_list",
     "stats",
     "year",
 )

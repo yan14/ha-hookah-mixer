@@ -30,7 +30,7 @@ export const StockPart = (Base) => class extends Base {
   // ---- deduct the grams of the mix in Larder: only on a confirmed click ----
   _takeItems() {
     const s = this._s;
-    if (!s.grams || (this._ownMode() && !s.selected.some((id) => this._ownPacks(id).length))) return [];
+    if (!s.grams || s.selected.every((id) => this._by[id]?.brought) || (this._ownMode() && !s.selected.some((id) => this._ownPacks(id).length))) return [];
     return s.selected.map((id, i) => ({ tobacco_id: id, grams: s.grams[i] })).filter((x) => x.grams > 0);
   }
 
@@ -91,13 +91,13 @@ export const StockPart = (Base) => class extends Base {
     const last = this._booking(key), strict = !!s.strict && this._can("strict") && this._can("undo");
     const again = (s.took && s.took.key === key && s.took.booked) || (last && this._hoursAgo(last.ts) < 1) ? `${t.tkAgain}\n\n` : "";
     const only = (id) => this._ownMode() && !this._ownPacks(id).length; // ticked, but nobody said how much
-    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${only(x.tobacco_id) ? t.owNoGrams : `${this._num(x.grams)} ${t.g}`}`).join("\n");
+    const list = items.map((x) => `${this._label(x.tobacco_id)}: ${this._by[x.tobacco_id]?.brought ? t.vtNotTaken.replace("{x}", this._vtName()) : only(x.tobacco_id) ? t.owNoGrams : `${this._num(x.grams)} ${t.g}`}`).join("\n");
     if (!window.confirm(`${again}${t.tkAsk}\n\n${list}\n\n${strict ? `${t.tkStrictHint} ` : ""}${this._can("undo") ? t.tkCanUndo : t.tkNoUndo}`)) return;
     if (s.vd && !this._draftSame() && (await this._draftSave())) key = this._curKey(); // smoked now, so it is a mix of its own
     s.taking = true; this._render();
     try {
       const r = await this._ws("take_grams", { items, key, ...(strict ? { strict } : {}), ...(diary ? { diary: true } : {}), ...(ready ? { ready: { shares: s.shares || s.mix.shares, grams: batch?.grams || Number(this._amount()) || 20, ...(batch ? { batch: batch.batch } : {}) } } : {}) });
-      const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results;
+      const rows = r.nothing_booked ? r.results.filter((x) => x.error) : r.results.filter((x) => !x.brought);
       s.took = { key, booked: !r.nothing_booked && r.results.some((x) => x.taken > 0), title: r.nothing_booked ? t.tkNothing : t.tkDone, lines: rows.map((x) => ({
         bad: !!x.error || x.short > 0,
         text: `${this._label(x.id)}: ${r.nothing_booked ? x.error : x.unknown ? t.owNoGrams : `${this._num(x.taken)} ${t.g}${x.short > 0 ? ` (${t.tkShort} ${this._num(x.short)} ${t.g})` : ""}${x.error ? ` · ${x.error}` : ""}`}`,

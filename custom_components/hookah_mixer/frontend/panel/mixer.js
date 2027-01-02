@@ -112,11 +112,11 @@ export const MixerPart = (Base) => class extends Base {
         keep, lead: !s.selected.length || keep.includes(base),
         // what you hold on to keeps its share as well
         ...(s.shares && s.selected.length > 1 && !s.template ? { held: Object.fromEntries(keep.map((id) => [id, s.shares[s.selected.indexOf(id)]])) } : {}),
-        ...(s.useUp ? { use_up: true } : {}), ...(this._restOn() ? { use_rest: true } : {}), ...this._wishes(),
+        ...(s.useUp ? { use_up: true } : {}), ...(this._restOn() ? { use_rest: true } : {}), ...(this._vtBoth() ? { both: true } : {}), ...this._wishes(),
       });
       if (!r.mix) { s.matchMsg = this._noMatchText(r.left); this._render(); return; }
       s.vd = null; s.varKey = "";
-      s.matchMsg = r.weak ? this._t.matchWeak.replace("{n}", r.left) : "";
+      s.matchMsg = [r.weak ? this._t.matchWeak.replace("{n}", r.left) : "", r.both === false ? this._t.vtOne : ""].filter(Boolean).join(" ");
       s.usedTemplate = r.template || "";
       s.why = { key: this._mixKey(r.mix.ids), list: r.use_up || [] };
       s.base = s.selected.length && keep.includes(base) ? base : r.mix.ids[0];
@@ -281,7 +281,7 @@ export const MixerPart = (Base) => class extends Base {
     const s = this._s, t = this._t, w = s.swap;
     if (!this._swapping(id)) return "";
     if (!w.list) return `<div class="swapbox"><span class="muted">…</span></div>`;
-    const row = (x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._by[x.id].name)}</div><div class="b">${esc([this._by[x.id].brand, this._by[x.id].notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean).join(" · "))}</div></div>
+    const row = (x) => `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(this._by[x.id].name)}</div><div class="b">${esc([this._by[x.id].brand, this._by[x.id].notes.slice(0, 3).map((n) => this._noteName(n)).join(", ")].filter(Boolean).join(" · "))}</div>${this._vtMark(this._by[x.id])}</div>
       <span class="score ${this._scoreCls(x.score)}" title="${esc(t.swapScore)}">${esc(this._num(x.score))}</span><button class="btn sec" data-a="swapTake" data-id="${esc(x.id)}">${esc(t.swapTake)}</button></div>`;
     const part = (title, list) => { const known = list.filter((x) => this._by[x.id]); return known.length ? `<h3>${esc(title)}</h3>${known.map(row).join("")}` : ""; };
     const body = part(t.swapAlike, w.list) + part(t.swapOther, w.others);
@@ -342,12 +342,12 @@ export const MixerPart = (Base) => class extends Base {
     const s = this._s, t = this._t;
     // the tobaccos of a mix are already in "Your mix"
     const sel = s.selected.length === 1 ? this._selRow(this._by[s.selected[0]]) : "";
-    const shelfCount = s.data.tobaccos.filter((x) => x.owned).length;
+    const shelfCount = s.data.tobaccos.filter((x) => this._usable(x)).length;
 
     let list = "";
     if (!shelfCount && s.onlyShelf) list = `<p class="muted">${esc(t.emptyShelf)}</p>`;
     else if (!s.selected.length) {
-      const pk = this._picker("mix", s.data.tobaccos.filter((x) => !s.onlyShelf || x.owned));
+      const pk = this._picker("mix", s.data.tobaccos.filter((x) => !s.onlyShelf || this._usable(x)));
       list = `${pk.controls}${pk.empty ? `<p class="muted">${esc(t.pkNone)}</p>` : ""}${pk.items.map((x) => this._tobaccoRow(x, `<button class="btn sec" data-a="add" data-id="${esc(x.id)}"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.add)}</button>`)).join("")}${pk.more}`;
     } else if (s.sugg.length) {
       // search and filters stay available: they narrow down what fits the selection (best fit first)
@@ -398,9 +398,9 @@ export const MixerPart = (Base) => class extends Base {
           ${s.rounds.length < 8 ? `<button class="btn sec" data-a="addRound"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.roundAdd)}</button>` : ""}
           <button class="btn sec" data-a="headsToggle" aria-expanded="${s.headsEdit ? "true" : "false"}"><ha-icon icon="mdi:cog-outline"></ha-icon>${esc(t.headManage)}</button></div>
         ${s.headsEdit ? this._headsEditor() : ""}</div>` : ""}
-        ${this._ingRows()}
+        ${this._ingRows()}${this._vtWho(s.selected, s.grams)}
         ${done && this._mixCost(s.selected, s.grams || []) == null ? "" : this._costLine(s.selected, s.grams, bowlsOf(s.rounds))}
-        ${this._steps(s.selected, shelfCount)}${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._mixMenu(s.selected, this._curKey())}${this._discardAsk()}${this._gzLine()}${this._takeNotes()}${this._guNote()}
+        ${this._steps(s.selected, shelfCount)}${this._matchNote(`<button class="btn sec" data-a="clear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.clearMix)}</button>`)}${this._mixMenu(s.selected, this._curKey())}${this._discardAsk()}${this._vtLine()}${this._gzLine()}${this._takeNotes()}${this._guNote()}
         ${(done ? [] : s.short || []).map((x) => `<div class="warn">⚠ ${esc(t.short)}: ${esc(this._label(x.id))} (${esc(t.shortMissing)} ${esc(this._num(x.missing_g))} ${esc(t.g)})</div>`).join("")}
         ${[...s.mix.warnings.filter((w) => w !== "too_sweet" && w !== "too_sharp"), ...(s.taste ? [s.taste] : [])].map((w) => `<div class="warn">⚠ ${esc(w === "repeat" ? this._repeatText(s.mix.repeats || []) : (t["w_" + w] || w))}</div>`).join("")}${this._habitNotes()}${done ? "" : this._restNote()}${this._dryWarn(s.selected)}${this._opinionNotes(s.selected)}${this._wishNotes(s.selected)}
         <div class="facts">${this._bowlsHtml(s.selected, s.shares || s.mix.shares)}${this._whyUse(s.selected)}</div>
@@ -411,7 +411,7 @@ export const MixerPart = (Base) => class extends Base {
     } else if (s.selected.length === 1) { const say = this._opinionNotes(s.selected) + this._wishNotes(s.selected); main = selCard + (say ? `<div class="card">${say}</div>` : ""); }
     const note = L.status === "unavailable" ? `<p class="muted err" style="margin:0 0 8px">${esc(t.srcUnavailable)}</p>` : "";
     // the mix first, then the selection with the wishes, then what else fits; two columns on wide screens
-    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${this._wishedCard()}${this._readyCard(true)}${selCard}${this._gzLine()}${this._careLine()}${this._suLine()}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
+    if (!main) return `${note}${this._shareCard()}<div class="ptitle"><h1>${esc(t.startTitle)}</h1></div>${this._clearedNote()}${this._wishedCard()}${this._readyCard(true)}${selCard}${this._vtLine()}${this._gzLine()}${this._careLine()}${this._suLine()}${this._waysCard(`<div class="row sp"><span></span>${only}</div>${list}`)}`;
     return `${note}${this._shareCard()}<div class="grid"><div>${main}</div><div>${mixed ? selCard : ""}${this._waysFold()}${fitsCard}</div></div>`;
   }
 
@@ -420,7 +420,7 @@ export const MixerPart = (Base) => class extends Base {
   _optsOpen() { return this._s.optsOpen ?? this._wide(); }
   _optsNow() {
     const s = this._s, t = this._t, L = s.data.larder, w = s.today;
-    return [s.useUp ? t.useUp : "", this._restOn() ? t.reTitle : "", ...(w.mood?.words || []).map((x) => this._moodName(x)), ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),
+    return [s.useUp ? t.useUp : "", this._restOn() ? t.reTitle : "", this._vtBoth() ? t.vtEach : "", ...(w.mood?.words || []).map((x) => this._moodName(x)), ...w.wanted.map((x) => this._wishName(x)), ...w.without.map((x) => t.wishNot.replace("{x}", this._wishName(x))),
       ...this._here().map((g) => g.name), s.template === "auto" ? t.tplAuto : s.template ? this._tplName(s.template) : "",
       L.selected.length ? (L.selected.length === 1 ? t.opPlace : t.opPlaces.replace("{n}", L.selected.length)) : ""].filter(Boolean);
   }
@@ -431,7 +431,7 @@ export const MixerPart = (Base) => class extends Base {
   _options(places) {
     const s = this._s, t = this._t, open = this._optsOpen(), now = this._optsNow();
     return `<button class="fold" data-a="optsToggle" aria-expanded="${open}"><span><b>${esc(t.opTitle)}</b>${open ? "" : `<small>${esc(now.length ? now.join(", ") : t.opNone)}</small>`}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>${open ? `<div id="opts">
-      <label class="muted" title="${esc(t.useUpHint)}"><input type="checkbox" id="useup" ${s.useUp ? "checked" : ""}> ${esc(t.useUp)}</label>${this._restBox()}${this._wishBox()}${this._templateBox()}${places}</div>` : ""}`;
+      <label class="muted" title="${esc(t.useUpHint)}"><input type="checkbox" id="useup" ${s.useUp ? "checked" : ""}> ${esc(t.useUp)}</label>${this._restBox()}${this._vtSwitch()}${this._wishBox()}${this._templateBox()}${places}</div>` : ""}`;
   }
 
   // the recipe template picker: choice, and what the chosen template asks for
@@ -460,7 +460,7 @@ export const MixerPart = (Base) => class extends Base {
   _tobaccoRow(x, action, why = "") {
     return `<div class="item">${this._tin(this._color(x.id), "sm")}<div class="main"><div class="t">${esc(x.name)}</div>
       ${this._brandLine(x)}
-      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}${this._jump(x.id)}</div><div class="act">${action}</div></div>`;
+      ${this._chips(x.notes)}${why ? `<div class="why">${esc(why)}</div>` : ""}${this._vtMark(x)}${this._jump(x.id)}</div><div class="act">${action}</div></div>`;
   }
 
   // number of saved mixes with a tobacco, and a button that opens them

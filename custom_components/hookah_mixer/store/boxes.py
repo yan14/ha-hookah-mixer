@@ -46,6 +46,7 @@ class BoxStore:
             "rest": str(raw["rest"]) if dt_util.parse_datetime(str(raw.get("rest") or "")) else "",
             "rested": raw.get("rested") is True,
             "tell": raw.get("tell") is True,
+            "brought": [str(i) for i in raw["brought"]][:6] if isinstance(raw.get("brought"), list) else [],
         }
 
     @classmethod
@@ -282,7 +283,7 @@ class BoxStore:
             saved = self.save_mix(ids, shares=shares, total_g=total, key=known)
         now = dt_util.utcnow().isoformat()
         content = {"ids": ids, "shares": shares, "grams": grams, "key": entry_key(saved), "name": saved["name"]}
-        return self._clean_content({**content, "ts": now})
+        return self._clean_content({**content, "ts": now, "brought": self.brought_in(ids)})
 
     def book_box(self, box_id: str, booking: str = "", deducted: bool = False) -> dict[str, Any]:
         """What is in there was deducted now."""
@@ -363,7 +364,7 @@ class BoxStore:
                 mix = self.save_mix(content["ids"], shares=content["shares"], total_g=content["grams"])
                 content["key"] = entry_key(mix)
             entry = (dt_util.utc_from_timestamp(when) if when else dt_util.utcnow()).isoformat()
-            had = {"shares": dict(zip(content["ids"], content["shares"], strict=True))}
+            had = {"shares": dict(zip(content["ids"], content["shares"], strict=True)), "brought": content["brought"]}
             new = self._clean_diary(
                 [{"ts": entry, "booked": content["booked"], "box": box["name"], "later": True} | had]
             )[0]

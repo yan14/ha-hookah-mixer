@@ -18,7 +18,7 @@ export const WishesPart = (Base) => class extends Base {
     const t = this._t, s = this._s, tpl = s.template ? this._tplName(s.template) : "";
     const now = [...new Set([...s.today.without, ...(s.data.avoid || [])])].map((w) => t.wishNot.replace("{x}", this._wishName(w)));
     now.push(...this._here().map((g) => g.name), ...(s.today.mood?.words || []).map((w) => this._moodName(w)), ...(tpl ? [tpl] : []));
-    const places = this._places(), here = s.data.tobaccos.filter((x) => x.owned && x.notes.length).length;
+    const places = this._places(), here = s.data.tobaccos.filter((x) => this._usable(x) && x.notes.length).length;
     if (places.length) now.push(t.onlyAt.replace("{x}", places.join(", ")));
     if (here < 2) return (places.length ? t.fewThere.replace("{x}", places.join(", ")) : t.fewHere).replace("{n}", here);
     const kept = this._locks(), fixed = kept.length ? ` ${(kept.length > 1 ? t.matchFixedN : t.matchFixed).replace("{x}", kept.map((id) => this._label(id)).join(", "))}` : "";
@@ -101,7 +101,7 @@ export const WishesPart = (Base) => class extends Base {
   // is there a tobacco on the shelf with one of these flavours that nobody minds?
   _couldBe(wishes) {
     const s = this._s, no = [...s.today.without, ...(s.data.avoid || []), ...this._here().flatMap((g) => g.dislikes)];
-    return s.data.tobaccos.some((x) => x.owned && this._wishHits(x.notes, wishes).length && !this._wishHits(x.notes, no).length);
+    return s.data.tobaccos.some((x) => this._usable(x) && this._wishHits(x.notes, wishes).length && !this._wishHits(x.notes, no).length);
   }
   _likedBy(x) { return this._here().filter((g) => this._wishHits(x.notes, g.likes).length).map((g) => g.name).join(", "); }
 

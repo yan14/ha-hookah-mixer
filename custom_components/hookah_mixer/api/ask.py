@@ -61,7 +61,7 @@ async def ws_ask(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     # thousands of combinations are scored: in the executor, with a copy of the shelf
     search = partial(
         ask_mix,
-        mixer_data(store),
+        mixer_data(store, visit=True),
         answers,
         card=msg["card"],
         size=msg["size"],

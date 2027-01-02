@@ -28,6 +28,7 @@ from .rest_watch import RestWatch
 from .session_timer import SessionTimer
 from .store import HookahStore
 from .tags import TagWatch
+from .visit_watch import VisitWatch
 
 _FLAG_STATIC = f"{DOMAIN}_static"
 _FLAG_API = f"{DOMAIN}_api"
@@ -86,6 +87,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def started(_hass: HomeAssistant) -> None:
         entry.async_on_unload(store.clock.async_begin())
         entry.async_on_unload(RestWatch(hass, store).async_begin())
+        entry.async_on_unload(VisitWatch(hass, store).async_begin())
 
     entry.async_on_unload(async_at_started(hass, started))
     return True

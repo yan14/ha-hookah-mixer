@@ -124,16 +124,16 @@ export const EveningPart = (Base) => class extends Base {
     for (const b of s.ev.bowls.filter((x, i) => !this._evDone(x) && !jars[i])) this._evGrams(b).forEach((g, k) => sum.set(b.ids[k], (sum.get(b.ids[k]) || 0) + g));
     if (!sum.size) return "";
     const rows = [...sum].sort((a, b) => b[1] - a[1]).map(([id, g]) => {
-      const have = this._by[id].stock_g, miss = have == null ? 0 : g - have;
+      const mark = this._vtMark(this._by[id]), have = this._by[id].stock_g, miss = have == null ? 0 : g - have;
       return `<div class="item">${this._tin(this._color(id), "sm")}<div class="main"><div class="t">${esc(this._label(id))}</div>
-        <div class="${miss > 0.1 ? "warn" : "b"}">${esc(miss > 0.1 ? t.bagShort.replace("{g}", this._num(miss)) : have == null ? t.bagUnknown : t.evHave.replace("{g}", this._num(have)))}</div></div><b style="white-space:nowrap">${esc(this._num(g))} ${esc(t.g)}</b></div>`;
+        ${mark || `<div class="${miss > 0.1 ? "warn" : "b"}">${esc(miss > 0.1 ? t.bagShort.replace("{g}", this._num(miss)) : have == null ? t.bagUnknown : t.evHave.replace("{g}", this._num(have)))}</div>`}</div><b style="white-space:nowrap">${esc(this._num(g))} ${esc(t.g)}</b></div>`;
     }).join("");
     return `<div class="card"><h2>${esc(t.evNeeds)}</h2>${rows}${this._suNeeds(s.ev.bowls.filter((b) => !this._evDone(b)).length)}${s.slMsg ? `<p id="slmsg" role="status"><b>${esc(s.slMsg)}</b></p>` : ""}</div>`;
   }
 
   _renderEvening() {
     const s = this._s, t = this._t, ev = this._evening(), many = ev.bowls.length;
-    const shelf = s.data.tobaccos.some((x) => x.owned), course = (v) => `<button class="chip pick ${ev.course === v ? "on" : ""}" data-a="evCourse" data-v="${v}" aria-pressed="${ev.course === v}">${esc(t[`ev_${v}`])}</button>`;
+    const shelf = s.data.tobaccos.some((x) => this._usable(x)), course = (v) => `<button class="chip pick ${ev.course === v ? "on" : ""}" data-a="evCourse" data-v="${v}" aria-pressed="${ev.course === v}">${esc(t[`ev_${v}`])}</button>`;
     const used = [...new Set(ev.bowls.flatMap((b) => b.ids))], blank = used.filter((id) => !this._by[id].strength).map((id) => this._label(id));
     const plan = many ? `<div id="evplan" class="evplan"><div class="row sp"><h2>${esc(t.evPlan)}</h2><button class="btn sec" data-a="evClear"><ha-icon icon="mdi:close"></ha-icon>${esc(t.evClear)}</button></div>
         ${many < ev.asked ? `<div class="warn" role="status">${esc(t.evFewer.replace("{n}", many).replace("{m}", ev.asked))}</div>` : ""}

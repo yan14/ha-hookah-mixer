@@ -236,7 +236,7 @@ export const MenuPart = (Base) => class extends Base {
       <div class="card"><label class="tmwhat"><span>${esc(t.mnHead)}</span><input type="text" class="full" id="mntitle" maxlength="40" value="${esc(m.title)}" placeholder="${esc(t.mnTitle)}"></label>
         ${rows ? `<ol class="mnlist">${rows}</ol><p class="muted">${esc(t.mnNameHint)}</p>` : `<p class="muted">${esc(t.mnEmpty)}</p>`}</div>
       <div class="card"><h2>${esc(t.mnAddTitle)}</h2>${full ? `<p class="muted">${esc(t.mnFull)}</p>` : ""}${offers}
-        <div class="row" style="margin-top:12px"><button class="btn sec" data-a="mnMake" ${s.mnBusy || !s.data.tobaccos.some((x) => x.owned) ? "disabled" : ""}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mnMake)}</button></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn sec" data-a="mnMake" ${s.mnBusy || !s.data.tobaccos.some((x) => this._usable(x)) ? "disabled" : ""}><ha-icon icon="mdi:shuffle-variant"></ha-icon>${esc(t.mnMake)}</button></div></div>
       <div class="card"><h2>${esc(t.mnUse)}</h2><p class="muted">${esc(t.mnShowHint)}</p><div class="row"><button class="btn" data-a="mnShow" ${off}><ha-icon icon="mdi:tablet"></ha-icon>${esc(t.mnShowBtn)}</button><button class="btn sec" data-a="mnQr" ${off}><ha-icon icon="mdi:qrcode"></ha-icon>${esc(t.mnQrBtn)}</button></div>
         ${s.mnMsg ? `<div class="warn" role="alert">${esc(s.mnMsg)}</div>` : ""}${qr}
         <h3>${esc(t.mnPrint)}</h3><div class="row">${this._outButtons("mn", off).replace('class="btn "', 'class="btn sec"')}</div>

@@ -35,6 +35,7 @@ PAGES = (
     "supplies",
     "care",
     "limit",
+    "visit",
     "menu",
     "timer",
     "evening",
@@ -2084,6 +2085,56 @@ def own_limit(d: Dashboard) -> None:
     assert not d.el("#gzline").count()
 
 
+def two_shelves(d: Dashboard) -> None:
+    """A friend brings tobacco along: preview, a mix of both, only the own part is taken, and it is over again."""
+    owned = d.ask("e._s.data.tobaccos.filter((x) => x.owned).length")
+    d.more("visit")
+    d.el("#vttext").fill("Nebelkind Plum Night (Pflaume, Vanille)\nNebelkind Ice Cap (mint)")
+    d.click("vtRead")
+    d.el("#vtpre").wait_for()
+    assert d.ask("e._s.data.visit") is None, "only looked at"
+    d.el("#vtname").fill("Goldregen")
+    d.el("#vtaromas").fill("lemon")
+    d.click("vtNew")
+    d.until("e._s.vt.pre.length === 3 && e._s.vt.pre[2].aromas === 'lemon'")
+    d.el("#vtwhoin").fill("Mia")
+    d.click("vtTake")
+    d.until("e._s.data.visit?.ids.length === 3 && e._s.data.visit.name === 'Mia'")
+    assert d.ask("e._s.data.tobaccos.filter((x) => x.owned).length") == owned
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.click("vtMix")
+    d.until("e._s.tab === 'mix' && e._s.grams && e.shadowRoot.getElementById('vtwho')")
+    assert d.ask("new Set(e._s.selected.map((i) => !!e._by[i].brought)).size") == 2, "from both shelves"
+    mine = d.ask("e._s.selected.filter((i) => !e._by[i].brought)")
+    d.ask(
+        "(e._asked58 = '', e._confirm58 = window.confirm, window.confirm = (q) => { e._asked58 = q; return true; }, 1)"
+    )
+    d.ask("e._takeGrams(true).then(() => 1)")
+    d.until("e._s.took?.booked")
+    assert "Mia" in d.ask("(window.confirm = e._confirm58, e._asked58)")
+    assert sorted(d.ask("e._booking(e._curKey()).items.map((x) => x.id)")) == sorted(mine)
+    assert d.ask("e._mixEntry(e._s.selected).diary.at(-1).brought.length") >= 1
+    d.ask("e._undoBooking(e._booking(e._curKey())).then(() => 1)")
+    d.more("visit")
+    d.click("vtEnd")
+    d.until("!e._s.data.visit && !e._s.data.tobaccos.some((x) => x.brought)")
+    d.click("vtBack")
+    d.until("e._s.data.visit?.ids.length === 3")
+    d.click("vtEnd")
+    d.until("!e._s.data.visit")
+    # the own list: read again from its picture by the code of the dashboard itself
+    d.click("vtList")
+    d.until("e._s.vt.list?.length > 5")
+    d.click("vtQr")
+    d.until("e._s.vt.qr.length && e.shadowRoot.querySelector('#vtqr img')")
+    text = d.ask("e._vtText()")
+    assert "mxs1." in text and not any(c.isdigit() for c in text.split("mxs1.")[0].split("(")[-1])
+    d.ask("(e._scanned(a), 1)", text)
+    d.until("e._s.vt.pre.length === e._vtOwn().length")
+    d.click("vtCancel")
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+
+
 def a_batch(d: Dashboard) -> None:
     """Mixed once for several bowls: each one is counted, taken back, and the rest is only what the user sets."""
     stock = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
@@ -2533,6 +2584,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     mixed_not_smoked,
     a_batch,
     own_limit,
+    two_shelves,
     timer_without_a_guess,
     learn_from_the_diary,
     menu_for_guests,

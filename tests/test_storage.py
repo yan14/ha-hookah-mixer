@@ -23,8 +23,10 @@ FILES = sorted(SAMPLES.glob("*.json"), key=_version)
 
 def _check(store: HookahStore, version: tuple[int, ...]) -> None:
     """Everything the user had in that version is there."""
-    assert {t["name"] for t in store.custom.values()} == {f"Sorte {n}" for n in range(4)}
-    assert store.owned == set(store.custom) and store.custom[FIRST]["notes"] == ["mint"]
+    assert {t["name"] for t in store.custom.values()} == {f"Sorte {n}" for n in range(4)} | (
+        {"Plum Night"} if version >= (1, 44) else set()
+    )
+    assert store.owned | set(store.visit["added"]) == set(store.custom) and store.custom[FIRST]["notes"] == ["mint"]
     if version < (0, 4):
         return
     mix = store.mixes[KEY]
@@ -112,6 +114,11 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
     assert store.limit == (
         {"sessions": 3, "until": "2099-01-01"} if version >= (1, 43) else {"sessions": None, "until": ""}
     )
+    if version >= (1, 44):
+        assert store.visit["name"] == "Mia" and len(store.visit["ids"]) == 2 and len(store.visit["added"]) == 1
+        plum = store.visit["added"][0]
+        assert plum in store.brought() and not store.custom[plum].get("owned") and plum not in store.owned
+        assert [e["brought"] for m in store.mixes.values() if plum in m["ids"] for e in m["diary"]] == [[plum]]
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):

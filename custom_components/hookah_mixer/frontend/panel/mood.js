@@ -56,7 +56,7 @@ export const MoodPart = (Base) => class extends Base {
   // which tobaccos of the shelf could be in it, a different one for every flavour
   _classic(c) {
     const s = this._s, off = [...s.today.without, ...(s.data.avoid || []), ...this._here().flatMap((g) => g.dislikes), ...(s.today.mood?.words || []).filter((w) => w.no).flatMap((w) => w.want)];
-    const own = s.data.tobaccos.filter((x) => x.owned && x.notes.length), can = own.filter((x) => !this._wishHits(x.notes, off).length && this._opinion(x.id).tolerate !== 1);
+    const own = s.data.tobaccos.filter((x) => this._usable(x) && x.notes.length), can = own.filter((x) => !this._wishHits(x.notes, off).length && this._opinion(x.id).tolerate !== 1);
     const fits = (x, note) => this._wishHits(x.notes, [note]).length > 0 && x.notes.every((n) => this._cooling(n)) === this._cooling(note);
     const seat = (list, i = 0, used = []) => i === c.notes.length || list.some((x) => !used.includes(x.id) && fits(x, c.notes[i]) && seat(list, i + 1, [...used, x.id]));
     const missing = c.notes.filter((n) => !own.some((x) => fits(x, n)));

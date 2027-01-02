@@ -9,7 +9,7 @@ const STEPS = 4, NOTES = 12;
 export const AskPart = (Base) => class extends Base {
   _askNew() { return { step: 0, leaf: [], split: 50, strength: "", ice: "", dirs: [], want: [], no: [], card: "", res: null, miss: "", all: false }; }
   _asking() { return (this._s.ask ||= this._askNew()); }
-  _askOwned() { return this._s.data.tobaccos.filter((x) => x.owned); }
+  _askOwned() { return this._s.data.tobaccos.filter((x) => this._usable(x)); }
   _askAny(q = this._asking()) { return !!(q.leaf.length || q.strength || q.ice || q.dirs.length || q.want.length || q.no.length); }
 
   // ---- on the start page ----
