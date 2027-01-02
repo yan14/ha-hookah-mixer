@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.44.0 - 2027-01-02
+
+Block B58 "Two shelves, one mix" (#145).
+
+- **A friend brings tobacco along, and Mixmaker mixes from both shelves for this evening. Take over the list by QR code, file or text, or enter a few tobaccos by hand. You see a preview first and add the flavours of unknown tobaccos.
+- Every mix says who puts in what and how many grams. "At least one from each shelf" is a tick among the wishes and counts for Mix and match.
+- Only your own part is deducted, after the usual question. The diary says what was brought along.
+- The visit ends at 6 in the morning, whenever you set it, or with one tap that can be taken back. The tobaccos never get onto your shelf, into Larder, onto the shopping list or into the mix of the day, and nothing of it is in a sensor or a shared mix. It is in the backup.
+- Put a list together for a friend: brand, name, flavours and leaf of the tobaccos you tick, as QR codes, text or file. No grams, prices, places, notes or ratings. Mixmaker sends nothing.
+
 ## 1.43.0 - 2027-01-02
 
 Block B57 "Your own limit" (#144).

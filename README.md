@@ -71,11 +71,11 @@ In detail: [The first five minutes](docs/en/installation.md#the-first-five-minut
 
 ## What's new?
 
+> **1.44:** **🤝 Two shelves, one mix** – A friend brings tobacco? Read the list by QR code and mix from both shelves. Only your part is deducted.
+>
 > **1.43:** **✋ Your own limit** – Sessions per week or a break, voluntary. Mixmaker counts and tells you, nothing more.
 >
 > **1.42:** **🫙 Mix a batch** – Mix once for several bowls. Mixmaker counts what is left and reminds you after a rest, if you like.
->
-> **1.41:** **🗂️ Order in My mixes** – Collections of your own, sorting, and a bin: a deleted mix can come back for 30 days.
 
 All versions: [changelog](CHANGELOG.md).
 
