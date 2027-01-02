@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.43.0 - 2027-01-02
+
+Block B57 "Your own limit" (#144).
+
+- **For everybody who wants to smoke less:** "More → Your own limit" takes your own number of sessions per week, or a break until a day. It is voluntary, off until you enter something, and no number is suggested.
+- **One quiet line** in the mixer when the number is reached or during a break. Nothing is locked, no question comes up, and there are no points, no praise, no blame and no advice.
+- **What counts** is what you smoked, from Monday to Sunday, not what is only mixed.
+- **No invitation then:** the blueprint "mix of the day" has a new optional field for the sensor "Own limit" and stays silent during a break or when the limit is reached. To get the field, import the blueprint again. The message after the rest of a batch is not sent during a break either.
+- **Sensor "Own limit"** for your automations (below the limit, reached, break), without numbers. It is only there while you have set something.
+- Only for you: guests see nothing of it, and it is in no shared mix. It is in the backup.
+
 ## 1.42.0 - 2027-01-01
 
 Block B56 "Mix a batch" (#143).

@@ -71,11 +71,11 @@ Ausführlich: [Die ersten fünf Minuten](docs/de/installation.md#die-ersten-fün
 
 ## Was ist neu?
 
+> **1.43:** **✋ Deine eigene Grenze** – Sitzungen pro Woche oder eine Pause, freiwillig. Mixmaker zählt mit und sagt es dir, mehr nicht.
+>
 > **1.42:** **🫙 Auf Vorrat mischen** – Einmal für mehrere Köpfe mischen. Mixmaker zählt mit und meldet sich auf Wunsch nach der Ruhezeit.
 >
 > **1.41:** **🗂️ Ordnung in Meine Mixe** – Eigene Sammlungen, Sortieren und ein Papierkorb: Gelöschte Mixe kannst du 30 Tage lang zurückholen.
->
-> **1.40:** **🎚️ Lernt aus deinen Sitzungen** – War dir die Minze immer wieder zu viel, bietet Mixmaker eine Korrektur an, nur für dich.
 
 Alle Versionen: [Changelog](CHANGELOG.md) (englisch).
 
