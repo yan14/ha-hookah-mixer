@@ -96,6 +96,16 @@ You still compare variations of a mix in "My mixes", where your stars count.
 
 Mixmaker asks about sessions for 14 days, and only from the moment you entered something to count. It keeps the number itself, also with Larder, because Larder does not know what a session uses.
 
+## Your own limit
+
+If you want to smoke less or take a break, set it under "More → Your own limit". It is voluntary, and off until you enter something.
+
+- **Sessions per week:** your own number, Mixmaker suggests none. The week goes from Monday to Sunday. What you smoked counts, as with [cleaning](#cleaning), not what is only mixed.
+- **Break:** until a day that still belongs to it. After that it ends by itself.
+- **What happens then:** there is one line in the mixer, nothing more. Nothing is locked, no question comes up, and Mixmaker does not praise, blame or advise.
+- **No invitation:** the blueprint *mix of the day* sends nothing while the limit is reached or a break is on, if you give it the sensor *Own limit*. The message after the rest of a batch is not sent during a break either.
+- **Only for you:** guests see nothing of it, and it is in no shared mix. It is in the backup. "Switch off" removes both.
+
 ## Cleaning
 
 "More → Cleaning" reminds you to clean: bowl, hose, base and stem, HMD, e-HMD and parts of your own. Everything is off until you switch it on.

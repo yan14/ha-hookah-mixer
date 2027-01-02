@@ -7,7 +7,8 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -21,6 +22,7 @@ from .engine.taxonomy import label_of
 from .session_notify import language
 from .store import HookahStore
 from .store.care import part_name
+from .store.limit import STATES
 
 
 async def async_setup_entry(
@@ -40,6 +42,43 @@ async def async_setup_entry(
             SessionEndSensor(coordinator.store, "session_end"),
         ]
     )
+    entry.async_on_unload(_follow_limit(hass, coordinator, async_add_entities))
+
+
+def _follow_limit(
+    hass: HomeAssistant, coordinator: MixmakerCoordinator, async_add_entities: AddConfigEntryEntitiesCallback
+) -> CALLBACK_TYPE:
+    """The sensor of the own limit is only there while one is set."""
+    store, there = coordinator.store, False
+
+    @callback
+    def follow() -> None:
+        nonlocal there
+        if store.limited == there:
+            return
+        there = store.limited
+        if there:
+            async_add_entities([LimitSensor(coordinator, "own_limit")])
+        else:
+            forget()
+
+    @callback
+    def forget() -> None:
+        registry = er.async_get(hass)
+        if found := registry.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_own_limit"):
+            registry.async_remove(found)
+
+    if not store.limited:
+        forget()
+    follow()
+    stops = (store.add_listener(follow), coordinator.async_add_listener(follow))  # a break also ends by itself
+
+    @callback
+    def stop() -> None:
+        for end in stops:
+            end()
+
+    return stop
 
 
 _DEVICE = DeviceInfo(identifiers={(DOMAIN, DOMAIN)}, name="Mixmaker", entry_type=DeviceEntryType.SERVICE)
@@ -168,6 +207,18 @@ class CareSensor(_Base):
                 for p in self._value
             ]
         }
+
+
+class LimitSensor(_Base):
+    """Whether the own limit is reached or a break is on. No numbers and no names."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = STATES
+
+    @property
+    def native_value(self) -> str:
+        """``free``, ``reached`` or ``break``."""
+        return self.coordinator.store.limit_state()
 
 
 class _SessionBase(SensorEntity):

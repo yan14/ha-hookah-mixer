@@ -40,6 +40,17 @@ blueprint:
             - { value: fri, label: "Friday / Freitag" }
             - { value: sat, label: "Saturday / Samstag" }
             - { value: sun, label: "Sunday / Sonntag" }
+    limit_sensor:
+      name: "Sensor: own limit / Eigene Grenze"
+      description: >-
+        Optional. No message during a break or when your own limit is reached. The sensor is only there while you have set one.
+        / Freiwillig. Keine Nachricht in einer Pause oder wenn deine eigene Grenze erreicht ist. Den Sensor gibt es nur, solange du eine gesetzt hast.
+      default: []
+      selector:
+        entity:
+          filter:
+            - integration: hookah_mixer
+              domain: sensor
     phones:
       name: "Phones / Handys"
       description: "Devices with the Home Assistant app. / Geräte mit der Home-Assistant-App."
@@ -83,11 +94,14 @@ conditions:
 actions:
   - variables:
       sensor: !input mix_sensor
+      limit_sensor: !input limit_sensor
       phones: !input phones
       own_title: !input title
       own_text: !input text
       mix: "{{ states(sensor) }}"
       tobaccos: "{{ state_attr(sensor, 'tobaccos') or [] }}"
+  - condition: template
+    value_template: "{{ not limit_sensor or states(limit_sensor) not in ['break', 'reached'] }}"
   - condition: template
     value_template: "{{ mix not in ['unknown', 'unavailable', ''] and tobaccos | count >= 2 }}"
   - variables:

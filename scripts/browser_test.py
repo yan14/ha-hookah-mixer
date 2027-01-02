@@ -34,6 +34,7 @@ PAGES = (
     "compare",
     "supplies",
     "care",
+    "limit",
     "menu",
     "timer",
     "evening",
@@ -2049,6 +2050,40 @@ def menu_for_guests(d: Dashboard) -> None:
     assert d.ask("document.documentElement.scrollWidth <= innerWidth")
 
 
+def own_limit(d: Dashboard) -> None:
+    """Off at first; then one line in the mixer, and nothing is locked."""
+    d.tab("mix")
+    d.ask("(e._clearMix(), 1)")
+    assert not d.el("#gzline").count() and d.ask("e._s.data.limit.sessions") is None
+    d.more("limit")
+    assert d.ask("e.shadowRoot.getElementById('gzn').value") == "", "no number is suggested"
+    d.el("#gzn").fill("1")
+    d.el("#gzn").press("Tab")
+    d.until("e._s.data.limit.sessions === 1")
+    key = d.ask("e._s.data.mixes[0].key")
+    d.ask("e._ws('diary_add', { key: a, smoked: true }).then(() => e._reloadMixes()).then(() => 1)", key)
+    d.until("e._s.data.limit.state === 'reached'")
+    d.tab("mix")
+    d.ask("(e._clearMix(), 1)")
+    d.el("#gzline").wait_for()
+    d.mix()
+    d.until("e._s.grams && e.shadowRoot.getElementById('gzline')")
+    assert d.el("[data-a=mixedBtn], [data-a=rdMix]").count() or d.el(".nm").count(), "the mixer works as always"
+    d.el("#gzline").click()
+    d.until("e._s.tab === 'limit'")
+    day = d.ask(
+        "(() => { const x = new Date(Date.now() + 5 * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })()"
+    )
+    d.el("#gzd").fill(day)
+    d.el("#gzd").press("Tab")
+    d.until("e._s.data.limit.state === 'break' && e._s.data.limit.until === a", day)
+    assert d.ask("document.documentElement.scrollWidth <= innerWidth")
+    d.click("gzStop")
+    d.until("e._s.data.limit.state === 'free' && !e._s.data.limit.sessions")
+    d.tab("mix")
+    assert not d.el("#gzline").count()
+
+
 def a_batch(d: Dashboard) -> None:
     """Mixed once for several bowls: each one is counted, taken back, and the rest is only what the user sets."""
     stock = "e._s.data.tobaccos.reduce((n, x) => n + (x.stock_g || 0), 0)"
@@ -2497,6 +2532,7 @@ STEPS: tuple[Callable[[Dashboard], None], ...] = (
     containers,
     mixed_not_smoked,
     a_batch,
+    own_limit,
     timer_without_a_guess,
     learn_from_the_diary,
     menu_for_guests,

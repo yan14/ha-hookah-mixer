@@ -54,6 +54,14 @@
       "guest_menu": {
         "name": "Menu for guests",
         "unit_of_measurement": "mixes"
+      },
+      "own_limit": {
+        "name": "Own limit",
+        "state": {
+          "free": "Below the limit",
+          "reached": "Reached",
+          "break": "Break"
+        }
       }
     }
   },

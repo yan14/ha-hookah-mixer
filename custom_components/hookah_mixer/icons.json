@@ -28,6 +28,9 @@
       },
       "guest_menu": {
         "default": "mdi:book-open-variant"
+      },
+      "own_limit": {
+        "default": "mdi:hand-back-right-outline"
       }
     }
   },

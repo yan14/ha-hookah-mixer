@@ -25,6 +25,7 @@ Am schnellsten geht es mit der Lupe oben rechts. Sie steht auf jeder Seite und f
 | Kohlen, Alufolie und Mundstücke mitzählen | „Mehr → Kohle und Zubehör“ |
 | zwei Mixe nebeneinander sehen | „Mehr → Zwei Mixe vergleichen“ |
 | ans Reinigen erinnert werden | „Mehr → Pflege“ |
+| weniger rauchen oder eine Pause machen | „Mehr → Deine eigene Grenze“ |
 | mehrere Köpfe planen | „Mehr → Abend planen“ |
 | Gäste blind raten lassen, was im Mix ist | „Mehr zu diesem Mix“ im Mixer, „Meine Mixe“ oder „Mehr → Karte für Gäste“ |
 | Gäste fragen, wie es war | „Mehr → Karte für Gäste“, ganz unten |

@@ -60,6 +60,7 @@ from .common import (
     _tobacco_json,
 )
 from .evening import ws_evening
+from .limit import ws_limit_save
 from .menu import menu_state, ws_menu_save, ws_menu_wish, ws_menu_wish_done
 from .mixer import (
     ws_compare,
@@ -229,6 +230,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_collection_delete,
         ws_collection_save,
         ws_mix_collections,
+        ws_limit_save,
         ws_tuning,
         ws_tuning_back,
         ws_tuning_decide,
@@ -325,6 +327,7 @@ async def ws_state(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
             "tips": store.tips,
             "guests_count": store.guests_count,
             "care": store.care_json(),
+            "limit": store.limit_json(),
             "tuning_open": store.tuning_open(),
             "collections": store.collections,
             "bin": store.bin_json(),

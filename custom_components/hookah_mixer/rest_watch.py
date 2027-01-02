@@ -63,10 +63,11 @@ class RestWatch:
     def _due(self, _now: datetime | None = None) -> None:
         self._forget()
         targets = [t for t in self.store.timer["targets"] if not t["speaker"]]  # nobody wants to be woken by it
+        quiet = self.store.limit_state() == "break"  # the batch still shows it
         words = TEXTS[language(self.hass)]
         for box in self.store.rested():
             content = box["content"]
-            if content["tell"] and targets:
+            if content["tell"] and targets and not quiet:
                 name = content["name"] or self.store.names_of(content["ids"])
                 text = words["in" if box["name"] else "one"].format(x=name, b=box["name"])
                 page = f"/hookah-mixer?page=boxes&box={box['id']}"

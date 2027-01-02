@@ -121,6 +121,7 @@ async def test_only_the_mixes_without_asking_larder(hass, hass_ws_client, store)
         "tuning_open",
         "collections",
         "bin",
+        "limit",
     }
     await client.send_json_auto_id({"type": f"{DOMAIN}/state"})
     full = (await client.receive_json())["result"]

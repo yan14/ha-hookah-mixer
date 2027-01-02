@@ -109,6 +109,9 @@ def _check(store: HookahStore, version: tuple[int, ...]) -> None:
         assert jar["content"]["grams"] == 40 and jar["content"]["rest"] and jar["last"]["how"] == "bowl"
     else:
         assert not jars
+    assert store.limit == (
+        {"sessions": 3, "until": "2099-01-01"} if version >= (1, 43) else {"sessions": None, "until": ""}
+    )
     hose, bowl = (next(p for p in store.care if p["id"] == i) for i in ("hose", "bowl"))
     assert hose["on"] is False and len(store.care) == (6 if version >= (1, 35) else 5)
     if version >= (1, 35):
@@ -170,6 +173,7 @@ async def test_the_file_of_an_older_version_is_read(hass, hass_storage, file: Pa
     assert [w["item"] for w in store.wished] == [i["id"] for i in store.menu["items"]]  # not in a backup
     before["menu"] = before["menu"] or HookahStore._clean_menu(None)
     before["care"] = before["care"] or HookahStore._clean_care(None)
+    before["limit"] = before["limit"] or {"sessions": None, "until": ""}
     before["collections"], before["bin"] = before["collections"] or [], before["bin"] or {}
     before["tuning"] = before["tuning"] or {}
     before["supplies"] = before["supplies"] or HookahStore._clean_supplies(None)

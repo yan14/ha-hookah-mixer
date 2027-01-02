@@ -54,6 +54,14 @@
       "guest_menu": {
         "name": "Karte für Gäste",
         "unit_of_measurement": "Mixe"
+      },
+      "own_limit": {
+        "name": "Eigene Grenze",
+        "state": {
+          "free": "Unter der Grenze",
+          "reached": "Erreicht",
+          "break": "Pause"
+        }
       }
     }
   },

@@ -96,6 +96,16 @@ Varianten eines Mixes vergleichst du weiter in „Meine Mixe“, dort zählen de
 
 Nach Sitzungen fragt Mixmaker 14 Tage lang, und erst ab dem Zeitpunkt, an dem du etwas zum Zählen eingetragen hast. Den Bestand führt Mixmaker selbst, auch mit Larder, weil Larder den Verbrauch je Sitzung nicht kennt.
 
+## Deine eigene Grenze
+
+Wer weniger rauchen oder eine Pause machen will, stellt das unter „Mehr → Deine eigene Grenze“ ein. Es ist freiwillig und aus, bis du etwas einträgst.
+
+- **Sitzungen pro Woche:** deine eigene Zahl, Mixmaker schlägt keine vor. Die Woche geht von Montag bis Sonntag. Gezählt wird, was du geraucht hast, wie bei der [Pflege](#pflege), nicht was nur gemixt ist.
+- **Pause:** bis zu einem Tag, der noch dazugehört. Danach endet sie von allein.
+- **Was dann passiert:** Im Mixer steht eine Zeile, mehr nicht. Nichts ist gesperrt, es kommt keine Frage, und Mixmaker lobt, tadelt und rät nichts.
+- **Keine Einladung:** Der Blueprint *Mix des Tages* schickt nichts, solange die Grenze erreicht ist oder eine Pause läuft, wenn du ihm den Sensor *Eigene Grenze* nennst. Die Nachricht nach der Ruhezeit eines Vorrats bleibt in einer Pause auch aus.
+- **Nur für dich:** Gäste sehen davon nichts, und es steht in keinem geteilten Mix. Im Backup ist es dabei. „Ausschalten“ löscht beides.
+
 ## Pflege
 
 „Mehr → Pflege“ erinnert dich ans Reinigen: Kopf, Schlauch, Bowl und Rauchsäule, HMD, E-HMD und eigene Teile. Alles ist aus, bis du es einschaltest.

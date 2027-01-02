@@ -6,6 +6,7 @@
 It runs the code of that version. Add a sample whenever the saved data gets new parts; never change an old one.
 """
 
+from datetime import date
 import inspect
 import json
 from pathlib import Path
@@ -114,6 +115,8 @@ def main(root: str, target: str) -> None:
         store.save_mix(ids[2:4], rating=3)
         store.add_diary("|".join(sorted(ids[2:4])), result="deleted")
         store.delete_mix("|".join(sorted(ids[2:4])))
+    if hasattr(store, "set_limit"):  # new in 1.43
+        store.set_limit(3, date(2099, 1, 1))
     if hasattr(store, "set_batch"):  # new in 1.42
         batch = {"bowl": 20, "rest_h": 48, "tell": True}
         jar = store.add_ready([ids[0], ids[2]], [60, 40], 60, batch=batch)

@@ -20,6 +20,7 @@ from .care import CareStore
 from .common import DEFAULT_LOW_G, DEFAULT_PACK_G, MAX_RECENT, MIXER_VIEWS, STORAGE_KEY, STORAGE_VERSION, entry_key
 from .events import EventStore
 from .habits import HabitStore
+from .limit import LimitStore
 from .menu import MenuStore
 from .mixes import MixStore
 from .opinions import OpinionStore
@@ -44,6 +45,7 @@ class HookahStore(
     SupplyStore,
     TuningStore,
     TidyStore,
+    LimitStore,
     BarcodeStore,
     MenuStore,
     OwnPackStore,
@@ -94,6 +96,7 @@ class HookahStore(
         self.guests_count = False  # whether suggestions follow the stars of guests where you gave none
         self.care: list[dict[str, Any]] = self._clean_care(None)  # what wants to be cleaned, see ``care``
         self.tuning: dict[str, dict[str, Any]] = {}  # confirmed corrections per flavour, see ``tuning``
+        self.limit: dict[str, Any] = self._clean_limit(None)  # sessions per week, a break; see ``limit``
         self.collections: list[dict[str, str]] = []  # of saved mixes: id, name; see ``tidy``
         self.bin: dict[str, dict[str, Any]] = {}  # deleted mixes, the oldest first
         self.supplies: dict[str, Any] = self._clean_supplies(None)  # coals, foil, mouthpieces, see ``supplies``
@@ -208,6 +211,8 @@ class HookahStore(
         self._only_known_sets()
         if data["tuning"] is not None:  # new in 1.40
             self.tuning = data["tuning"]
+        if data["limit"] is not None:  # new in 1.43
+            self.limit = data["limit"]
         if data["care"] is not None:  # new in 1.35
             self.care = data["care"]
         if data["supplies"] is not None:  # new in 1.36
@@ -251,6 +256,7 @@ class HookahStore(
             "ready": self.ready,
             "menu": self.menu,
             "care": self.care,
+            "limit": self.limit,
             "tuning": self.tuning,
             "collections": self.collections,
             "bin": self.bin,

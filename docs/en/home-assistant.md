@@ -33,6 +33,7 @@ The card is visible to everyone who may see the dashboard; the buttons are only 
 | Tobaccos almost empty | how many are below your threshold and which ones (needs grams, from Larder or your own packs) |
 | Menu for guests | how many mixes are on it, with name, flavours and strength; 0 as long as you do not release it for other users |
 | Cleaning due | how many parts you wanted to clean, which ones, and for how many days they are due ([cleaning](mixes.md#cleaning)) |
+| Own limit | *Below the limit*, *Reached* or *Break* (`free`, `reached`, `break`), without numbers. The sensor is only there while you have set [your own limit](mixes.md#your-own-limit) |
 | Open tobaccos | how many have a date of opening, which ones and for how many days |
 
 `hookah_mixer.generate_mix` puts together a mix (optionally around a tobacco, with a template, with or without certain flavours, to use up what is open, and saved), `hookah_mixer.save_mix` saves one. The actions for the timer are described [there](timer.md#in-automations).

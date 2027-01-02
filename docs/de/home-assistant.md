@@ -33,6 +33,7 @@ Die Karte sehen alle, die das Dashboard sehen dürfen; die Knöpfe gibt es nur f
 | Tabake fast leer | wie viele unter deiner Schwelle liegen und welche (braucht Gramm, aus Larder oder eigenen Packungen) |
 | Karte für Gäste | wie viele Mixe darauf stehen, mit Name, Aromen und Stärke; 0, solange du sie nicht für andere Benutzer freigibst |
 | Reinigen fällig | wie viele Teile du reinigen wolltest, welche, und seit wie vielen Tagen sie fällig sind ([Pflege](mixes.md#pflege)) |
+| Eigene Grenze | *Unter der Grenze*, *Erreicht* oder *Pause* (`free`, `reached`, `break`), ohne Zahlen. Den Sensor gibt es nur, solange du eine [eigene Grenze](mixes.md#deine-eigene-grenze) gesetzt hast |
 | Offene Tabake | wie viele ein Datum der Öffnung haben, welche und seit wie vielen Tagen |
 
 `hookah_mixer.generate_mix` stellt einen Mix zusammen (auf Wunsch um einen Tabak herum, mit Vorlage, mit oder ohne bestimmte Aromen, zum Aufbrauchen und gespeichert), `hookah_mixer.save_mix` speichert einen. Die Aktionen für den Timer stehen [dort](timer.md#in-automationen).

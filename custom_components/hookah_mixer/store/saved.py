@@ -191,6 +191,7 @@ class SavedData:
             "collections": cls._clean_collections(data["collections"]) if "collections" in data else None,
             "bin": cls._clean_bin(data["bin"]) if "bin" in data else None,  # both are new in 1.41
             "tuning": cls._clean_tuning(data["tuning"]) if "tuning" in data else None,  # nor before 1.40
+            "limit": cls._clean_limit(data["limit"]) if "limit" in data else None,  # nor before 1.43
             "care": cls._clean_care(data["care"]) if "care" in data else None,  # nor before 1.35
             "supplies": cls._clean_supplies(data["supplies"]) if "supplies" in data else None,  # nor before 1.36
             "own_stock": cls._clean_own_stock(data["own_stock"]) if "own_stock" in data else None,  # nor before 1.31
